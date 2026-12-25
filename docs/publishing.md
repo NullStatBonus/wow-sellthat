@@ -53,7 +53,7 @@ The CheckThat commit is named in both `ci.yml` and `release.yml`. Change both to
 
 ## Release the Companion alone
 
-Change `version` in `companion/Cargo.toml`, run `make check-companion`, then push a `companion-vX.Y.Z` tag. It builds for macOS arm64 (`macos-15`), macOS x86_64 (`macos-15-intel`), Windows and Linux. An addon tag does not build the Companion. The macOS and Windows builds are not signed, so the operating system can show a warning.
+Change `version` in `companion/Cargo.toml`, check that `companion/RELEASE_NOTES.md` is still true (it becomes the text of the GitHub release), run `make check-companion`, then push a `companion-vX.Y.Z` tag. It builds for macOS arm64 (`macos-15`), macOS x86_64 (`macos-15-intel`), Windows and Linux. An addon tag does not build the Companion. The macOS and Windows builds are not signed, so the operating system can show a warning.
 
 ## Check the release
 
