@@ -1,0 +1,337 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="Fantasy market panorama with a merchant stall and green coin purse on the left and an auction gavel and board on the right">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#09161D"/>
+      <stop offset="48%" stop-color="#112B36"/>
+      <stop offset="82%" stop-color="#1A424D"/>
+      <stop offset="100%" stop-color="#283A3B"/>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="62%" r="42%">
+      <stop offset="0%" stop-color="#F6C564" stop-opacity="0.34"/>
+      <stop offset="45%" stop-color="#D98B38" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0E2028" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF2B8" stop-opacity="0.95"/>
+      <stop offset="32%" stop-color="#F4B94B" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F4B94B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1C292F"/>
+      <stop offset="50%" stop-color="#152026"/>
+      <stop offset="100%" stop-color="#0C1317"/>
+    </linearGradient>
+    <linearGradient id="woodDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A3222"/>
+      <stop offset="50%" stop-color="#362216"/>
+      <stop offset="100%" stop-color="#24160E"/>
+    </linearGradient>
+    <linearGradient id="woodWarm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#784F30"/>
+      <stop offset="50%" stop-color="#5B3920"/>
+      <stop offset="100%" stop-color="#3D2515"/>
+    </linearGradient>
+    <linearGradient id="goldMetal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF0A8"/>
+      <stop offset="35%" stop-color="#E7B94B"/>
+      <stop offset="70%" stop-color="#BD8528"/>
+      <stop offset="100%" stop-color="#7A5014"/>
+    </linearGradient>
+    <linearGradient id="goldCoin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF2AE"/>
+      <stop offset="55%" stop-color="#E5B241"/>
+      <stop offset="100%" stop-color="#9A661A"/>
+    </linearGradient>
+    <linearGradient id="purseGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#388E63"/>
+      <stop offset="45%" stop-color="#1D6644"/>
+      <stop offset="85%" stop-color="#11442D"/>
+      <stop offset="100%" stop-color="#0A2B1D"/>
+    </linearGradient>
+    <linearGradient id="tealCloth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#267378"/>
+      <stop offset="60%" stop-color="#174F54"/>
+      <stop offset="100%" stop-color="#0E3438"/>
+    </linearGradient>
+    <linearGradient id="parchment" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F2E2BC"/>
+      <stop offset="60%" stop-color="#DEC694"/>
+      <stop offset="100%" stop-color="#C4A66F"/>
+    </linearGradient>
+    <linearGradient id="boardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2B1F19"/>
+      <stop offset="100%" stop-color="#1B130F"/>
+    </linearGradient>
+    <linearGradient id="frameGold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9A7128"/>
+      <stop offset="25%" stop-color="#F2CA6B"/>
+      <stop offset="50%" stop-color="#B98732"/>
+      <stop offset="75%" stop-color="#F2CA6B"/>
+      <stop offset="100%" stop-color="#9A7128"/>
+    </linearGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#050A0E" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+
+  <!-- Sky and twilight atmosphere -->
+  <rect width="1280" height="420" fill="url(#skyGrad)"/>
+  <rect width="1280" height="420" fill="url(#centerGlow)"/>
+
+  <!-- Subtle stars -->
+  <g fill="#F6E6B8" opacity="0.55">
+    <circle cx="115" cy="48" r="1.4"/>
+    <circle cx="242" cy="30" r="1.1"/>
+    <circle cx="430" cy="42" r="1.6"/>
+    <circle cx="518" cy="26" r="1.1"/>
+    <circle cx="640" cy="36" r="1.5"/>
+    <circle cx="755" cy="24" r="1.2"/>
+    <circle cx="888" cy="46" r="1.4"/>
+    <circle cx="1040" cy="32" r="1.1"/>
+    <circle cx="1165" cy="52" r="1.5"/>
+  </g>
+
+  <!-- Distant market guildhall silhouettes -->
+  <g fill="#0E222B" stroke="#1F4754" stroke-width="1">
+    <path d="M 320 280 L 320 150 L 385 102 L 450 150 L 450 280 Z"/>
+    <path d="M 445 280 L 445 128 L 520 82 L 595 128 L 595 280 Z"/>
+    <path d="M 590 280 L 590 144 L 640 98 L 690 144 L 690 280 Z"/>
+    <path d="M 685 280 L 685 118 L 765 76 L 845 118 L 845 280 Z"/>
+    <path d="M 840 280 L 840 152 L 905 110 L 965 152 L 965 280 Z"/>
+  </g>
+
+  <!-- Warm lit guildhall windows in background -->
+  <g fill="#F4BC52" opacity="0.72">
+    <rect x="478" y="156" width="18" height="28" rx="9"/>
+    <rect x="512" y="156" width="18" height="28" rx="9"/>
+    <rect x="546" y="156" width="18" height="28" rx="9"/>
+    <rect x="628" y="168" width="24" height="34" rx="12"/>
+    <rect x="726" y="146" width="20" height="30" rx="10"/>
+    <rect x="762" y="146" width="20" height="30" rx="10"/>
+    <rect x="798" y="146" width="20" height="30" rx="10"/>
+  </g>
+
+  <!-- Center cobblestone square -->
+  <rect x="0" y="278" width="1280" height="142" fill="url(#groundGrad)"/>
+  <g stroke="#243840" stroke-width="1.2" opacity="0.55">
+    <line x1="0" y1="296" x2="1280" y2="296"/>
+    <line x1="0" y1="320" x2="1280" y2="320"/>
+    <line x1="0" y1="350" x2="1280" y2="350"/>
+    <line x1="0" y1="386" x2="1280" y2="386"/>
+    <line x1="640" y1="278" x2="640" y2="420"/>
+    <line x1="580" y1="278" x2="520" y2="420"/>
+    <line x1="700" y1="278" x2="760" y2="420"/>
+    <line x1="520" y1="278" x2="410" y2="420"/>
+    <line x1="760" y1="278" x2="870" y2="420"/>
+  </g>
+  <!-- Golden lantern reflection on cobblestones -->
+  <ellipse cx="640" cy="340" rx="165" ry="38" fill="#F2B94B" opacity="0.14"/>
+
+  <!-- Center market archway and hanging lanterns -->
+  <g>
+    <path d="M 555 280 L 555 215 Q 640 162 725 215 L 725 280" fill="none" stroke="#2D515C" stroke-width="6"/>
+    <path d="M 555 215 Q 640 162 725 215" fill="none" stroke="#D7A447" stroke-width="2" opacity="0.7"/>
+    <!-- Hanging lantern center -->
+    <line x1="640" y1="188" x2="640" y2="222" stroke="#9B7531" stroke-width="2"/>
+    <circle cx="640" cy="236" r="54" fill="url(#lanternGlow)"/>
+    <rect x="631" y="222" width="18" height="24" rx="4" fill="#FFF1B0" stroke="#A67422" stroke-width="2"/>
+    <path d="M 628 222 L 640 214 L 652 222 Z" fill="#6E4918"/>
+    <path d="M 632 246 L 648 246 L 640 253 Z" fill="#6E4918"/>
+  </g>
+
+  <!-- ================= LEFT SIDE: MERCHANT STALL AND GREEN PURSE ================= -->
+  <g filter="url(#softShadow)">
+    <!-- Back stall interior -->
+    <rect x="44" y="128" width="408" height="196" fill="#182226" stroke="#4D3321" stroke-width="3"/>
+    <!-- Back shelves -->
+    <rect x="64" y="180" width="368" height="10" fill="#3B2518"/>
+    <rect x="64" y="226" width="368" height="10" fill="#3B2518"/>
+    <!-- Shelf vials and jars -->
+    <g>
+      <rect x="86" y="152" width="14" height="28" rx="4" fill="#2A8C7E" stroke="#62D0C0" stroke-width="1"/>
+      <rect x="108" y="158" width="12" height="22" rx="4" fill="#D98B38" stroke="#F8CE78" stroke-width="1"/>
+      <rect x="128" y="148" width="16" height="32" rx="5" fill="#236E52" stroke="#5BC496" stroke-width="1"/>
+      <rect x="162" y="160" width="36" height="20" rx="2" fill="#6E492D" stroke="#A37249" stroke-width="1"/>
+      <rect x="292" y="154" width="24" height="26" rx="3" fill="#4E3524" stroke="#8F6342" stroke-width="1"/>
+      <rect x="326" y="150" width="14" height="30" rx="4" fill="#2B848E" stroke="#75D3DB" stroke-width="1"/>
+      <rect x="348" y="158" width="16" height="22" rx="6" fill="#C45C3E" stroke="#EE997C" stroke-width="1"/>
+      <!-- Rolled parchments on lower shelf -->
+      <rect x="84" y="212" width="66" height="12" rx="6" fill="url(#parchment)" stroke="#8F6B35" stroke-width="1"/>
+      <rect x="92" y="200" width="54" height="11" rx="5" fill="url(#parchment)" stroke="#8F6B35" stroke-width="1"/>
+      <rect x="310" y="206" width="76" height="18" rx="2" fill="#5A3B24" stroke="#9B6E47" stroke-width="1"/>
+    </g>
+
+    <!-- Timber support posts -->
+    <rect x="44" y="110" width="20" height="280" fill="url(#woodDark)"/>
+    <rect x="432" y="110" width="20" height="280" fill="url(#woodDark)"/>
+
+    <!-- Striped Teal and Gold Awning -->
+    <path d="M 26 126 L 472 126 L 452 62 L 46 62 Z" fill="url(#tealCloth)" stroke="#D9A84B" stroke-width="2"/>
+    <g opacity="0.88">
+      <polygon points="86,62 126,62 120,126 72,126" fill="#D59E3A"/>
+      <polygon points="172,62 212,62 212,126 168,126" fill="#D59E3A"/>
+      <polygon points="258,62 298,62 304,126 260,126" fill="#D59E3A"/>
+      <polygon points="344,62 384,62 396,126 352,126" fill="#D59E3A"/>
+    </g>
+    <!-- Scalloped awning valance -->
+    <g fill="#164B50" stroke="#E2B254" stroke-width="1.5">
+      <path d="M 26 126 Q 51 146 76 126 Q 101 146 126 126 Q 151 146 176 126 Q 201 146 226 126 Q 251 146 276 126 Q 301 146 326 126 Q 351 146 376 126 Q 401 146 426 126 Q 449 146 472 126 L 472 126 L 26 126 Z"/>
+    </g>
+
+    <!-- Stall Lantern -->
+    <circle cx="412" cy="166" r="44" fill="url(#lanternGlow)"/>
+    <line x1="412" y1="128" x2="412" y2="152" stroke="#B6842D" stroke-width="2"/>
+    <rect x="404" y="152" width="16" height="22" rx="3" fill="#FFF3B8" stroke="#A67422" stroke-width="1.8"/>
+
+    <!-- Wooden Merchant Counter -->
+    <rect x="34" y="274" width="430" height="22" rx="3" fill="url(#woodWarm)" stroke="#A37345" stroke-width="1.5"/>
+    <rect x="44" y="296" width="410" height="96" fill="url(#woodDark)" stroke="#5E3E26" stroke-width="2"/>
+    <!-- Decorative counter panels -->
+    <rect x="66" y="312" width="166" height="64" rx="4" fill="#2A1B12" stroke="#8C6239" stroke-width="1.5"/>
+    <rect x="264" y="312" width="166" height="64" rx="4" fill="#2A1B12" stroke="#8C6239" stroke-width="1.5"/>
+
+    <!-- Brass Balance Scales on Counter (Left) -->
+    <g transform="translate(86, 206)">
+      <rect x="24" y="62" width="38" height="8" rx="3" fill="url(#goldMetal)"/>
+      <rect x="40" y="14" width="6" height="50" fill="url(#goldMetal)"/>
+      <line x1="8" y1="18" x2="78" y2="12" stroke="url(#goldMetal)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="43" cy="15" r="5" fill="#FFF0A8" stroke="#8C5F1C" stroke-width="1.5"/>
+      <!-- Left pan -->
+      <line x1="12" y1="18" x2="2" y2="46" stroke="#D5A447" stroke-width="1.3"/>
+      <line x1="12" y1="18" x2="22" y2="46" stroke="#D5A447" stroke-width="1.3"/>
+      <path d="M 0 46 Q 12 58 24 46 Z" fill="url(#goldMetal)"/>
+      <!-- Right pan -->
+      <line x1="74" y1="12" x2="64" y2="40" stroke="#D5A447" stroke-width="1.3"/>
+      <line x1="74" y1="12" x2="84" y2="40" stroke="#D5A447" stroke-width="1.3"/>
+      <path d="M 62 40 Q 74 52 86 40 Z" fill="url(#goldMetal)"/>
+    </g>
+
+    <!-- Prominent Forest-Green Coin Purse Overflowing with Gold Coins -->
+    <g transform="translate(216, 198)">
+      <!-- Gold coins overflowing top -->
+      <ellipse cx="48" cy="18" rx="14" ry="7" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+      <ellipse cx="66" cy="14" rx="14" ry="7" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+      <ellipse cx="82" cy="20" rx="13" ry="6.5" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+      <ellipse cx="58" cy="24" rx="15" ry="7.5" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+      <!-- Purse ruffled collar -->
+      <path d="M 32 24 Q 44 10 64 20 Q 86 10 98 24 L 88 38 L 42 38 Z" fill="#1F6F49" stroke="#53B786" stroke-width="1.5"/>
+      <!-- Purse body -->
+      <path d="M 42 36 C 12 46, 10 82, 36 88 C 52 92, 78 92, 94 88 C 120 82, 118 46, 88 36 Z" fill="url(#purseGreen)" stroke="#48A878" stroke-width="2"/>
+      <!-- Subtle leather fold highlights -->
+      <path d="M 46 42 C 36 58, 36 74, 48 84" fill="none" stroke="#4FBD88" stroke-width="2" opacity="0.45"/>
+      <path d="M 84 42 C 94 58, 94 74, 82 84" fill="none" stroke="#0C2E1F" stroke-width="2.5" opacity="0.55"/>
+      <!-- Golden drawstring rope and medallion -->
+      <rect x="38" y="34" width="54" height="8" rx="4" fill="url(#goldMetal)" stroke="#7D5214" stroke-width="1.2"/>
+      <path d="M 46 42 C 34 52, 30 62, 24 72" fill="none" stroke="#E8B94B" stroke-width="4" stroke-linecap="round"/>
+      <path d="M 52 42 C 42 54, 40 66, 36 76" fill="none" stroke="#D39D34" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="65" cy="54" r="11" fill="url(#goldMetal)" stroke="#7A4F12" stroke-width="1.5"/>
+      <polygon points="65,46 67.5,51.5 73.5,52 69,56 70.5,61.5 65,58.5 59.5,61.5 61,56 56.5,52 62.5,51.5" fill="#FFF4BC"/>
+      <!-- Stacked gold coins beside purse -->
+      <g transform="translate(106, 54)">
+        <ellipse cx="18" cy="30" rx="16" ry="6" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+        <ellipse cx="18" cy="24" rx="16" ry="6" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+        <ellipse cx="18" cy="18" rx="16" ry="6" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+        <ellipse cx="18" cy="12" rx="16" ry="6" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+        <ellipse cx="44" cy="31" rx="15" ry="5.5" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+        <ellipse cx="44" cy="25" rx="15" ry="5.5" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.2"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ================= RIGHT SIDE: AUCTION BOARD AND GAVEL ================= -->
+  <g filter="url(#softShadow)">
+    <!-- Ornate Auction Alcove Arch -->
+    <path d="M 818 390 L 818 106 Q 1030 34 1242 106 L 1242 390 Z" fill="#13242C" stroke="#2D5763" stroke-width="3"/>
+    <path d="M 830 112 Q 1030 46 1230 112" fill="none" stroke="url(#frameGold)" stroke-width="3" opacity="0.85"/>
+
+    <!-- Alcove Lantern -->
+    <circle cx="874" cy="148" r="46" fill="url(#lanternGlow)"/>
+    <line x1="874" y1="96" x2="874" y2="132" stroke="#B6842D" stroke-width="2"/>
+    <rect x="865" y="132" width="18" height="24" rx="3" fill="#FFF3B8" stroke="#A67422" stroke-width="1.8"/>
+
+    <!-- Carved Timber Auction Board -->
+    <g transform="translate(920, 88)">
+      <rect x="0" y="0" width="292" height="196" rx="8" fill="url(#woodWarm)" stroke="url(#frameGold)" stroke-width="3"/>
+      <rect x="12" y="12" width="268" height="172" rx="4" fill="url(#boardBg)" stroke="#68462A" stroke-width="1.5"/>
+
+      <!-- Pinned Parchment Chart 1 (Price Trend) -->
+      <g transform="translate(24, 24)">
+        <rect x="0" y="0" width="122" height="84" rx="2" fill="url(#parchment)" stroke="#8E6C39" stroke-width="1.2"/>
+        <circle cx="61" cy="7" r="4" fill="#B5382A" stroke="#F09A82" stroke-width="1"/>
+        <!-- Mini chart grid -->
+        <line x1="12" y1="68" x2="110" y2="68" stroke="#8C6E42" stroke-width="1"/>
+        <line x1="12" y1="22" x2="12" y2="68" stroke="#8C6E42" stroke-width="1"/>
+        <!-- Trend line -->
+        <polyline points="16,58 34,52 50,56 68,38 86,42 106,26" fill="none" stroke="#1E7B6F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="106" cy="26" r="3.5" fill="#1E7B6F"/>
+        <!-- Target dashed line -->
+        <line x1="14" y1="36" x2="110" y2="36" stroke="#B87A1E" stroke-width="1.5" stroke-dasharray="4 3"/>
+      </g>
+
+      <!-- Pinned Parchment Notice 2 (Auction Slips) -->
+      <g transform="translate(158, 22)">
+        <rect x="0" y="0" width="106" height="72" rx="2" fill="url(#parchment)" stroke="#8E6C39" stroke-width="1.2"/>
+        <circle cx="53" cy="7" r="4" fill="#D59E3A" stroke="#FFF0B0" stroke-width="1"/>
+        <rect x="14" y="20" width="76" height="5" rx="2" fill="#6F512A" opacity="0.75"/>
+        <rect x="14" y="32" width="58" height="4" rx="2" fill="#6F512A" opacity="0.55"/>
+        <rect x="14" y="42" width="68" height="4" rx="2" fill="#6F512A" opacity="0.55"/>
+        <rect x="14" y="54" width="44" height="5" rx="2" fill="#1D6F63" opacity="0.85"/>
+      </g>
+
+      <!-- Lower Parchment Slip with Wax Seal -->
+      <g transform="translate(34, 118)">
+        <rect x="0" y="0" width="104" height="54" rx="2" fill="url(#parchment)" stroke="#8E6C39" stroke-width="1.2"/>
+        <rect x="12" y="14" width="56" height="5" rx="2" fill="#6F512A" opacity="0.7"/>
+        <rect x="12" y="26" width="48" height="4" rx="2" fill="#6F512A" opacity="0.5"/>
+        <rect x="12" y="36" width="64" height="4" rx="2" fill="#1D6F63" opacity="0.8"/>
+        <circle cx="88" cy="38" r="8" fill="#A93026" stroke="#E48472" stroke-width="1.2"/>
+      </g>
+
+      <!-- Lower Right Price Bars Slip -->
+      <g transform="translate(150, 106)">
+        <rect x="0" y="0" width="114" height="66" rx="2" fill="url(#parchment)" stroke="#8E6C39" stroke-width="1.2"/>
+        <circle cx="57" cy="7" r="3.5" fill="#1D6F63"/>
+        <rect x="18" y="40" width="12" height="16" rx="1.5" fill="#21796E"/>
+        <rect x="38" y="30" width="12" height="26" rx="1.5" fill="#21796E"/>
+        <rect x="58" y="22" width="12" height="34" rx="1.5" fill="#C98E2E"/>
+        <rect x="78" y="16" width="12" height="40" rx="1.5" fill="#C98E2E"/>
+      </g>
+    </g>
+
+    <!-- Auction Desk -->
+    <rect x="798" y="286" width="452" height="22" rx="3" fill="url(#woodWarm)" stroke="#B88740" stroke-width="1.5"/>
+    <rect x="812" y="308" width="424" height="84" fill="url(#woodDark)" stroke="#68452A" stroke-width="2"/>
+    <rect x="836" y="324" width="376" height="52" rx="4" fill="#23160E" stroke="url(#frameGold)" stroke-width="1.4" opacity="0.85"/>
+
+    <!-- Sound Block and Polished Brass-and-Oak Auction Gavel -->
+    <g transform="translate(836, 224)">
+      <!-- Sound block -->
+      <ellipse cx="78" cy="64" rx="46" ry="11" fill="#3B2415" stroke="#B68236" stroke-width="1.8"/>
+      <rect x="32" y="52" width="92" height="12" fill="#4D2F1C"/>
+      <ellipse cx="78" cy="52" rx="46" ry="11" fill="url(#woodWarm)" stroke="#E3B552" stroke-width="1.8"/>
+      <!-- Gavel handle -->
+      <g transform="rotate(-24 98 38)">
+        <rect x="82" y="30" width="108" height="13" rx="6" fill="url(#woodWarm)" stroke="#A77438" stroke-width="1.4"/>
+        <rect x="174" y="29" width="16" height="15" rx="4" fill="url(#goldMetal)"/>
+        <!-- Gavel head -->
+        <rect x="54" y="6" width="38" height="60" rx="8" fill="url(#woodWarm)" stroke="#9A6832" stroke-width="1.8"/>
+        <!-- Brass bands on gavel head -->
+        <rect x="52" y="12" width="42" height="8" rx="3" fill="url(#goldMetal)"/>
+        <rect x="52" y="52" width="42" height="8" rx="3" fill="url(#goldMetal)"/>
+        <rect x="54" y="31" width="38" height="10" rx="2" fill="url(#goldMetal)" opacity="0.9"/>
+      </g>
+    </g>
+
+    <!-- Open Ledger and Coins on Auction Desk Right -->
+    <g transform="translate(1062, 248)">
+      <path d="M 0 34 Q 44 20 82 32 L 82 40 Q 44 28 0 40 Z" fill="url(#parchment)" stroke="#8E6C39" stroke-width="1.2"/>
+      <path d="M 82 32 Q 120 20 162 34 L 162 40 Q 120 28 82 40 Z" fill="url(#parchment)" stroke="#8E6C39" stroke-width="1.2"/>
+      <ellipse cx="144" cy="24" rx="13" ry="5" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.1"/>
+      <ellipse cx="144" cy="19" rx="13" ry="5" fill="url(#goldCoin)" stroke="#8B5A14" stroke-width="1.1"/>
+    </g>
+  </g>
+
+  <!-- Ornate Outer Gold Frame -->
+  <rect x="8" y="8" width="1264" height="404" rx="10" fill="none" stroke="url(#frameGold)" stroke-width="3"/>
+  <rect x="14" y="14" width="1252" height="392" rx="7" fill="none" stroke="#2D6A70" stroke-width="1.2" opacity="0.65"/>
+</svg>

@@ -1,0 +1,16 @@
+{
+  "$schema": "../spec/v1/manifest.schema.json",
+  "api": 1,
+  "id": "example",
+  "name": "Example",
+  "version": "1.0.0",
+  "credit": "Data by Example",
+  "home": "https://example.invalid",
+  "flavors": [
+    "forever"
+  ],
+  "hosts": [
+    "example.invalid"
+  ],
+  "min_interval_minutes": 60
+}

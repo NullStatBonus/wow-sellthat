@@ -1,0 +1,52 @@
+{
+  "era": {
+    "probes": {
+      "checks": ["version", "settings opened", "idle repair cursor", "vendorSale", "vendorBuy", "active repair cursor", "repair", "repair cursor cleared", "quest", "loot", "scan", "invoice", "ahSale", "sale", "clean"],
+      "eventSequence": [
+        {"event": "PLAYER_LOGIN", "source": "injected"},
+        {"event": "MERCHANT_SHOW", "source": "simulator"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "MERCHANT_CLOSED", "source": "simulator"},
+        {"event": "QUEST_TURNED_IN", "source": "injected"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "LOOT_OPENED", "source": "injected"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "LOOT_CLOSED", "source": "injected"},
+        {"event": "AUCTION_HOUSE_SHOW", "source": "injected"},
+        {"event": "AUCTION_HOUSE_CLOSED", "source": "injected"},
+        {"event": "MAIL_SHOW", "source": "simulator"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "MAIL_INBOX_UPDATE", "source": "simulator"},
+        {"event": "MAIL_CLOSED", "source": "simulator"}
+      ]
+    }
+  },
+  "forever": {
+    "probes": {
+      "checks": ["version", "settings opened", "idle repair cursor", "vendorSale", "vendorBuy", "active repair cursor", "repair", "repair cursor cleared", "quest", "loot", "scan", "one acknowledgment pending", "postings", "invoice", "ahSale", "sale", "oldest", "clean"],
+      "eventSequence": [
+        {"event": "PLAYER_LOGIN", "source": "injected"},
+        {"event": "MERCHANT_SHOW", "source": "simulator"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "MERCHANT_CLOSED", "source": "simulator"},
+        {"event": "QUEST_TURNED_IN", "source": "injected"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "LOOT_OPENED", "source": "injected"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "LOOT_CLOSED", "source": "injected"},
+        {"event": "AUCTION_HOUSE_SHOW", "source": "injected"},
+        {"event": "AUCTION_HOUSE_AUCTION_CREATED", "source": "injected"},
+        {"event": "AUCTION_HOUSE_AUCTION_CREATED", "source": "injected"},
+        {"event": "AUCTION_HOUSE_CLOSED", "source": "injected"},
+        {"event": "MAIL_SHOW", "source": "simulator"},
+        {"event": "PLAYER_MONEY", "source": "simulator"},
+        {"event": "MAIL_INBOX_UPDATE", "source": "simulator"},
+        {"event": "MAIL_CLOSED", "source": "simulator"}
+      ]
+    }
+  }
+}

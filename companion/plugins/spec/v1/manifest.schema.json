@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SellThat Companion plugin manifest, API 1",
+  "description": "plugin.json in the plugin folder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "api",
+    "id",
+    "name",
+    "version",
+    "credit",
+    "home",
+    "flavors",
+    "hosts",
+    "min_interval_minutes"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional. Lets an editor check the file."
+    },
+    "api": {
+      "const": 1,
+      "description": "The plugin API version. A plugin for API 1 keeps working until this number changes."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+      "description": "A short name that never changes. Use it as the folder name."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 120,
+      "description": "The source name that players see."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Your plugin version."
+    },
+    "credit": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 120,
+      "description": "The credit line that players see next to the prices."
+    },
+    "home": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 300,
+      "description": "The source website. SellThat shows it with the credit."
+    },
+    "flavors": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "forever"
+        ]
+      },
+      "description": "The game versions that the source covers."
+    },
+    "hosts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 253,
+        "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+      },
+      "description": "Every web host that the plugin uses. Exact lowercase names. No wildcard, port, path or IP address."
+    },
+    "min_interval_minutes": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 10080,
+      "description": "The shortest time between two syncs that the source allows."
+    }
+  }
+}

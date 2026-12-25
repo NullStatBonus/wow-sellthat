@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SellThat · Trading room study</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#efc471;--line:#363635;--dim:#b5b6b4;--mint:#97d9bb;--paper:#f5eee0}
+body{margin:0;background:radial-gradient(ellipse at 15% 0,#242323,transparent 55%),#101213;color:var(--paper);font:15px/1.48 system-ui,sans-serif}
+main{max-width:1260px;margin:auto;padding:30px 4% 70px}
+header,.flex,.bar,.actions,nav,.tools,.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.bar,.foot{justify-content:space-between}
+small,.tag,legend{font:600 11px/1.5 system-ui;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold)}
+h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(28px,4vw,46px)/1.2 Georgia,serif;margin:8px 0}
+h2{font-size:30px}p,.sub{color:var(--dim)}a{color:var(--gold)}
+button,select,input,textarea{color:inherit;font:inherit;border:1px solid #49494a;background:#222529;border-radius:5px;padding:8px 13px;max-width:100%}
+button,select{cursor:pointer}button:disabled{opacity:.5;cursor:default}button:hover,select:hover{border-color:var(--gold);background:#34302a}
+button[aria-pressed=true],.selected{color:var(--gold);border-color:#a88348;background:#30291f}
+:focus-visible{outline:3px solid #9ddaf7;outline-offset:2px}
+.primary{background:var(--gold);border-color:var(--gold);color:#1b1812;font-weight:650}
+.primary:hover{background:#ffe3a0;color:#17140d}
+.grid,.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 14px}
+.grid button{text-align:left;padding:18px;background-color:#191c1e}
+.grid button[aria-pressed=true]{box-shadow:inset 0 3px var(--gold);background:#29251f}
+.grid b{display:block;font:23px Georgia;margin:7px 0}.grid span{font-size:14px;color:var(--dim)}
+.grid svg{float:right;width:67px;color:#a29983}
+.stage{border:1px solid var(--line);border-radius:10px;background:#181b1d;overflow:hidden}
+.tools,.foot{padding:14px 18px;font-size:14px}.tools label{margin-left:auto}.tools select{margin-left:6px}
+.canvas{background:radial-gradient(ellipse at 50% 0,#413c31,transparent 75%),repeating-linear-gradient(110deg,#151816 0 2px,#161917 2px 5px);padding:30px 3%;border-block:1px solid var(--line)}
+#game{max-width:950px;margin:auto;font:14px/1.44 Arial,sans-serif;container-type:inline-size;font-variant-numeric:tabular-nums}
+#game.narrow{max-width:490px}
+.frame{background:#070809;border:1px solid #907348;box-shadow:0 14px 32px #0008;border-radius:6px;overflow:hidden}
+.bar{background:linear-gradient(#272725,#141518);border-bottom:1px solid #574831;padding:10px 15px}
+.brand{font:bold 19px Georgia;color:var(--gold)}.coin{display:inline-grid;place-items:center;border:2px double #efc471;border-radius:50%;width:26px;height:26px;background:#62401e;margin-right:7px}
+#game button{padding:6px 11px;font-weight:500}
+#game h2{font:bold 21px Georgia;color:var(--gold);margin:0 0 5px}
+#game h3{font-size:15px}
+#game small{letter-spacing:1px}
+.shell{min-height:385px}.rail{display:grid;grid-template-columns:165px 1fr}
+nav{gap:4px;padding:10px;background:#111216;border-bottom:1px solid var(--line)}
+.rail nav{display:flex;flex-direction:column;align-items:stretch;border-right:1px solid var(--line)}
+.rail nav button{text-align:left;padding:10px!important}
+#game nav button:not([aria-pressed=true]){border-color:transparent;background:transparent;color:#cfcbc4}
+#game nav button:hover{color:var(--gold);background:#29251f}
+.content{padding:20px;min-width:0}
+.stack>*+*{margin-top:14px}
+.stats,.row,.panel,details{border:1px solid var(--line);border-radius:5px;background:#141619;padding:14px}
+.stats{display:flex;flex-wrap:wrap;gap:18px 36px}
+.stats strong{display:block;font-size:19px;color:var(--paper)}
+#game .row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px;margin:6px 0}
+#game .row:hover{border-color:#a88348}
+.grow{flex:1;min-width:0}.end{text-align:right}.gain{color:var(--mint)}.warn{color:#ffbf84}
+.icon{display:block;width:36px;height:36px;flex-shrink:0}
+.split{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:start}
+#game .dense .row{border-width:0 0 1px;border-radius:0;margin:0;padding:8px;background:#101214}
+#game .dense .selected{background:#30291f}
+#game .dense .icon{width:26px;height:26px}
+#game .focus{max-width:560px;margin:12px auto;padding:22px;border-top:2px solid #907348}
+.focus .icon{width:54px;height:54px}
+.line{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #333;padding:6px 0}
+.chart{width:100%;height:56px;display:block;margin-top:6px}
+summary{cursor:pointer;color:var(--gold)}details p{margin:8px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px}
+#game .tabs button{border-radius:0 0 6px 6px;background:#201e19;color:#ded0ae}
+#game .tabs button[aria-pressed=true]{color:var(--gold);border-top-color:#201e19}
+#game .dock{margin-top:12px;background:black;border-color:#81693d}
+.foot{color:var(--dim)}.foot b{color:var(--paper)}
+section{margin-top:34px}fieldset{margin:0;border:1px solid var(--line);border-radius:6px;min-width:0;padding:14px}
+fieldset label{display:flex;align-items:baseline;gap:6px;margin:9px 0;cursor:pointer;font-size:14px}
+input{accent-color:var(--gold)}
+textarea{display:block;width:100%;margin:8px 0 14px;resize:vertical}
+#prompt{font:14px/1.6 monospace;background:#090b0c}
+#progress,#status{color:var(--mint)}
+@container(max-width:700px){.split,.rail{display:block}.rail nav{flex-direction:row}.content{padding:12px}#game .row{flex-wrap:wrap}.stats{gap:12px}.end{font-size:13px}}
+@container(max-width:515px){#game nav button{display:none}nav select{display:block;width:100%}.row .grow{min-width:115px}}
+@container(min-width:516px){nav select{display:none}}
+@media(max-width:800px){.grid,.choices{grid-template-columns:1fr}.grid button{padding:12px}.grid b{display:inline;margin-left:10px;font-size:18px}.grid span{display:block}.grid svg{width:48px}.tools label{margin:0}.canvas{padding:12px 2%}main{padding:20px 3%}.tools{padding:10px}}
+</style>
+<main>
+<header><div><small>SellThat &nbsp; / &nbsp; Design study &nbsp; 01</small><h1>How do you want to trade?</h1>
+<p>Try Sell → Arcane Crystal → Auction house. Switch designs to compare.</p></div><a href="#decide">Build my design ↓</a></header>
+<div class="grid" id="concepts"></div>
+<div class="stage" id="stage">
+<div class="tools" id="tools"></div>
+<div class="canvas"><div id="game"></div></div>
+<div class="foot"><div id="hint"></div><span>Sample data · No live trades</span></div>
+</div>
+<section id="decide">
+<small>02 &nbsp; / &nbsp; Your decisions</small>
+<h2>What should SellThat keep?</h2>
+<p>Start with one design or choose each part. Preview your combination above before you send it.</p>
+<div id="seeds" class="actions" style="margin-top:16px"></div>
+<div id="choices" class="choices"></div>
+<label for="notes">What should move, disappear or work differently? Describe your ideal sequence.</label>
+<textarea rows="3" id="notes" placeholder="For example, open on Sell at the auction house, then return to the next stack after posting."></textarea>
+<div class="bar"><span id="progress"></span><button id="preview">Preview my blend ↑</button></div>
+</section>
+<section>
+<small>03 &nbsp; / &nbsp; Handoff</small><h2>Send your design to Codex</h2>
+<p>Check the brief, copy it and paste it into this goal. Your notes take priority over the presets.</p>
+<textarea rows="9" id="prompt" readonly aria-label="Combined design prompt"></textarea>
+<div class="actions"><button class="primary" id="copy">Copy combined prompt</button><button id="save">Save text file</button><span id="status" role="status"></span></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const names=['Field guide','Market ledger','One at a time']
+const summaries=['Browse familiar Settings sections and expand a row in place.','Compare compact rows with the selected item beside them.','Follow one recommendation from review to handoff.']
+const diagrams=['M18 5V43 M24 16H65 M24 26H65 M24 36H65','M5 14H67 M41 14V43 M8 21H35 M8 28H35 M8 35H35 M47 21H61 M47 28H61','M15 10H57V38H15Z M22 18H49 M22 24H42 M38 32H50']
+const questions=[
+['How do I navigate?','Settings sidebar','Horizontal page tabs','Page selector'],
+['What leads Today?','Task list with reasons','Gold and task totals','One next step'],
+['How do I inspect items?','Expand rows in place','List and inspector','One item with Previous / Next'],
+['Where do I act at the AH?','Inside the SellThat tab','Tab plus compact sell bar','From a bar below Auctionator'],
+['What opens with /st?','Today','Sell','Buy to Resell'],
+['What comes first in item details?','Read the reason first','Compare amounts first','Lead with the action for verified items'],
+['After I confirm a post, where do I land?','Return to Today','Review the next eligible stack','Stay in Selling']]
+const pages=['Today','Sell','Buy to Resell','Buy to Vendor','Finance','Live Changes']
+const samples=[
+['Arcane Crystal','× 2','+12g 40s','Both units clear your profit goal.','16g','2g','1g 60s','#79b5f0'],
+['Dreamfoil','× 20','+3g 20s','Five price days support this price.','6g','2g','80s','#8bcc7a'],
+['Runecloth','× 10','—','Hold. The price is below 85% of trend.','—','—','—','#b199de'],
+['Essence of Air','× 1','+2g 10s','One unit at 5g. Next listing 8g. Sales confirmed.','8g','5g','90s','#86d8ce'],
+['Large Brilliant Shard','× 1','+1g 25s','Speculative. Demand unverified. Maximum one unit.','4g','2g','75s','#af95e9'],
+['Thorium Bar','× 5','+25s','Vendor pays more than the complete auction stack costs.','1g 25s','1g','0c','#b1b5bb']]
+const lists=[[],[0,1,2],[3,4],[5],[],[3,4]]
+const tasks=['Sell two bag stacks','Check one vendor deal','Review one resale pick']
+const taskPages=[1,3,2], totals=['+15g 60s','+25s','+2g 10s']
+let answers=[],mode=0,page=0,ah=false,narrow=false,scenario=0,idx=0,expanded=false,external='',note='',step=0
+const pins=new Set()
+let staged=null
+function resetBags(){
+ lists[1]=[0,1,2]
+ tasks[0]='Sell two bag stacks'
+ totals[0]='+15g 60s'
+}
+function confirmPost(){
+ const posted=staged
+ if(posted===null||scenario||external!=='Selling')return
+ lists[1]=lists[1].filter(i=>i!==posted)
+ const next=lists[1][0]
+ tasks[0]=next===2?'Review held stack':'Sell one bag stack'
+ totals[0]=samples[next][2]
+ const flow=cfg()[6]
+ go(flow===0||next===2?0:1)
+ expanded=page===1
+ if(flow===2)external='Selling'
+ if(next===2)step=1
+ note=samples[posted][0]+' posted in this demo. No sale or proceeds recorded.'
+}
+const key='sellthat.trading.study.1'
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved){answers=questions.map((q,i)=>[0,1,2].includes(saved.answers[i])?saved.answers[i]:null);$('notes').value=saved.notes||''}}catch{}
+const btn=(label,action,on,cls='')=>`<button data-do="${action}" class="${cls}" ${on==null?'':'aria-pressed="'+on+'"'}>${label}</button>`
+const options=(items,n)=>items.map((s,i)=>`<option value="${i}" ${n===i?'selected':''}>${s}</option>`).join('')
+const cfg=()=>mode===3?answers:questions.map(()=>mode)
+const line=(a,b)=>`<div class="line"><span class="sub">${a}</span><b>${b}</b></div>`
+const stats=items=>`<div class="stats">${items.map(([a,b])=>`<div class="sub">${a}<strong>${b}</strong></div>`).join('')}</div>`
+function icon(i){
+ const shapes=['M9 31L13 12 26 5 32 15 24 33 14 36Z M13 12L22 16 26 5 M22 16L14 36 M22 16L32 15','M9 34Q24 23 25 9 M15 28Q2 25 8 13Q20 17 15 28 M20 23Q34 27 35 14Q23 12 20 23 M23 14Q12 9 19 5Q28 4 23 14','M7 15L25 6 34 19 15 34Z M7 15L13 26 15 34 M12 12L21 27 M20 9L29 23','M6 22Q9 4 26 8Q39 14 27 24Q15 30 15 18Q20 12 24 17Q22 21 20 19 M34 18Q32 37 12 32Z','M8 31L19 6 27 14 20 32Z M21 30L33 12 33 29 26 35Z','M5 24L20 10 33 12 36 21 21 33 6 31Z M5 24L20 26 33 12 M20 26L21 33']
+ return `<svg aria-hidden="true" class="icon" viewBox="0 0 40 40" style="color:${samples[i][7]}"><rect x="1" y="1" width="38" height="38" rx="5" fill="currentColor" fill-opacity=".12" stroke="currentColor"/><path d="${shapes[i]}" stroke="currentColor" stroke-width="1.5" fill="currentColor" fill-opacity=".4"/></svg>`
+}
+function today(kind){
+ const wallet=stats([['Carried gold','120g'],['Buying limit','12g'],['Held at cost','7g 30s']])
+ if(scenario)return '<h2>Today’s trading plan</h2>'+wallet+'<p>Refresh prices to see trading opportunities.</p>'+btn('View realized gold','page4')
+ const rows=tasks.map((t,i)=>btn(`<span class="brand">0${i+1}</span><span class="grow"><b>${t}</b>${kind===0?'<br><span class="sub">'+['One other stack should wait.','Compare the vendor price.','Check the live stack before buying.'][i]+'</span>':''}</span><span class="gain">${scenario?'—':totals[i]}</span> ›`,'page'+taskPages[i],null,'row')).join('')
+ return `<h2>Today’s trading plan</h2>${kind===2?`<div class="panel focus stack"><small>Step ${step+1} of 3 · Projected gain</small><h2>${tasks[step]}</h2><strong class="gain">${scenario?'—':totals[step]}</strong><div class="actions">${btn('Review','page'+taskPages[step],null,'primary')}${btn('Skip for now','skip')}</div></div>`:''}${wallet}${kind===2?'':'<div><small>Review · Projected gain</small>'+rows+'</div>'}`
+}
+function trade(i){
+ if(!scenario&&i===2)return lists[1].length>1?btn('Review other stacks','first'):btn('Return to Today','page0')
+ if(scenario)return ''
+ if(!ah)return btn('Open auction house','ah',null,'primary')
+ return btn(i<2?'Stage in Selling':'Find in Shopping','trade'+i,null,'primary')
+}
+function why(i){
+ const s=samples[i]
+ return `<p class="${i===2||i===4?'warn':''}">${scenario?'No current estimate.':s[3]}</p>`
+}
+function inspector(i,pace){
+ const [name,qty,profit,,gross,cost,fees]=samples[i]
+ const action=`<div class="actions">${trade(i)}${btn(pins.has(i)?'Unpin':'Pin','pin'+i,pins.has(i))}</div>`
+ if(i===4)pace=0
+ const amount=scenario||i===2?'':`<div>${line(i===5?'Vendor proceeds':'Sale total',gross)}${line(i<2?'Stack basis':'Purchase',cost)}${line('Cut and deposit loss',fees)}${line(i===4?'Speculative gain':'Projected gain',profit)}</div>`
+ return `<div class="panel stack"><div class="flex">${icon(i)}<h3>${name} ${qty}</h3></div>${pace===2?action:''}${pace===1?amount+why(i):why(i)+amount}${!scenario&&i!==5?`<details><summary>Price history · 7 days</summary><svg class="chart" viewBox="0 0 240 55" role="img" aria-label="Illustrative relative prices over seven days"><path stroke="#807456" stroke-dasharray="4" d="M0 26H240"/><polyline points="2,34 40,26 80,30 120,14 160,24 200,21 238,${i===2?49:16}" fill="none" stroke="#efc471" stroke-width="2"/></svg><p>Relative prices · dashed line shows trend</p></details>`:''}${pace===2?'':action}</div>`
+}
+function report(layout,pace){
+ if(!page)return today(cfg()[1])
+ if(page===4)return `<h2>Finance · Last 7 days</h2>${stats([['Realized net','+8g 15s'],['Held at cost','7g 30s'],['Finished postings','4']])}<details open><summary>Plan vs. actual · Closed purchases</summary>${line('Original projection','+9g')}${line('Collected net','+8g 15s')}${line('Difference','−85s')}<p>Open purchases stay out of this comparison.</p></details><details><summary>Gold per hour</summary><p>Unknown. Active time is missing.</p></details>`
+ const items=lists[page],id=items[idx]
+ const rows=items.map((i,k)=>{
+ const [name,qty,profit]=samples[i],sel=k===idx&&(layout!==0||expanded)
+ const reason=scenario?'Check prices':({2:'Hold',3:'Pick',4:'Speculative',5:'AH → Vendor'}[i]||'Meets goals')
+ return btn(`${icon(i)}<span class="grow"><b>${name}</b> ${qty}${pins.has(i)?' · Pinned':''}<br><span class="sub">${reason}${page===5&&!scenario?(i===3?' · 6g → 5g':' · 3g → 2g'):''}</span><span class="end gain">${scenario?'—':profit}</span>${layout===0?(sel?'−':'+'):''}`,'row'+k,sel,'row')+(layout===0&&sel?inspector(i,pace):'')
+ }).join('')
+ const heading=`<div class="bar"><h2>${pages[page]}</h2>${page===2||page===5?btn('Quick Scan','scan'):''}<span class="sub">${scenario?'Estimates unavailable':'Projected gain'}</span></div>`
+ if(layout===2)return heading+`<div class="focus stack"><div class="bar">${btn('‹ Previous','prev')} ${idx+1} of ${items.length} ${btn('Next ›','next')}</div>${inspector(id,pace)}</div>`
+ return heading+(layout===1?`<div class="split"><div class="dense">${rows}</div>${inspector(id,pace)}</div>`:rows)
+}
+function render(){
+ const [nav,home,layout,dock,start,pace]=cfg()
+ const next=lists[1][0]
+ if(external!=='Selling'||!note)staged=null
+ $('concepts').innerHTML=names.map((n,i)=>btn(`<svg viewBox="0 0 72 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="66" height="40" rx="4"/><path d="${diagrams[i]}"/></svg><small>0${i+1}</small><b>${n}</b><span>${summaries[i]}</span>`,'mode'+i,mode===i)).join('')
+ $('tools').innerHTML=btn('/st','stand',!ah)+btn('Auction house','ah',ah)+btn('Compact','size',narrow)+btn('Reopen','reset')+(lists[1].length<3?btn('Reset sample bags','bags'):'')+`<label>Market<select id="scenario">${options(['Current','Stale prices','Auctionator missing'],scenario)}</select></label>`
+ const navigation=`<nav aria-label="Report pages">${nav===2?'':pages.map((p,i)=>btn(p,'page'+i,page===i)).join('')}<select aria-label="Page" id="pages" ${nav===2?'style="display:block"':''}>${options(pages,page)}</select>${nav===2?btn('Today','page0'):''}</nav>`
+ const warning=scenario?`<div class="panel warn flex"><span class="grow">${scenario===1?'Prices are stale. Run a full scan in Auctionator.':'Enable Auctionator and reload to check prices.'}</span>${btn(scenario===1?'Simulate full scan':'Restore Auctionator','restore')}</div>`:''
+ const head=`<div class="bar"><span class="brand"><span class="coin">S</span>${ah?'Auction House':'SellThat'}</span><span class="sub">${scenario?'Waiting for prices':'Balanced · Full scan 18 min ago'}</span></div>`
+ const body=`<div class="shell ${nav===0?'rail':''}">${navigation}<div class="content stack">${warning}${note?'<p role="status" class="gain">'+note+'</p>':''}${report(layout,pace)}</div></div>`
+ const handoff=`<div class="content stack"><small>Auctionator · Sample handoff</small><h2>${external}</h2>${warning}${note?'<div class="panel stack"><p>'+note+'</p>'+(staged!==null?btn('Simulate confirmed post','post',null,'primary'):external==='Shopping'?'<b>Check the live stack before buying.</b>':'')+'</div>':'<p>Use SellThat to review opportunities.</p>'}${btn(staged!==null?'Cancel staging':'Return to SellThat','back')}</div>`
+ const tabs=ah?`<div class="tabs">${btn('Shopping','shop',external==='Shopping')}${btn('Selling','sell',external==='Selling')}${btn('SellThat','back',!external)}</div>`:''
+ const bar=ah&&dock&&external?`<div class="panel flex dock">${icon(next)}<div class="grow"><b>${scenario?'Prices unavailable':next===2?'No eligible stacks':samples[next][0]+' '+samples[next][1]}</b><p>${scenario?'Review scan status.':next===2?'Runecloth is on hold.':'Projected '+samples[next][2]}</p></div>${staged===null?btn('Review','review')+(next!==2&&!scenario?trade(next):''):'Confirm or cancel above.'}</div>`:''
+ $('game').className=narrow?'narrow':''
+ $('game').innerHTML='<div class="frame">'+head+(external?handoff:body)+'</div>'+tabs+bar
+ $('hint').innerHTML='<b>'+(names[mode]||'Your blend')+'</b> · '+(ah?['Open Selling, then return using the SellThat tab.','Try Selling to see the compact bar.','Reopen to start below Auctionator.'][dock]:'Reopen starts on '+pages[start]+'. Try Sell, then inspect Arcane Crystal.')
+}
+function go(n){staged=null;page=n;idx=0;expanded=false;external='';note=''}
+function reopen(){go(ah?0:cfg()[4]);step=0;if(ah&&cfg()[3]===2&&!scenario)external='Selling'}
+function complete(){return questions.every((_,i)=>[0,1,2].includes(answers[i]))}
+function update(){
+ const missing=questions.filter((q,i)=>answers[i]==null)
+ $('progress').textContent=(questions.length-missing.length)+' of '+questions.length+' choices saved in this page'+(missing.length?' · Choose the remaining options.':' · Ready to preview')
+ $('prompt').value=complete()?['Implement my SellThat redesign using docs/mockups/trading-room.html as the reference. Keep Settings v4 intact.',...questions.map((q,i)=>q[0]+' '+q[answers[i]+1]+'.'),$('notes').value.trim()?'My flow and overrides (take priority)\n'+$('notes').value.trim():'','Apply this across /st and the auction house. Preserve existing functions, trading safeguards, user settings and optional integrations. Keep projected gain separate from realized gold. Never automate a purchase or post. Retain compact and missing-data fallbacks on both clients. Test the flows and document any in-game checks still needed.','Finish the reusable design integration guide for my other addons and propose DESIGN.md updates. Keep ThatThat discussion-only.'].filter(Boolean).join('\n'):'Choose a preset or answer all questions first.'
+ for(const id of ['preview','copy','save'])$(id).disabled=!complete()
+ $('status').textContent=''
+ try{localStorage.setItem(key,JSON.stringify({answers,notes:$('notes').value}))}catch{$('status').textContent='Storage unavailable. Copy before closing.'}
+}
+function form(){
+ $('seeds').innerHTML=btn('Use selected design','chosen',null,'primary')+names.map((n,i)=>btn('Use '+n,'seed'+i)).join('')
+ $('choices').innerHTML=questions.map(([q,...opts],i)=>`<fieldset><legend>${q}</legend>${opts.map((o,k)=>`<label><input type="radio" name="q${i}" value="${k}" ${answers[i]===k?'checked':''}>${o}</label>`).join('')}</fieldset>`).join('')
+ update()
+}
+$('notes').oninput=update
+document.onchange=e=>{
+ const t=e.target
+ if(t.type==='radio'){answers[+t.name.slice(1)]=+t.value;update();if(mode===3){reopen();render()}return}
+ if(t.id==='scenario'){scenario=+t.value;external='';note=''}
+ if(t.id==='pages')go(+t.value)
+ render()
+ $(t.id)?.focus({preventScroll:true})
+}
+document.onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return
+ const a=b.dataset.do||b.id,n=Number(a.slice(-1)),action=a.replace(/\d$/,'')
+ if(action==='seed'||a==='chosen'){answers=a==='chosen'?[0,0,1,1,0,0,1]:questions.map(()=>n);form();if(mode===3){reopen();render()}return}
+ if(a==='copy'){
+ try{await navigator.clipboard.writeText($('prompt').value);$('status').textContent='Copied. Paste into this goal.'}
+ catch{$('prompt').select();$('status').textContent='Text selected. Press ⌘C or Ctrl+C.'}return
+ }
+ if(a==='save'){const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([$('prompt').value],{type:'text/plain'}));link.download='sellthat-design.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);return}
+ if(action==='mode'){mode=n;expanded=true;if(ah&&page===0&&!note)external=cfg()[3]===2&&!scenario?'Selling':''}
+ if(a==='preview'){mode=3;ah=false;scenario=0;reopen();$('stage').scrollIntoView()}
+ if(a==='reset')reopen()
+ if(a==='bags'){resetBags();reopen()}
+ if(a==='post')confirmPost()
+ if(a==='size')narrow=!narrow
+ if(a==='stand'||a==='ah'){ah=a==='ah';external='';note='';if(ah&&cfg()[3]===2&&page===0&&!scenario)external='Selling'}
+ if(action==='page')go(n)
+ if(a==='skip')step=(step+1)%3
+ if(action==='row'){expanded=idx!==n||!expanded;idx=n;note=''}
+ if(a==='next'||a==='prev'||a==='first'){const len=lists[page].length;idx=a==='first'?0:(idx+len+(a==='next'?1:-1))%len;note=''}
+ if(action==='pin')pins.has(n)?pins.delete(n):pins.add(n)
+ if(a==='scan')note=scenario?'Restore current prices first.':ah?'Quick Scan complete. Two sample replies received.':'Open the auction house to run Quick Scan.'
+ if(a==='restore'){scenario=0;note='Sample prices refreshed.'}
+ if(a==='review'){go(1);expanded=true}
+ if(a==='back'||a==='shop'||a==='sell'){external=a==='back'?'':a==='shop'?'Shopping':'Selling';note=''}
+ if(action==='trade'){staged=n<2?n:null;const s=samples[n];external=n<2?'Selling':'Shopping';note=s[0]+' '+s[1]+(n<2?' staged · Stack total ':' · Planned cost ')+(n<2?s[4]:s[5])}
+ render()
+ const target=[...document.querySelectorAll('[data-do]')].find(x=>x.dataset.do===a)
+ if(target)target.focus({preventScroll:true})
+ else if(action==='trade'||a==='post'||action==='page'||a==='preview'||a==='back'||a==='review'){
+   const heading=$('game').querySelector('h2')
+   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
+ }
+}
+form();render()
+</script>
+</html>

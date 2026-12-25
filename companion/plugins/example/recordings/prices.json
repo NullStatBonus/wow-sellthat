@@ -1,0 +1,33 @@
+{
+  "label": "Invented prices",
+  "items": [
+    {
+      "id": 2589,
+      "days": [
+        {
+          "time": 1798053343,
+          "lowest": 120,
+          "market_value": 150,
+          "quantity": 40
+        },
+        {
+          "time": 1798139743,
+          "lowest": 130,
+          "market_value": 125,
+          "quantity": null,
+          "sold_per_day": 3.5
+        }
+      ]
+    },
+    {
+      "id": 4306,
+      "days": [
+        {
+          "time": 1798139743,
+          "market_value": 900,
+          "quantity": 12
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "faults": {
+    "audit-fact": {
+      "scenario": "foundation",
+      "check": "audit",
+      "file": "Core/Core.lua",
+      "source": "if ns.CheckThat then ns.CheckThat.Report(\"audit.problems\", #job.problems) end",
+      "operator": "if-false",
+      "diagnostic": "audit: expected true, got false"
+    }
+  }
+}

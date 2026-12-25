@@ -1,0 +1,120 @@
+name: SellThat addon release
+
+# Tag vX.Y.Z to test, package and publish. The tag must equal the version in both TOC files.
+# A tag such as vX.Y.Z-rc1 makes a GitHub pre-release only. Run by hand, it is a dry run that publishes nothing.
+# CurseForge and Wago uploads are skipped for a site whose project ID is missing from the TOCs
+# (## X-Curse-Project-ID, ## X-Wago-ID) or whose secret is missing; see docs/publishing.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sellthat-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Gates and package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CT: .checkthat/tools/ct
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # the packager reads tags and history
+          persist-credentials: false
+      - name: Check the tag
+        if: github.event_name == 'push'
+        run: |
+          sh tools/release_channel.sh "$GITHUB_REF_NAME"
+          sh tools/check-version.sh "$GITHUB_REF_NAME"
+      # The same pin as ci.yml; make package-check fails when they differ.
+      - name: Check out CheckThat
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: NullStatBonus/wow-checkthat
+          ref: 379e1986b7180c0e38269247277e01a18d3b238f # v1.8.1
+          path: .checkthat
+          persist-credentials: false
+      - name: Install LuaJIT and CheckThat requirements
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y luajit
+          python3 -m venv .checkthat/.venv
+          .checkthat/.venv/bin/pip install -r .checkthat/requirements.txt
+      - name: Install OPA for Rego guardrail policies
+        uses: open-policy-agent/setup-opa@34a30e8a924d1b03ce2cf7abe97250bbb1f332b5 # v2
+        with:
+          version: latest
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Unit, acceptance, packaging and policy checks
+        run: |
+          make test CT="$CT"
+          make check CT="$CT"
+          make package-check
+      - name: Mutation gate
+        run: make mutate
+      - name: Fake client on Era and Forever, plans and size gates
+        run: |
+          make test-ct CT="$CT"
+          make plan CT="$CT"
+          make test-size CT="$CT"
+          make test-size90 CT="$CT"
+      - name: Companion tests
+        run: make check-companion
+      - name: Check out BigWigs packager
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: BigWigsMods/packager
+          ref: 01e8631a69c69d7654c788d152630d5fed9e3812
+          path: .packager
+          persist-credentials: false
+      # Dry runs and candidate tags get no store token.
+      - name: Build and verify the ZIP
+        if: github.event_name != 'push' || contains(github.ref_name, '-')
+        run: bash tools/package.sh .packager/release.sh
+      - name: Build, verify and upload the ZIP to the stores
+        if: github.event_name == 'push' && !contains(github.ref_name, '-')
+        run: bash tools/package.sh .packager/release.sh --publish
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: SellThat-addon
+          path: |
+            .release/*.zip
+            .release/*.zip.sha256
+          include-hidden-files: true # .release/ is a hidden folder
+          if-no-files-found: error
+
+  github-release:
+    name: GitHub release
+    needs: package
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: SellThat-addon
+          path: dist
+      - name: Create the release with the checked ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum -c ./*.sha256)
+          channel=()
+          case "$GITHUB_REF_NAME" in *-*) channel=(--prerelease --latest=false) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --verify-tag \
+            --title "$GITHUB_REF_NAME" --generate-notes "${channel[@]}"

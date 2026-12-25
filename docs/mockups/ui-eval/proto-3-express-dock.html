@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype 3: Express AH Dock — SellThat UX Lab</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* Prototype 3: Express AH Dock + Compact /st Planner */
+  .dock-frame {
+    margin-top: 8px;
+    background: var(--pure-black);
+    border: 1.5px solid var(--gold);
+    border-radius: 8px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(240, 192, 90, 0.15);
+    overflow: hidden;
+  }
+  .dock-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: linear-gradient(180deg, #1b1812, #100e0a);
+    border-bottom: 1px solid rgba(240, 192, 90, 0.25);
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dock-mode-tabs { display: flex; gap: 4px; }
+  .dock-mode-btn {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--text-2); font-size: 11.5px; font-weight: 600;
+    padding: 4px 10px; border-radius: 5px; cursor: pointer;
+  }
+  .dock-mode-btn.active {
+    background: var(--gold-bg); border-color: var(--gold); color: var(--gold);
+  }
+  .dock-main {
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .dock-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+  .dock-ico {
+    width: 34px; height: 34px; border-radius: 6px; flex-shrink: 0;
+    background: linear-gradient(135deg, #332616, #6e4e1e);
+    border: 1px solid var(--border-gold);
+    display: grid; place-items: center; font-size: 16px;
+  }
+  .dock-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dock-foot {
+    padding: 5px 12px;
+    background: #0c0e13;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-2);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Standalone /st Compact Pre-Flight Planner */
+  .st-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 12px 14px;
+    background: #0d0f14;
+    border-bottom: 1px solid var(--border);
+  }
+  .st-kpi {
+    background: #141720; border: 1px solid var(--border);
+    border-radius: 7px; padding: 9px 11px;
+  }
+  .st-kpi-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-3); font-weight: 600; }
+  .st-kpi-val { font-size: 17px; font-weight: 700; margin-top: 2px; }
+  .st-kpi-sub { font-size: 11px; color: var(--text-2); margin-top: 1px; }
+
+  .st-cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .st-col {
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .st-col:first-child { border-right: 1px solid var(--border); }
+  .st-col-title {
+    font-size: 12px; font-weight: 700; color: var(--gold);
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 5px; border-bottom: 1px solid var(--border);
+  }
+  .mini-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 9px; background: #131620; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 12px;
+  }
+  .mini-row.hold { border-left: 3px solid var(--amber); }
+  .mini-row.vendor { border-left: 3px solid var(--sky); }
+
+  .atr-live-slot {
+    background: #131620;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+  .atr-live-slot.ready { border-color: var(--green-border); background: linear-gradient(90deg, #131820, #111d18); }
+
+  .budget-track { height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .budget-bar-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #f0c05a); }
+</style>
+</head>
+<body>
+<header class="studio-bar" id="studio-bar"></header>
+
+<main class="stage">
+  <div class="proto-intro">
+    <div>
+      <h1>Prototype 3: "Express AH Dock" — Zero Tab-Switching at the AH</h1>
+      <p>Stays out of your way while you live right inside Auctionator's Selling &amp; Shopping tabs. A razor-sharp Gold Dock below the AH stages your next item in 1 click, while <code>/st</code> serves as a clean pre-visit planner and profit tracker.</p>
+    </div>
+    <button class="btn-decision-trigger" onclick="SellThatEval.openDrawer('proto3_express_dock')">★ Pick Prototype 3 &amp; Decide</button>
+  </div>
+
+  <div class="ah-shell mode-forever" id="ah-shell">
+    <div class="ah-window">
+      <div class="ah-titlebar">
+        <span id="win-title">Auction House — Auctionator Selling + SellThat Express Dock</span>
+        <span class="ah-titlebar-meta">
+          <span id="meta-scan">Scan 18m ago</span>
+          <span>·</span>
+          <span>Faction AH (5%)</span>
+        </span>
+      </div>
+      <div class="ah-body" id="ah-body"></div>
+    </div>
+    <div class="ah-bottom-tabs" id="ah-bottom-tabs"></div>
+    <div id="express-dock-slot"></div>
+  </div>
+</main>
+
+<script src="shared.js"></script>
+<script>
+const E = window.SellThatEval;
+const D = E.DATA;
+
+let envMode = 'forever';  // 'forever' | 'era' | 'standalone'
+let ahTab = 'atr-selling'; // 'atr-selling' | 'atr-shopping' | 'sellthat'
+let dockMode = 'sell';     // 'sell' | 'flip'
+let stale = false;
+let queueIdx = 0;
+let postedIds = new Set();
+let stagedCurrent = null;
+let shoppingLoaded = false;
+let simBudgetGold = 52; // What-if budget slider in /st planner (10g..120g)
+
+function renderStudio() {
+  document.getElementById('studio-bar').innerHTML = E.renderStudioBar('p3') + `
+    <div class="studio-controls">
+      <div class="seg-group">
+        <button class="seg-btn ${envMode==='forever'?'active':''}" onclick="setEnv('forever')">AH · Forever</button>
+        <button class="seg-btn ${envMode==='era'?'active':''}" onclick="setEnv('era')">AH · Classic Era</button>
+        <button class="seg-btn ${envMode==='standalone'?'active':''}" onclick="setEnv('standalone')">Standalone /st</button>
+      </div>
+      <button class="btn-ghost" onclick="stale=!stale; renderAll();">${stale ? '⚠ Stale Scan: ON' : '✓ Scan: Fresh'}</button>
+      <button class="btn-decision-trigger" onclick="SellThatEval.openDrawer()">Decisions &amp; Export</button>
+    </div>
+  `;
+}
+
+function setEnv(m) {
+  envMode = m;
+  if (m === 'standalone') ahTab = 'sellthat';
+  else if (ahTab === 'sellthat') ahTab = 'atr-selling';
+  document.getElementById('ah-shell').className = 'ah-shell mode-' + m;
+  renderAll();
+}
+
+function remainingQueue() {
+  return D.sellReady.filter(x => !postedIds.has(x.id));
+}
+
+function currentQueueItem() {
+  const rem = remainingQueue();
+  if (!rem.length) return null;
+  return rem[queueIdx % rem.length];
+}
+
+function dockStageNext() {
+  const it = currentQueueItem();
+  if (!it) { E.toast('Queue empty! All ready stacks posted.'); return; }
+  stagedCurrent = it;
+  ahTab = 'atr-selling';
+  E.toast(`Staged ${it.name} ×${it.qty} in Auctionator Selling above. Click Post!`);
+  renderAll();
+}
+
+function dockSkip() {
+  const rem = remainingQueue();
+  if (rem.length <= 1) return;
+  queueIdx = (queueIdx + 1) % rem.length;
+  stagedCurrent = null;
+  renderAll();
+}
+
+function simulatePost() {
+  if (!stagedCurrent) return;
+  postedIds.add(stagedCurrent.id);
+  const postedName = stagedCurrent.name;
+  stagedCurrent = null;
+  queueIdx = 0;
+  const rem = remainingQueue();
+  E.toast(`Posted ${postedName}! ${rem.length} stacks left in Express Dock.`);
+  renderAll();
+}
+
+function dockLoadFlips() {
+  shoppingLoaded = true;
+  ahTab = 'atr-shopping';
+  E.toast('Loaded "SellThat: Flips" (4 deals) into Auctionator Shopping above.');
+  renderAll();
+}
+
+function renderStandalonePlanner() {
+  const sellTotal = D.sellReady.reduce((s, x) => s + x.projectedProfit, 0);
+  const holdSaved = D.sellHold.reduce((s, x) => s + x.extraIfWait, 0);
+  const vendorSaved = D.sellVendor.reduce((s, x) => s + x.savedCopper, 0);
+
+  // Filter flips by what-if budget slider
+  let spent = 0;
+  const allFlips = [...D.buyFlips, ...D.buyOutsideBudget.map(b => ({ ...b, totalCost: b.buyUnit * b.qty, pctOfTrend: 67, riskRatio: '42s / 1g' }))];
+  const fitFlips = [];
+  const capCopper = simBudgetGold * 10000;
+  allFlips.forEach(f => {
+    if (spent + f.totalCost <= capCopper) { spent += f.totalCost; fitFlips.push(f); }
+  });
+  const flipProfit = fitFlips.reduce((s, x) => s + x.projectedProfit, 0);
+
+  return `
+    ${stale ? `<div class="stale-banner"><span>⚠ Scan is 31h old. Run Auctionator Full Scan on your next AH visit.</span><button class="btn-ghost" onclick="stale=false; renderAll();">Dismiss</button></div>` : ''}
+    <div class="st-summary">
+      <div class="st-kpi">
+        <div class="st-kpi-lbl">Bags Ready for AH</div>
+        <div class="st-kpi-val num" style="color:var(--green)">${E.fmtSigned(sellTotal, true)}</div>
+        <div class="st-kpi-sub">${D.sellReady.length} ready · 2 hold (+${E.fmtMoney(holdSaved, true)} protected)</div>
+      </div>
+      <div class="st-kpi">
+        <div class="st-kpi-lbl">Flips Waiting (Budget ${simBudgetGold}g)</div>
+        <div class="st-kpi-val num" style="color:var(--green)">${E.fmtSigned(flipProfit, true)}</div>
+        <div class="st-kpi-sub">${fitFlips.length} deals fit · spends ${E.fmtMoney(spent)}</div>
+      </div>
+      <div class="st-kpi">
+        <div class="st-kpi-lbl">Realized Profit (7d)</div>
+        <div class="st-kpi-val num" style="color:var(--gold)">${E.fmtSigned(D.finance.weekRealized, false)}</div>
+        <div class="st-kpi-sub">${D.finance.accuracyPct}% of projected · 2 chars</div>
+      </div>
+    </div>
+
+    <div class="st-cols">
+      <div class="st-col">
+        <div class="st-col-title"><span>Next AH Visit: Your Bags</span><span style="font-weight:400;color:var(--text-3)">Express Dock handles posting</span></div>
+        ${D.sellReady.map(it => `<div class="mini-row">
+          <div><strong style="color:${E.qualityColor(it.quality)}">${it.icon} ${it.name} ×${it.qty}</strong><div style="font-size:11px;color:var(--text-2)">Post ${E.fmtMoney(it.suggestUnit)} ea · ${it.conf}</div></div>
+          <div class="num" style="text-align:right"><strong style="color:var(--green)">${E.fmtSigned(it.projectedProfit, true)}</strong></div>
+        </div>`).join('')}
+
+        <div class="st-col-title" style="color:var(--amber);margin-top:4px"><span>⏸ Hold — Wait for Rebound</span><span>Protects ${E.fmtSigned(holdSaved, true)}</span></div>
+        ${D.sellHold.map(it => `<div class="mini-row hold">
+          <div><strong style="color:${E.qualityColor(it.quality)}">${it.icon} ${it.name} ×${it.qty}</strong><div style="font-size:11px;color:var(--text-2)">-${it.dropPct}% dip below ${E.fmtMoney(it.trendUnit)} trend</div></div>
+          <div class="num" style="color:var(--amber);font-weight:600">+${E.fmtMoney(it.extraIfWait, true)}</div>
+        </div>`).join('')}
+
+        <div class="st-col-title" style="color:var(--sky);margin-top:4px"><span>🪙 Sell to Vendor Instead</span><span>Saves ${E.fmtMoney(vendorSaved)}</span></div>
+        ${D.sellVendor.map(v => `<div class="mini-row vendor">
+          <div><strong>${v.icon} ${v.name} ×${v.qty}</strong><div style="font-size:11px;color:var(--text-2)">${v.reason}</div></div>
+          <div class="num" style="color:var(--sky);font-weight:600">${E.fmtMoney(v.vendorTotal)}</div>
+        </div>`).join('')}
+
+        <div style="font-size:11px;color:var(--text-3);padding:4px 2px">▸ 2 items waiting for price days (&lt; 5d trust rule)</div>
+      </div>
+
+      <div class="st-col">
+        <div class="st-col-title"><span>Flip Plan Preview</span><span style="font-size:11px;color:var(--text-2)">Ranked by profit / 1g risk</span></div>
+        <div style="background:#131620;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:11.5px">
+          <div style="display:flex;justify-content:space-between"><span>Preview Buying Budget: <strong>${simBudgetGold}g</strong></span><span style="color:var(--text-3)">Carried: 520g</span></div>
+          <input type="range" min="15" max="140" step="5" value="${simBudgetGold}" style="width:100%;margin-top:5px;accent-color:var(--gold)" oninput="simBudgetGold=Number(this.value); renderAll();">
+        </div>
+        ${fitFlips.map(it => `<div class="mini-row">
+          <div><strong style="color:${E.qualityColor(it.quality)}">${it.icon} ${it.name} ×${it.qty}</strong><div style="font-size:11px;color:var(--text-2)">Buy ≤ ${E.fmtMoney(it.buyUnit)} · ${it.pctOfTrend}% of trend · ${it.riskRatio}</div></div>
+          <div class="num" style="text-align:right"><strong style="color:var(--green)">${E.fmtSigned(it.projectedProfit, true)}</strong><div style="font-size:10.5px;color:var(--text-3)">Cost ${E.fmtMoney(it.totalCost)}</div></div>
+        </div>`).join('')}
+
+        <div class="st-col-title" style="margin-top:6px"><span>7-Day Gold by Source</span><span style="font-size:11px;color:var(--green)">${E.fmtSigned(D.finance.weekRealized, false)}</span></div>
+        <div style="background:#131620;border:1px solid var(--border);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:4px">
+          ${D.finance.sources.slice(0, 4).map(s => `<div style="display:flex;justify-content:space-between;font-size:11.5px">
+            <span style="color:var(--text-2)">${s.name}</span>
+            <strong class="num" style="color:${s.copper>=0?'var(--green)':'var(--coral)'}">${E.fmtSigned(s.copper, false)}</strong>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAHSurface() {
+  if (ahTab === 'sellthat') {
+    return renderStandalonePlanner();
+  }
+  if (ahTab === 'atr-selling') {
+    return `<div class="atr-sim">
+      <div class="atr-banner">
+        <span><strong>Auctionator → Selling Tab</strong> (You stay right here! Use the Express Gold Dock below to stage stacks in 1 click.)</span>
+        <span class="tag tag-gold">Zero Tab Switching</span>
+      </div>
+      ${stagedCurrent ? `
+        <div class="atr-live-slot ready">
+          <div>
+            <div style="font-size:11px;color:var(--green);font-weight:700;text-transform:uppercase">✓ Staged by SellThat Express Dock</div>
+            <div style="font-size:17px;font-weight:700;margin-top:3px;color:${E.qualityColor(stagedCurrent.quality)}">${stagedCurrent.icon} ${stagedCurrent.name} ×${stagedCurrent.qty}</div>
+            <div style="font-size:12.5px;color:var(--text-2);margin-top:4px">
+              Suggested Buyout: <strong style="color:var(--text)">${E.fmtMoney(stagedCurrent.suggestUnit)}</strong> each · Projected Net: <strong style="color:var(--green)">${E.fmtSigned(stagedCurrent.projectedProfit, true)}</strong>
+            </div>
+          </div>
+          <button class="btn-wow" style="padding:9px 16px;font-size:13px" onclick="simulatePost()">Post Auction (Player Click)</button>
+        </div>
+      ` : `
+        <div class="atr-live-slot">
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text)">Auctionator Selling Slot is Empty</div>
+            <div style="font-size:12px;color:var(--text-2);margin-top:3px">Click <strong>Stage Next</strong> on the SellThat Express Dock below to load your highest-profit bag stack automatically.</div>
+          </div>
+          <button class="btn-wow" onclick="dockStageNext()">Stage Next Stack ↓</button>
+        </div>
+      `}
+      <div style="font-size:11.5px;color:var(--text-3);margin-top:auto">
+        Tip: Notice how compact this stays on Classic Era (804×339) because Auctionator owns the main panel and SellThat only takes a slim dock underneath.
+      </div>
+    </div>`;
+  }
+
+  // Auctionator Shopping simulation
+  return `<div class="atr-sim">
+    <div class="atr-banner">
+      <span><strong>Auctionator → Shopping Tab</strong> · ${shoppingLoaded ? 'Showing <code>SellThat: Flips</code> (4 deals inside 52g budget).' : 'Click "Load SellThat: Flips" in the dock below.'}</span>
+      <span class="tag tag-green">1-Click Flip List</span>
+    </div>
+    ${D.buyFlips.map(it => `<div class="atr-live-slot" style="padding:9px 12px">
+      <div>
+        <strong style="color:${E.qualityColor(it.quality)}">${it.icon} ${it.name} ×${it.qty}</strong>
+        <span style="font-size:12px;color:var(--text-2)"> · Max ${E.fmtMoney(it.buyUnit)} (${it.pctOfTrend}% of trend) · Est. <strong style="color:var(--green)">${E.fmtSigned(it.projectedProfit, true)}</strong></span>
+      </div>
+      <button class="btn-green" onclick="E.toast('Simulated player buy of ${it.name} ×${it.qty}.')">Buy</button>
+    </div>`).join('')}
+  </div>`;
+}
+
+function renderDock() {
+  const slot = document.getElementById('express-dock-slot');
+  if (envMode === 'standalone') { slot.innerHTML = ''; return; }
+  const rem = remainingQueue();
+  const remGold = rem.reduce((s, x) => s + x.projectedProfit, 0);
+  const flipGold = D.buyFlips.reduce((s, x) => s + x.projectedProfit, 0);
+  const cur = currentQueueItem();
+
+  let mainHtml = '';
+  if (dockMode === 'sell') {
+    if (cur) {
+      mainHtml = `
+        <div class="dock-item">
+          <div class="dock-ico">${cur.icon}</div>
+          <div style="min-width:0">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+              <strong style="font-size:13.5px;color:${E.qualityColor(cur.quality)}">${cur.name} ×${cur.qty}</strong>
+              <span class="tag tag-green">Post ${E.fmtMoney(cur.suggestUnit)} ea</span>
+              <strong class="num" style="color:var(--green);font-size:13.5px">${E.fmtSigned(cur.projectedProfit, true)}</strong>
+              <span style="font-size:11px;color:var(--text-2)">${cur.conf} (${cur.days}d)</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px">
+              ${stagedCurrent && stagedCurrent.id === cur.id ? '✓ Staged in Selling above — review price & click Post.' : '1 click stages this stack into Auctionator Selling above.'}
+            </div>
+          </div>
+        </div>
+        <div class="dock-actions">
+          <button class="btn-ghost" onclick="dockSkip()">Skip</button>
+          <button class="btn-wow" onclick="dockStageNext()">${stagedCurrent && stagedCurrent.id === cur.id ? 'Staged ✓' : `Stage Next (${D.sellReady.length - rem.length + 1}/${D.sellReady.length})`}</button>
+        </div>
+      `;
+    } else {
+      mainHtml = `
+        <div style="font-size:13px;color:var(--green)">✓ All 5 ready bag stacks posted! (+224g 50s projected)</div>
+        <div class="dock-actions">
+          <button class="btn-green" onclick="dockMode='flip'; renderAll();">Switch to Flips (+18g 40s) →</button>
+          <button class="btn-ghost" onclick="postedIds.clear(); stagedCurrent=null; renderAll();">Reset</button>
+        </div>
+      `;
+    }
+  } else {
+    const pct = Math.round((D.meta.budgetUsed / D.meta.budgetCap) * 100);
+    mainHtml = `
+      <div class="dock-item" style="flex-direction:column;align-items:stretch;gap:3px">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px">
+          <span><strong>4 Flips in Budget:</strong> Top deal <strong style="color:var(--text)">Golden Sansam ×20</strong> (62% of trend · 53s/1g risk)</span>
+          <strong class="num" style="color:var(--green)">${E.fmtSigned(flipGold, true)} est.</strong>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:11px;color:var(--text-2)">
+          <span>Budget: ${E.fmtMoney(D.meta.budgetUsed)} / ${E.fmtMoney(D.meta.budgetCap)} (${pct}%)</span>
+          <div class="budget-track" style="flex:1;margin-top:0"><div class="budget-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      </div>
+      <div class="dock-actions">
+        <button class="btn-green" onclick="dockLoadFlips()">Load "SellThat: Flips" in Shopping →</button>
+      </div>
+    `;
+  }
+
+  slot.innerHTML = `<div class="dock-frame">
+    ${stale ? `<div class="stale-banner" style="padding:6px 12px"><span>⚠ Auctionator full scan is 31h old.</span><button class="btn-wow" style="padding:4px 9px;font-size:11px" onclick="stale=false; E.toast('Opened Auctionator Full Scan.'); renderAll();">Open Scan Tab</button></div>` : ''}
+    <div class="dock-top">
+      <div class="dock-mode-tabs">
+        <button class="dock-mode-btn ${dockMode==='sell'?'active':''}" onclick="dockMode='sell'; ahTab='atr-selling'; renderAll();">Sell Queue (${rem.length} · ${E.fmtSigned(remGold, true)})</button>
+        <button class="dock-mode-btn ${dockMode==='flip'?'active':''}" onclick="dockMode='flip'; ahTab='atr-shopping'; renderAll();">Buy Flips (4 · ${E.fmtSigned(flipGold, true)})</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-2)">
+        <span class="tag tag-amber">2 Hold (+11g 60s)</span>
+        <span class="tag tag-sky">2 Vendor (+70s)</span>
+        <button class="btn-ghost" style="padding:3px 8px;font-size:11px" onclick="ahTab = ahTab==='sellthat' ? 'atr-selling' : 'sellthat'; renderAll();">${ahTab==='sellthat' ? 'Back to Auctionator' : 'Expand Full View'}</button>
+      </div>
+    </div>
+    <div class="dock-main">${mainHtml}</div>
+    <div class="dock-foot">
+      <span>SellThat Express Dock · Never auto-posts · Auctionator 18m ago · Faction AH (5%)</span>
+      <span>7d Realized: <strong style="color:var(--gold)">${E.fmtSigned(D.finance.weekRealized, false)}</strong></span>
+    </div>
+  </div>`;
+}
+
+function renderAll() {
+  renderStudio();
+  document.getElementById('win-title').textContent = envMode === 'standalone'
+    ? 'SellThat (/st) — Pre-Visit Planner & Profit Tracker'
+    : `Auction House (${envMode === 'era' ? 'Classic Era 804×339' : 'WoW Forever 784×502'}) — Express Dock Mode`;
+  document.getElementById('meta-scan').textContent = stale ? 'Scan 31h ago (Stale)' : 'Scan 18m ago';
+
+  document.getElementById('ah-body').innerHTML = envMode === 'standalone' ? renderStandalonePlanner() : renderAHSurface();
+
+  const tabsEl = document.getElementById('ah-bottom-tabs');
+  tabsEl.innerHTML = envMode === 'standalone' ? '' : `
+    <button class="ah-tab-btn" onclick="E.toast('Blizzard Browse tab')">Browse</button>
+    <button class="ah-tab-btn" onclick="E.toast('Blizzard Auctions tab')">Auctions</button>
+    <button class="ah-tab-btn ${ahTab==='atr-shopping'?'active':''}" onclick="ahTab='atr-shopping'; dockMode='flip'; renderAll();">Shopping (Auctionator)</button>
+    <button class="ah-tab-btn ${ahTab==='atr-selling'?'active':''}" onclick="ahTab='atr-selling'; dockMode='sell'; renderAll();">Selling (Auctionator)</button>
+    <button class="ah-tab-btn sellthat-tab ${ahTab==='sellthat'?'active':''}" onclick="ahTab='sellthat'; renderAll();">★ SellThat</button>
+  `;
+  renderDock();
+}
+
+E.mountDecisionDrawer();
+renderAll();
+</script>
+</body>
+</html>

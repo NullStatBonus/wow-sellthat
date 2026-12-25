@@ -1,0 +1,406 @@
+{
+  "description": "Conformance cases for a host of API 1. Each manifest case changes the base manifest; null removes the field. Each script is the body of fetch(market, host).",
+  "now": 1798139743,
+  "manifest": {
+    "api": 1,
+    "id": "example",
+    "name": "Example",
+    "version": "1.0.0",
+    "credit": "Data by Example",
+    "home": "https://example.invalid",
+    "flavors": [
+      "forever"
+    ],
+    "hosts": [
+      "example.invalid"
+    ],
+    "min_interval_minutes": 60
+  },
+  "manifests": [
+    {
+      "name": "base",
+      "set": {},
+      "ok": true
+    },
+    {
+      "name": "editor schema link",
+      "set": {
+        "$schema": "../spec/v1/manifest.schema.json"
+      },
+      "ok": true
+    },
+    {
+      "name": "other api",
+      "set": {
+        "api": 2
+      },
+      "ok": false
+    },
+    {
+      "name": "no credit",
+      "set": {
+        "credit": null
+      },
+      "ok": false
+    },
+    {
+      "name": "blank credit",
+      "set": {
+        "credit": " "
+      },
+      "ok": false
+    },
+    {
+      "name": "http home",
+      "set": {
+        "home": "http://example.invalid"
+      },
+      "ok": false
+    },
+    {
+      "name": "no hosts",
+      "set": {
+        "hosts": []
+      },
+      "ok": false
+    },
+    {
+      "name": "wildcard host",
+      "set": {
+        "hosts": [
+          "*.example.invalid"
+        ]
+      },
+      "ok": false
+    },
+    {
+      "name": "IP host",
+      "set": {
+        "hosts": [
+          "127.0.0.1"
+        ]
+      },
+      "ok": false
+    },
+    {
+      "name": "host with port",
+      "set": {
+        "hosts": [
+          "example.invalid:8443"
+        ]
+      },
+      "ok": false
+    },
+    {
+      "name": "uppercase host",
+      "set": {
+        "hosts": [
+          "Example.invalid"
+        ]
+      },
+      "ok": false
+    },
+    {
+      "name": "single-word host",
+      "set": {
+        "hosts": [
+          "localhost"
+        ]
+      },
+      "ok": false
+    },
+    {
+      "name": "path in id",
+      "set": {
+        "id": "../x"
+      },
+      "ok": false
+    },
+    {
+      "name": "short interval",
+      "set": {
+        "min_interval_minutes": 1
+      },
+      "ok": false
+    },
+    {
+      "name": "unknown flavor",
+      "set": {
+        "flavors": [
+          "classic-era"
+        ]
+      },
+      "ok": false
+    },
+    {
+      "name": "unknown field",
+      "set": {
+        "extra": 1
+      },
+      "ok": false
+    }
+  ],
+  "rows": [
+    {
+      "args": [
+        25,
+        1798139743,
+        100,
+        90,
+        95,
+        5,
+        0.1429
+      ],
+      "expect": {
+        "item_id": 25,
+        "day": 20811,
+        "copper": 90,
+        "quantity": 5,
+        "sold_per_day_milli": 142
+      }
+    },
+    {
+      "args": [
+        25,
+        1798139743,
+        100
+      ],
+      "expect": {
+        "item_id": 25,
+        "day": 20811,
+        "copper": 100,
+        "quantity": null,
+        "sold_per_day_milli": null
+      }
+    },
+    {
+      "args": [
+        25,
+        1798139743,
+        0,
+        90
+      ],
+      "expect": {
+        "item_id": 25,
+        "day": 20811,
+        "copper": 90,
+        "quantity": null,
+        "sold_per_day_milli": null
+      }
+    },
+    {
+      "args": [
+        25,
+        1798139743,
+        null,
+        null,
+        95
+      ],
+      "expect": {
+        "item_id": 25,
+        "day": 20811,
+        "copper": 95,
+        "quantity": null,
+        "sold_per_day_milli": null
+      }
+    },
+    {
+      "args": [
+        25,
+        1798139743
+      ],
+      "expect": "ignored"
+    },
+    {
+      "args": [
+        25,
+        1798139743,
+        0,
+        0,
+        0
+      ],
+      "expect": "ignored"
+    },
+    {
+      "args": [
+        0,
+        1798139743,
+        1
+      ],
+      "expect": "bad"
+    },
+    {
+      "args": [
+        1.5,
+        1798139743,
+        1
+      ],
+      "expect": "bad"
+    },
+    {
+      "args": [
+        -1,
+        1798139743,
+        1
+      ],
+      "expect": "bad"
+    },
+    {
+      "args": [
+        "25",
+        1798139743,
+        1
+      ],
+      "expect": "bad"
+    },
+    {
+      "args": [
+        25,
+        null,
+        1
+      ],
+      "expect": "bad"
+    },
+    {
+      "args": [
+        25,
+        1798139743,
+        "x"
+      ],
+      "expect": "bad"
+    },
+    {
+      "args": [
+        25,
+        1798139743,
+        1.5
+      ],
+      "expect": "bad"
+    },
+    {
+      "args": [
+        25,
+        1798139743,
+        9007199254740992
+      ],
+      "expect": "bad"
+    },
+    {
+      "args": [
+        25,
+        1798139743,
+        1,
+        1,
+        1,
+        -1
+      ],
+      "expect": "bad"
+    },
+    {
+      "args": [
+        25,
+        1798139743,
+        1,
+        1,
+        1,
+        1,
+        -0.1
+      ],
+      "expect": "bad"
+    }
+  ],
+  "scripts": [
+    {
+      "body": "while true do end",
+      "error": "time_limit"
+    },
+    {
+      "body": "while true do pcall(function() while true do end end) end",
+      "error": "time_limit"
+    },
+    {
+      "body": "while true do pcall(string.find, string.rep('a', 2e6), '.-b') end",
+      "error": "time_limit"
+    },
+    {
+      "body": "string.gsub(string.rep('a', 2e6), 'a-b', '')",
+      "error": "time_limit"
+    },
+    {
+      "body": "local t = table.create(1e6, 1) while true do table.sort(t, function(a, b) return a > b end) end",
+      "error": "time_limit"
+    },
+    {
+      "body": "local t = {} for i = 1, 1e12 do t[i] = { i } end",
+      "error": "memory_limit"
+    },
+    {
+      "body": "local s = string.rep('x', 1024) while true do s = s .. s end",
+      "error": "memory_limit"
+    },
+    {
+      "body": "error('my message')",
+      "error": "script_error"
+    },
+    {
+      "body": "getmetatable('').__index = nil",
+      "error": "script_error"
+    },
+    {
+      "body": "host.emit = nil",
+      "error": "script_error"
+    },
+    {
+      "body": "host.get_json('https://other.invalid/x')",
+      "error": "blocked_host"
+    },
+    {
+      "body": "host.get_json('https://sub.example.invalid/x')",
+      "error": "blocked_host"
+    },
+    {
+      "body": "host.get_json('https://example.invalid.other.invalid/x')",
+      "error": "blocked_host"
+    },
+    {
+      "body": "host.get_json('http://example.invalid/x')",
+      "error": "blocked_host"
+    },
+    {
+      "body": "host.get_json('https://example.invalid:8443/x')",
+      "error": "blocked_host"
+    },
+    {
+      "body": "host.get_json('https://me@example.invalid/x')",
+      "error": "blocked_host"
+    },
+    {
+      "body": "host.get_json('https://127.0.0.1/x')",
+      "error": "blocked_host"
+    },
+    {
+      "body": "host.get_json('file:///etc/passwd')",
+      "error": "blocked_host"
+    },
+    {
+      "body": "host.get_json('not an address')",
+      "error": "bad_request"
+    },
+    {
+      "body": "host.get_json('https://example.invalid/x', { a = {} })",
+      "error": "bad_request"
+    },
+    {
+      "body": "for _ = 1, 99 do pcall(host.get_json, 'https://example.invalid/none') end host.get_json('https://example.invalid/none')",
+      "error": "too_many_requests"
+    },
+    {
+      "body": "return nil",
+      "error": "no_rows"
+    },
+    {
+      "body": "host.emit(25, host.now, 'x')",
+      "error": "no_rows"
+    }
+  ]
+}

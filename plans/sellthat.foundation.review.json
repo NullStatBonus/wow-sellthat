@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "cards": {
+    "st.f1.1": {"place": "here", "scenario": "foundation", "check": "version", "action": false},
+    "st.f1.3": {"place": "here", "scenario": "foundation", "check": "bridge", "action": false, "after": ["st.f1.1"]},
+    "st.f1.4": {"place": "here", "scenario": "foundation", "check": "hooks", "action": false, "after": ["st.f1.1"]},
+    "st.f2.1": {
+      "place": "auctioneer", "window": "auction house", "scenario": "foundation", "check": "installed",
+      "after": ["st.f1.3", "st.f1.4"], "live": "Confirm the SellThat tab appears after the other tabs."
+    },
+    "st.f2.2": {
+      "place": "auctioneer", "window": "auction house", "scenario": "foundation", "check": "tab",
+      "action": false, "after": ["st.f2.1"]
+    },
+    "st.f3.1": {
+      "place": "auctioneer", "window": "auction house", "scenario": "foundation", "check": "sweep",
+      "action": false, "after": ["st.f2.1"]
+    },
+    "st.f3.2": {
+      "place": "auctioneer", "window": "auction house", "scenario": "foundation", "check": "scan",
+      "after": ["st.f2.2", "st.f3.1"], "live": "Confirm the server answers the Silk Cloth query once."
+    },
+    "st.f4.2": {"place": "here", "scenario": "foundation", "check": "purse", "after": ["st.f1.1"]},
+    "st.f4.3": {"place": "here", "scenario": "foundation", "check": "audit", "after": ["st.f4.2"]},
+    "st.f5.1": {"place": "here", "scenario": "foundation", "check": "clean", "action": false, "after": ["st.f3.2", "st.f4.3"]}
+  }
+}

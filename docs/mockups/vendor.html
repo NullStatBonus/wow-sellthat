@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SellThat · Vendor window review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#efeee8;color:#222a29;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1290px;margin:auto;padding:22px 3vw 42px}h1,h2,h3,p{margin:0}h1{font:normal clamp(32px,4vw,46px)/1.15 Georgia,serif;letter-spacing:-1.4px}
+.top,.tools,.flex,.between,.choices,.review{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between,.top{justify-content:space-between}
+small,.eyebrow{font:700 11px/1.5 system-ui;letter-spacing:1.5px;text-transform:uppercase}.eyebrow{color:#456457;margin-bottom:6px}
+.top p{max-width:410px;color:#555e59}button,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}
+button{border:1px solid #b8bdb7;border-radius:6px;background:transparent;padding:7px 13px;font-weight:550}
+button:hover{background:#e2e6dd}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #339bd9;outline-offset:3px}
+button[aria-pressed=true],.primary{background:#204a3e;color:white;border-color:#204a3e}.primary:hover{background:#306554}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);margin:22px 0 18px}
+.choices button{display:flex;text-align:left;align-items:center;gap:16px;padding:16px;border-radius:10px;background:#faf9f5}
+.choices button[aria-pressed=true]{background:#163e34}.choices b{font:normal 22px Georgia,serif}.choices .desc{display:block;font-size:13px;font-weight:400;opacity:.85;margin-top:4px}
+.choices{margin:18px 0 14px}.choices button{gap:12px;padding:14px}.choices b{font-size:21px}
+.choices svg{width:65px;flex:none}.choices button:hover{border-color:#204a3e}
+.tools{justify-content:space-between;font-size:13px;margin-bottom:10px}
+.tools select,.tools button{padding:6px 10px;border:1px solid #b8bdb7;border-radius:5px;background:#faf9f5}
+.tools button:hover{background:#dae5da}
+label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+input{accent-color:#245842;width:16px;height:16px;margin:0}
+.features{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:16px 0 10px;font-size:14px}
+footer{border-top:1px solid #c9ccc5;padding-top:14px;margin-top:18px}
+#saved{color:#204a3e;font-weight:600}footer p{font-size:13px;color:#555e59}
+.stage{--gold:#ffd274;--soft:#bbb9b4;--green:#82e4a4;--line:#403a30;display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;
+background:radial-gradient(ellipse at 12% 15%,#81583e,transparent 68%),linear-gradient(145deg,#392a21,#161615);padding:22px;border-radius:10px;
+font:14px/1.4 Arial,sans-serif;color:#f2efe8;align-items:start;min-height:475px}
+.frame{box-shadow:0 10px 24px #0008;border:3px ridge #88775c;background:#030303;border-radius:6px;min-width:0}
+.stage button{font:inherit;background:linear-gradient(#3b3937,#1b1b1d);color:#f2e8ce;border:1px solid #72685a;border-radius:3px;padding:4px 12px}
+.stage button:hover,.stage button[aria-pressed=true]{border-color:#ffcb69;color:#ffe39b;filter:brightness(1.18)}
+.stage .act,.stage .close{background:linear-gradient(#892921,#510905);box-shadow:inset 0 0 0 2px #300d09;border-color:#b69b6a;color:#ffe8a6;font-weight:bold;padding:6px 18px}
+.stage .close{padding:0;width:24px;height:24px;font-size:17px}
+.stage button:disabled{filter:grayscale(1);opacity:.58;cursor:default}
+.stage h2,.stage h3{font:normal 20px Georgia,serif;color:var(--gold)}
+.stage h2{font-size:18px}
+.frame>header{background:linear-gradient(#382f27,#181613);padding:6px 10px;border-bottom:1px solid #6f5c40}
+.stage p,.muted,.stage small{font:13px/1.4 Arial,sans-serif;letter-spacing:0;text-transform:none;color:var(--soft)}
+.stage small{display:block;font-size:12px}.stage .gain{color:var(--green)}.gold{color:var(--gold)}
+.money{white-space:nowrap;font-variant-numeric:tabular-nums}
+.g,.s{display:inline-block;vertical-align:0;width:10px;height:10px;margin:0 2px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff7b4,#e7ae23 45%,#8c510b 70%);border:1px solid #ffc85d}
+.s{filter:grayscale(1)}
+.pad{padding:14px}.stage .flex,.stage .between{gap:8px}
+.stage .tabs{padding:10px;display:flex;gap:5px}
+#merchant .stock{display:grid;grid-template-columns:42px 1fr;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #282622}
+.art{width:38px;height:38px;border:1px solid #9d9077;border-radius:4px;box-shadow:0 0 0 2px #050505;flex:none}
+#merchant .art{width:41px;height:41px}
+#merchant .money{font-size:13px;color:#dcd7cb}
+#merchant .purse{padding:12px;color:var(--gold);background:#171715}
+#vendor .sub{padding:12px 14px;background:#131416;border-bottom:1px solid var(--line)}
+#vendor .sub p{margin-top:3px}.stage .link{color:var(--gold);background:none;border-color:transparent;padding:3px}
+.stage .link:hover{text-decoration:underline}
+.empty{text-align:center;padding:52px 16px}.empty p{margin:8px 0 18px}
+#message{color:#c9e9cc;font-size:13px}
+.stage.closed{display:flex;align-items:center;justify-content:center}
+.closed .frame{width:min(390px,100%)}
+#merchant .tabs button{flex:1}
+.stage .pending{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;background:#362515;color:#ffdb93;border-top:1px solid #79603b}
+.pending span:first-child{margin-right:auto}
+.stage button:focus-visible{outline:2px solid #fdf1ab;outline-offset:2px}
+main{max-width:1230px}.choices button{padding:12px}.choices .desc{font-size:13px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:16px}
+.controls{border-radius:10px;border:1px solid #c5c7bd;padding:17px;background:#faf9f5;font-size:14px}
+.controls h2{font:normal 22px Georgia;margin-bottom:12px}
+.controls label{display:flex;margin:10px 0;gap:9px}.controls .field{justify-content:space-between}
+.controls select,.controls input[type=number]{font:inherit;background:white;border:1px solid #bdbeb4;border-radius:5px;padding:4px;color:inherit;max-width:150px}
+.controls input[type=number]{width:62px;height:31px}
+.controls p{color:#58605a;font-size:13px;line-height:1.45}.controls hr{border:0;border-top:1px solid #ddddd4;margin:14px 0}
+.controls .eyebrow{margin-bottom:10px}.tools{margin-bottom:9px}.tools p{color:#59615c}
+.stage{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:5px;padding:28px 12px 16px;font-size:13px;min-height:470px}
+#merchant{width:241px}#vendor{width:494px;max-width:100%;background:#000}
+.stage h2{font-size:16px}.stage h3{font-size:16px}.stage .frame>header{padding:5px 9px}
+.stage .close{height:21px;width:21px;font-size:15px}.stage .act{padding:4px 10px}
+.stage .strip,.stage .summary{padding:7px 9px;border-bottom:1px solid #3f392e;background:#151516}
+.strip span{font-size:12px;color:#c5c1b7}
+.stage .summary{border-top:1px solid #433a2d;background:#171510;border-bottom:0}
+.stage .filters{display:flex;align-items:center;gap:5px;padding:7px 8px}
+.filters button{padding:3px 8px;font-size:12px}.filters .gold{margin-left:auto;font-size:12px}
+.stage .filters [aria-pressed=true]{background:#362919}
+.columns,.row{display:grid;grid-template-columns:minmax(142px,1fr) 62px 61px 53px 58px 51px;gap:3px;align-items:center;padding:6px 8px;text-align:right}
+.columns{font-size:11px;color:#d5c9ae;background:#27241e}.columns span:first-child{text-align:left}
+.row{border-bottom:1px solid #262626;min-height:42px;font-size:12px}.row:nth-child(even){background:#111214}
+.stage .row .act{padding:4px 2px}
+.stage .name,.stage .held{display:flex;gap:7px;align-items:center;padding:0;text-align:left;background:none;border:0;color:#eee;min-width:0}
+.stage .held{width:100%;padding:6px 9px;border-top:1px solid #292927;justify-content:space-between}
+.stage .held:hover,.stage .name:hover{background:#332a1c}
+.stage .held>span:last-child{text-align:right;font-size:12px}
+.stage .art{width:27px;height:27px}.stage .grey{color:#b8b8b8}.stage .uncommon{color:#6ce076}
+.stage .stack{display:flex;gap:7px;align-items:center;min-width:0}
+.stage .list{max-height:227px;overflow:auto;scrollbar-color:#736047 #121212}
+.stage .list .row{padding-left:7px;padding-right:7px}
+.stage .note{color:#ccc4b6;font-size:12px;padding:6px 9px}
+.stage .warning{color:#ffd17c}.stage .lock{background:#302518;border-left:2px solid #bc904a;color:#ffd587}
+.stage .info{background:#151619;border-top:1px solid #695338;padding:9px 10px}
+.stage .info p{font-size:12px;margin-top:4px}.stage .info .flex{margin-top:6px}
+.stage .receipt{padding:6px 10px;border-top:1px solid #463f33;color:#d0cec7;font-size:12px}
+.stage .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}
+.metrics div{border-left:1px solid #504a40;padding-left:6px}
+.metrics small{font-size:11px;white-space:nowrap;margin-bottom:2px}
+.stage .chart{display:block;width:100%;height:59px;background:#090b0d;border:1px solid #353331;margin:7px 0}
+.stage .focus{padding:8px 10px}.stage .focus h3{margin:4px 0 7px}
+.stage .focus .art{width:33px;height:33px}.stage .arrows{display:flex;align-items:center;gap:6px}
+.arrows button{padding:2px 8px}.stage .compact{font-size:12px}
+.stage .rail{display:flex;gap:5px;overflow:auto;padding:8px 9px 0}
+.stage .rail button{padding:3px}.rail .art{display:block}
+.stage .rail button[aria-pressed=true]{border-color:#ffcb69;background:#60451f}
+.stage .empty{padding:25px 10px}.stage .pending{padding:7px 9px}
+.stage .details{padding:7px 9px;border-top:1px solid #3b3935}
+.stage .details span{font-size:12px}.stage .details .art{width:24px;height:24px}
+.stage.b{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;align-content:center;padding-top:14px;gap:3px}
+.stage.b #merchant,.stage.b #vendor{width:364px;max-width:100%}
+.b #merchant>div:nth-child(3){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.b #merchant .stock{padding:5px 7px;grid-template-columns:28px 1fr;font-size:12px}
+.b #merchant .art{width:27px;height:27px}.b #merchant .purse,.b #merchant .tabs{padding:5px 9px}
+.b #merchant .stock:has(button){grid-column:1/-1}.b .list{max-height:145px}.b .filters{padding:4px 8px}
+.b .summary{padding-block:5px}.b .strip{padding:4px 8px}
+.c #vendor{width:342px}.c .info{border:0;background:#101113}
+.c .art{width:33px;height:33px}
+.stage #message{flex-basis:100%;text-align:center;margin:5px 0}
+.stage.b #message{flex-basis:auto}
+.stage .off{padding:13px;width:258px}
+.stage .off p{margin:5px 0}
+#saved{max-width:760px}.legend{margin:10px 0;color:#505851;font-size:13px}
+.stage .frame{max-width:100%}
+@media(max-width:1120px){.workspace{grid-template-columns:1fr}.controls{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}.controls h2,.controls p,.controls hr{width:100%;margin:0}.controls label{margin:4px 0}.controls .eyebrow{margin:0}.choices svg{width:41px}.choices b{font-size:18px}}
+@media(max-width:820px){
+ .choices svg{display:none}.choices button{padding:9px}.stage{padding:12px 5px}
+ #merchant{width:494px}.c #merchant{width:342px}#merchant .stock:not(:has(button)){display:none}
+ #merchant .purse,#merchant .tabs{padding:5px 8px}#merchant .tabs{float:left}#merchant .purse{min-height:38px;justify-content:flex-end}#merchant .buyback{clear:both}
+}
+@media(max-width:620px){
+ .choices{grid-template-columns:1fr;gap:5px}.choices .desc{display:inline;margin-left:7px}.top p{font-size:14px}
+ .workspace{grid-template-columns:minmax(0,1fr)}.stage{display:block;min-height:0}.frame{margin:4px auto}
+ .columns{display:none}.row{grid-template-columns:repeat(4,1fr);gap:5px}.stage .name{grid-column:1/4}.row .act{grid-column:4;grid-row:1}
+ .row>span:before{display:block;content:attr(data-label);font-size:11px;color:#bcb9b5}.row>span{text-align:left}
+ .filters{flex-wrap:wrap}.filters button{padding:3px 6px}.stage .list{max-height:250px}
+ .stage.b{display:block}.stage .metrics{gap:2px}.metrics div{padding-left:3px}.controls{padding:10px}.stage #merchant .tabs{float:none}
+ #merchant .purse{min-height:0;justify-content:space-between}.stage .stock{clear:both}
+}
+</style>
+<main>
+<header class="top"><div><div class="eyebrow">SellThat &nbsp; / &nbsp; Optional merchant window</div><h1>Sell to vendor</h1></div>
+<p>Compare compact layouts with the same bag items. Change the price history or KeepThat status to see which stacks stay protected.</p></header>
+<div class="choices"></div>
+<div class="tools"><p>Interactive preview &nbsp;·&nbsp; Sample prices and simulated sales</p><div class="flex"><button id="reset">↻ Reset visit</button><button id="toggle">Close merchant</button></div></div>
+<div class="workspace">
+<div class="stage" id="stage"></div>
+<aside class="controls">
+<h2>SellThat settings</h2>
+<label><input type="checkbox" id="enabled" checked>Show at merchants</label>
+<label><input type="checkbox" id="greys" checked>Include eligible greys</label>
+<label><input type="checkbox" id="confirm">Confirm each sale</label>
+<label><input type="checkbox" id="receipt" checked>Show visit totals</label>
+<label class="field">Price history <span><input type="number" id="days" min="3" max="30" value="14"> days</span></label>
+<p>3–30 days. Even one higher auction return puts the stack on hold. Try 7 days to see what changes.</p>
+<hr>
+<div class="eyebrow">Simulate live data</div>
+<label class="field">KeepThat<select id="kt"><option>Connected</option><option>Not installed</option><option>Not responding</option></select></label>
+<label class="field">Auctionator<select id="age"><option>2 hours ago</option><option>3 days ago</option><option>No data</option></select></label>
+<p id="explain"></p>
+</aside>
+</div>
+<p class="legend"><b>Per stack</b> &nbsp;·&nbsp; AH net estimates the return after fees from listings, not completed sales. High is the best observed net in the selected period. Profit deducts recorded purchase cost. A dash means unknown.</p>
+<footer class="between">
+<div><div id="saved" role="status"></div><p>Save your layout and settings in this browser. Sample data resets on reload.</p></div>
+<div class="flex"><button id="copy">Copy choice</button><button class="primary" id="pick">Save choice</button></div>
+</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s)
+const designs=[
+ ['Side list','Review all eligible stacks.','M6 6H25V34H6Z M31 6H66V30H31Z M35 12H62 M35 18H62 M35 24H62'],
+ ['Bottom strip','Step through one stack at a time.','M20 5H52V22H20Z M20 26H52V35H20Z M24 30H42'],
+ ['Price watch','Spot past surges on a chart.','M5 5H25V34H5Z M31 5H67V34H31Z M35 23L41 18 47 22 54 10 62 20 M35 27H63']
+]
+const keys=['enabled','greys','confirm','receipt']
+let design=0,days=14,saved=null
+try{
+ const data=JSON.parse(localStorage.vendorCompact||'null')
+ if(data&&[0,1,2].includes(data.design)&&Number.isInteger(data.days)&&data.days>=3&&data.days<=30){
+  saved=data;design=data.design;days=data.days;$('#days').value=days
+  for(const key of keys)$('#'+key).checked=!!data[key]
+ }
+}catch{}
+const art={
+ blade:'<path fill="#d6ebff" d="M6 24L23 3l6-1-2 7L9 26Z"/><path fill="#6092cd" d="M8 24L28 3 26 9 10 26Z"/><path stroke="#d59344" stroke-width="3" d="M3 17L16 29M3 29L10 22"/>',
+ silk:'<path fill="#f3e8bf" d="M2 11L19 4l11 6-1 13-19 6-8-6Z"/><path fill="#afa5ae" d="M10 17L30 10 29 23 10 29Z"/><path fill="#cc5845" d="M10 8L20 14v12l4-1V12L14 6ZM5 13L25 6 28 8 8 16Z"/>',
+ gem:'<path fill="#9bfde5" d="M4 11L11 3h10l7 8-12 18Z"/><path fill="#178ea7" d="M4 11h24L16 29Z"/><path fill="#4de7c4" d="M11 11h10l-5 18Z"/><path fill="#fff" d="M11 11l5-8 5 8Z"/>',
+ boots:'<path fill="#924522" stroke="#efba66" d="M10 3h15l-3 14 5 5v6H4v-5l9-6Z"/><path stroke="#48281e" stroke-width="3" d="M4 27H27M11 9H24M12 14H23"/><path fill="#ffcf68" d="M15 7h5v5h-5Z"/>',
+ tooth:'<path fill="#ead5a1" d="M5 3L26 7Q23 22 3 30Q14 19 5 3Z"/><path fill="#ac8055" d="M23 7Q22 20 4 29Q17 24 18 6Z"/><path stroke="#754632" stroke-width="4" d="M4 5L27 9"/>',
+ drink:'<path fill="#a6bfe7" d="M12 6h8v7a9 9 0 1 1-8 0Z"/><path fill="var(--liquid,#428fe3)" d="M9 18h14a7.6 7.6 0 1 1-14 0Z"/><path stroke="#d29150" stroke-width="6" d="M11 5H21"/><path stroke="white" d="M10 22L13 18"/>',
+ bread:'<path fill="#d38638" stroke="#ffda81" d="M3 19Q6 8 22 5Q32 5 29 16Q27 23 11 28Q2 30 3 19Z"/><path stroke="#ffce7a" stroke-width="3" d="M9 13l6 6M14 9l6 6M20 7l5 5"/>',
+ leaf:'<path fill="#91df68" d="M5 29Q2 7 28 3Q26 27 5 29Z"/><path stroke="#316a49" stroke-width="2" d="M3 30L25 6M13 19L22 18M13 19L12 12"/>'
+}
+function icon(id){
+ const tone={blade:'#354b76',silk:'#65405d',gem:'#135460',boots:'#663623',tooth:'#57503d',drink:'#27436f',bread:'#735220',leaf:'#36572e'}[id]||'#554737'
+ return '<svg class="art" aria-hidden="true" viewBox="0 0 32 32" style="background:radial-gradient(circle,'+tone+',#151015)">'+art[id]+'</svg>'
+}
+const goods=[['bread','Fresh Bread',5],['drink','Spring Water',2],['leaf','Wild Herbs',9],['silk','Linen Thread',3]]
+const money=n=>n==null?'—':'<span class="money">'+(n>=100?Math.floor(n/100)+'<i class="g" aria-label=" gold"></i> ':'')+(n%100||n<100?n%100+'<i class="s" aria-label=" silver"></i>':'')+'</span>'
+const sum=(items,k)=>items.reduce((v,x)=>v+(x[k]||0),0)
+const button=(a,label,cls='',id='')=>'<button data-act="'+a+'" data-id="'+id+'" class="'+cls+'">'+label+'</button>'
+const close=(a,label)=>'<button data-act="'+a+'" class="close" aria-label="'+label+'">×</button>'
+function merchant(){
+ const stock=back?sold.slice().reverse().map(x=>'<div class="stock">'+icon(x.id)+'<div>'+x.name+' × '+x.qty+'<div class="between">'+money(x.price)+button('undo','Buy back','link',x.id)+'</div></div></div>').join('')||'<p class="pad">No sales this visit.</p>':
+ goods.map(([id,name,price])=>'<div class="stock">'+icon(id)+'<div>'+name+'<div>'+money(price)+'</div></div></div>').join('')
+ return '<aside class="frame" id="merchant"><header class="between"><h2>Merchant</h2>'+close('toggle','Close merchant')+'</header><div class="tabs">'+['Goods','Buyback'].map((t,i)=>'<button data-act="stock" data-id="'+i+'" aria-pressed="'+(!!i===back)+'">'+t+'</button>').join('')+'</div><div class="'+(back?'buyback':'')+'">'+stock+'</div><div class="purse between">Your gold '+money(4215+sum(sold,'price'))+'</div></aside>'
+}
+// Fictional whole-stack quotes in silver, newest first. No live pricing or trading.
+const bags=[
+ {id:'blade',name:'Gleaming Blade',qty:1,price:284,cost:215,profit:69,ask:255,quotes:[242,231,220,235,246,228,212,239,255,243,225,247,261,242,247,233,224,278,295,232,241]},
+ {id:'gem',name:'Aquamarine',qty:4,price:160,cost:116,profit:44,ask:157,quotes:[149,140,151,152,143,142,147,138,130,142,153,141,132,137,144,151,137,144,140,151,141]},
+ {id:'tooth',name:'Broken Fang',qty:5,grey:true,price:18,ask:13,quotes:[12,9,10,13,11,15,12,13,11,8,9,10,12,11,13,12,11,10,10,13,12]},
+ {id:'boots',name:'Worn Boots',qty:1,grey:true,price:82,ask:63,quotes:[59,62,54,49,51,62,68,58,62,72,60,64,58,54,52,53,58,50,47,61,63]},
+ {id:'lens',name:'Cracked Lens',qty:2,grey:true,price:36,ask:23,quotes:[21,24,22,26,20,21,29,23,32,87,31,29,25,20,27,19,23,23,20,23,20]},
+ {id:'hide',name:'Scuffed Hide',qty:3,grey:true,kt:true,price:27,ask:16,quotes:[15,12,10,9,17,19,16,15,13,12,11,14,12,12,13,18,19,18,17,17,15]},
+ {id:'bone',name:'Old Jawbone',qty:1,grey:true,protect:'SellThat · saved for later',price:12,ask:8,quotes:[7,6,8,7,8,7,6,5,8,6,5,7,8,7,7,8,7,6,5,7,8]},
+ {id:'cloth',name:'Frayed Cloth',qty:6,grey:true,price:24,ask:52,quotes:[49,46,45,50,44,47,51,45,42,44,39,45,40,49,48,47,40,37,45,45,41]},
+ {id:'drink',name:'Healing Potion',qty:3,price:33,protect:'SellThat · hold for rebound',ask:24,quotes:[22,24,19,41,46,36,33,35,38,42,39,43,38,40]},
+ {id:'leaf',name:'Wild Herbs',qty:7,price:45,ask:32,quotes:[30,35]}
+]
+art.lens='<circle fill="#7f9fbb" stroke="#dfb663" stroke-width="3" cx="15" cy="15" r="11"/><path stroke="white" fill="none" d="M12 4L18 14 10 18 13 25 M18 14L26 12"/>'
+art.hide='<path fill="#b28254" stroke="#f4bb75" d="M2 7L9 2Q17 10 24 2L30 9Q23 17 29 25L21 30Q16 24 9 30L2 23Q10 16 2 7Z"/>'
+art.bone=art.tooth;art.cloth=art.silk
+let open=true,visible=true,back=false,sold=[],kept=[],filter='ready',selected=null,expanded=false,pending=null,message=''
+const stale=()=>$('#age').selectedIndex!==0
+const kt=()=>$('#kt').selectedIndex
+const inventory=()=>bags.filter(x=>!sold.includes(x))
+const historyFor=x=>$('#age').selectedIndex===2?[]:x.quotes.slice(0,Math.max(0,days-(stale()?3:0)))
+const high=x=>historyFor(x).length?Math.max(...historyFor(x)):null
+const net=x=>stale()?null:x.quotes[0]
+const peakAge=x=>historyFor(x).indexOf(high(x))+(stale()?3:0)
+const ago=n=>n===0?'today':n===1?'yesterday':n+' days ago'
+function hold(x){
+ if(kt()===2)return 'KeepThat unavailable'
+ if(x.kt&&kt()===0)return 'KeepThat · wanted'
+ if(x.protect)return x.protect
+ if(kept.includes(x))return 'Kept this visit'
+ if(stale())return $('#age').selectedIndex===2?'No auction data':'Old auction data'
+ if(net(x)>=x.price)return 'AH net higher now'
+ if(high(x)>x.price)return 'AH net higher '+ago(peakAge(x))
+ if(historyFor(x).length<3)return 'Too few price days'
+ if(x.grey&&!$('#greys').checked)return 'Greys excluded'
+ return ''
+}
+const ready=()=>inventory().filter(x=>!hold(x))
+const greyRows=()=>ready().filter(x=>x.grey)
+const held=()=>inventory().filter(hold)
+const rows=()=>filter==='held'?held():filter==='grey'?greyRows():ready()
+const stack=x=>'<span class="stack">'+icon(x.id)+'<span class="'+(x.grey?'grey':'uncommon')+'">'+x.name+' ×'+x.qty+'</span></span>'
+const value=(x,k)=>k==='AH net'?money(net(x)):k==='Vendor'?money(x.price):k==='Profit'?(x.profit?'+'+money(x.profit):'—'):money(high(x))
+const labels=()=>['AH net','Vendor','Profit',days+'d high']
+const metrics=x=>'<div class="metrics">'+labels().map(k=>'<div class="'+(k==='Profit'?'gain':'')+'"><small>'+k+'</small>'+value(x,k)+'</div>').join('')+'</div>'
+function highNote(x){
+ const count=historyFor(x).length
+ if(!count)return 'No observed prices in this period.'
+ const beats=historyFor(x).filter(n=>n>x.price).length
+ return (beats?'AH beat vendor on '+beats+' of '+count+' observed days.':'AH never beat vendor in '+count+' observed days.')+' High '+ago(peakAge(x))+'.'
+}
+function graph(x){
+ const data=historyFor(x),max=Math.max(x.price,...data)
+ if(!data.length)return ''
+ const y=n=>53-45*n/max
+ const columns=data.map((n,i)=>{
+  const offset=i+(stale()?3:0)
+  return '<rect x="'+(300-(offset+1)*300/days+1)+'" y="'+y(n)+'" width="'+(300/days-2)+'" height="'+(53-y(n))+'" fill="'+(n>x.price?'#f3a458':'#6999bc')+'"><title>'+ago(offset)+' · '+n+' silver net</title></rect>'
+ }).join('')
+ return '<svg class="chart" role="img" aria-label="Auction net by day, oldest first. Dashed line shows vendor payout." viewBox="0 0 300 58" preserveAspectRatio="none">'+columns+'<path stroke="#fff1b9" stroke-dasharray="4 3" d="M0 '+y(x.price)+'H300"/></svg><div class="between"><small>'+days+' days · AH net</small><small>┄ Vendor &nbsp; · &nbsp; Today →</small></div>'
+}
+function facts(x){
+ const edge=net(x)==null?'':'<p>'+(x.price>net(x)?'Vendor ahead by ':'AH net ahead by ')+money(Math.abs(x.price-net(x)))+' per stack.</p>'
+ return edge+'<p>AH listing '+money(stale()?null:x.ask)+' &nbsp;·&nbsp; Cost '+money(x.cost)+' &nbsp;·&nbsp; '+(x.grey?'Grey':'Uncommon')+'</p><p class="'+(high(x)>x.price?'warning':'')+'">'+highNote(x)+'</p>'
+}
+function action(x){
+ if(!x)return ''
+ const reason=hold(x)
+ return reason?'<div class="between note lock">'+reason+(reason==='Kept this visit'?button('restore','Restore','link',x.id):'')+'</div>':
+ '<div class="between summary">'+button('keep','Keep this visit','link',x.id)+button('sell','Sell stack · '+money(x.price),'act',x.id)+'</div>'
+}
+function detail(x,chart=false){
+ return '<div class="info">'+(chart?graph(x):'')+facts(x)+'</div>'
+}
+function list(items){
+ return (filter==='held'?'':'<div class="columns"><span>Stack</span>'+labels().map(k=>'<span>'+k+'</span>').join('')+'<span></span></div>')+'<div class="list">'+items.map(x=>{
+  const head=hold(x)?button('inspect',stack(x)+'<span class="warning">'+hold(x)+'</span>','held',x.id):
+  '<div class="row">'+button('inspect',stack(x),'name',x.id)+labels().map(k=>'<span data-label="'+k+'" class="'+(k==='Profit'?'gain':'')+'">'+value(x,k)+'</span>').join('')+button('sell','Sell','act',x.id)+'</div>'
+  return head+(expanded&&selected===x?'<div class="info">'+(hold(x)?metrics(x):'')+facts(x)+(hold(x)?action(x):button('keep','Keep this visit','link',x.id))+graph(x)+'</div>':'')
+ }).join('')+'</div><p class="note">Select a stack for cost, AH listing and price history.</p>'
+}
+function single(items,x){
+ const heading='<div class="between">'+stack(x)+'<div class="arrows">'+button('prev','‹').replace('<button','<button aria-label="Previous stack"')+'<small>'+(items.indexOf(x)+1)+' / '+items.length+'</small>'+button('next','›').replace('<button','<button aria-label="Next stack"')+'</div></div>'
+ if(design===1)return '<div class="focus">'+heading+metrics(x)+'<div class="between"><small>'+(!historyFor(x).length?'No history':high(x)>x.price?'Higher '+ago(peakAge(x)):'No higher AH net observed')+'</small>'+button('more',expanded?'Less ▴':'Details ▾','link')+'</div></div>'+(expanded?detail(x):'')+action(x)
+ return '<div class="rail">'+items.map(r=>'<button data-act="inspect" data-id="'+r.id+'" aria-label="'+r.name+'" aria-pressed="'+(x===r)+'">'+icon(r.id)+'</button>').join('')+'</div><div class="focus">'+heading+metrics(x)+'</div>'+detail(x,true)+action(x)
+}
+function panel(){
+ const items=rows(),all=ready(),locked=held()
+ if(!items.includes(selected))selected=items[0]
+ const tab=(id,name,count)=>'<button data-act="filter" data-id="'+id+'" aria-pressed="'+(filter===id)+'">'+name+' '+count+'</button>'
+ const header='<header class="between"><h2>SellThat &nbsp;·&nbsp; Vendor</h2>'+close('hide','Close SellThat')+'</header>'
+ const status='<div class="strip between"><span>Auctionator · '+$('#age').value+'</span><span class="'+(kt()?'warning':'gain')+'">'+['KeepThat ✓','No KeepThat','KeepThat offline'][kt()]+'</span></div>'
+ const tabs='<div class="filters">'+tab('ready','Ready',all.length)+tab('grey','Greys',greyRows().length)+tab('held','Held',locked.length)+'<span class="gold">'+money(sum(filter==='grey'?greyRows():all,'price'))+' ready</span></div>'
+ const empty='<div class="empty"><h3>'+(filter==='held'?'Nothing held':'No eligible stacks')+'</h3><p>'+(kt()===2?'Sales paused until KeepThat responds.':stale()?'Refresh Auctionator at the auction house.':filter==='grey'&&!$('#greys').checked?'Enable eligible greys in settings.':'Check the other tabs for more items.')+'</p></div>'
+ const content=items.length?(design===0?list(items):single(items,selected)):empty
+ const confirm=pending?'<div class="pending"><span>Sell '+pending.name+' ×'+pending.qty+' for '+money(pending.price)+'?</span>'+button('cancel','Cancel')+button('approve','Confirm','act',pending.id)+'</div>':''
+ const receipt=$('#receipt').checked?'<div class="between receipt"><span>Sold '+sold.length+' · '+money(sum(sold,'price'))+'</span><span class="gain">Known profit '+money(sold.length&&!sold.some(x=>x.cost)?null:sum(sold,'profit'))+'</span></div>':''
+ return '<section class="frame" id="vendor">'+header+status+tabs+content+confirm+receipt+'</section>'
+}
+function render(){
+ const stage=$('#stage'),active=document.activeElement,prev=active?.dataset.act,id=active?.dataset.id
+ const oldList=$('.list'),scroll=oldList?.scrollTop||0
+ stage.className='stage '+['a','b','c'][design]+(open?'':' closed')
+ $('#toggle').textContent=open?'Close merchant':'Open merchant'
+ const enabled=$('#enabled').checked
+ const off='<div class="frame off"><h2>SellThat</h2><p>'+(enabled?'Window hidden for this visit.':'Merchant window disabled in settings.')+'</p>'+(enabled?button('show','Show SellThat'):'')+'</div>'
+ stage.innerHTML=open?merchant()+(enabled&&visible?panel():enabled?off:'')+'<div id="message" role="status">'+message+'</div>':
+ '<div class="frame empty"><h2>Merchant closed</h2><p>Open the merchant to preview your settings.</p>'+button('toggle','Open merchant','act')+'</div>'
+ if($('.list')){
+  const list=$('.list')
+  list.scrollTop=scroll
+  const info=list.querySelector('.info')
+  if(info){
+   const difference=info.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom
+   if(difference>0)list.scrollTop+=difference
+  }
+ }
+ const greyHeld=held().filter(x=>x.grey).length
+ $('#explain').textContent=kt()===2?'All sales paused. KeepThat is installed but cannot confirm what to keep.':stale()?'No sale suggestions until prices are current. Missing quotes are never valued at zero.':
+ (kt()===1?'Only SellThat checks apply. ':'Both addons can block a sale. ')+greyHeld+' grey stacks held. '+(high(bags[4])>bags[4].price?'Cracked Lens had a spike 9 days ago.':'The lens spike falls outside this window.')
+ document.querySelectorAll('.choices button').forEach((b,i)=>b.setAttribute('aria-pressed',i===design))
+ if(pending)$('[data-act=approve]')?.focus()
+ else if(prev){
+  const actions=[...stage.querySelectorAll('button')]
+  const target=actions.find(b=>b.dataset.act===prev&&b.dataset.id===id)||actions.find(b=>b.dataset.act===prev)||$('#vendor .close')
+  target?.focus({preventScroll:true})
+ }
+}
+function clearSelection(){
+ pending=selected=null;expanded=false;message=''
+}
+function reset(){
+ open=visible=true;back=false;sold=[];kept=[];filter='ready';clearSelection();render()
+}
+function toggle(){
+ open=!open;visible=true;back=false;kept=[];filter='ready';clearSelection();render()
+}
+$('#stage').onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ const a=b.dataset.act,id=b.dataset.id,x=bags.find(r=>r.id===id)
+ if(a==='toggle'){toggle();return}
+ if(a==='approve'&&(!pending||pending!==x))return
+ pending=null;message=''
+ if(a==='hide')visible=false
+ if(a==='show')visible=true
+ if(a==='stock')back=id==='1'
+ if(a==='filter'){filter=id;clearSelection()}
+ if(a==='inspect'){expanded=selected!==x||!expanded;selected=x}
+ if(a==='more')expanded=!expanded
+ if(a==='next'||a==='prev'){
+  const items=rows()
+  selected=items[(items.indexOf(selected)+(a==='next'?1:-1)+items.length)%items.length]
+ }
+ if(a==='keep'&&ready().includes(x)){kept.push(x);message=x.name+' held until you close the merchant.'}
+ if(a==='restore')kept=kept.filter(r=>r!==x)
+ if((a==='sell'||a==='approve')&&ready().includes(x)){
+  if($('#confirm').checked&&a==='sell')pending=x
+  else{sold.push(x);message='Sold '+x.name+' ×'+x.qty+' for '+money(x.price)+'. '+button('undo','Buy back','link',x.id)}
+ }
+ if(a==='undo'&&sold.includes(x)){sold=sold.filter(r=>r!==x);message='Bought back '+x.name+'.'}
+ render()
+}
+$('.choices').innerHTML=designs.map(([name,desc,path],i)=>'<button><svg aria-hidden="true" viewBox="0 0 72 40" stroke="currentColor" fill="none"><rect x="1" y="1" width="70" height="38" rx="4"/><path stroke-width="3" d="'+path+'"/></svg><div><b>'+'ABC'[i]+' · '+name+'</b><span class="desc">'+desc+'</span></div></button>').join('')
+document.querySelectorAll('.choices button').forEach((b,i)=>b.onclick=()=>{
+ design=i;pending=null;message='';visible=true;expanded=false;render()
+})
+function settings(){
+ return {design,days,...Object.fromEntries(keys.map(k=>[k,$('#'+k).checked]))}
+}
+function description(p){
+ return 'ABC'[p.design]+' · '+designs[p.design][0]+' · '+p.days+' days · '+['Window','Greys','Confirm','Totals'].map((name,i)=>name+(p[keys[i]]?' on':' off')).join(', ')
+}
+function showPick(){
+ $('#saved').textContent=saved?'Saved · '+description(saved):'Choose your vendor window'
+}
+$('#pick').onclick=()=>{
+ saved=settings()
+ try{localStorage.vendorCompact=JSON.stringify(saved);showPick()}catch{$('#saved').textContent='This session only · '+description(saved)}
+}
+$('#copy').onclick=async()=>{
+ const text=description(settings())
+ try{await navigator.clipboard.writeText(text);$('#copy').textContent='Copied';setTimeout(()=>$('#copy').textContent='Copy choice',1400)}
+ catch{window.prompt('Copy your choice',text)}
+}
+for(const el of document.querySelectorAll('.controls input,.controls select'))el.onchange=()=>{
+ days=Math.min(30,Math.max(3,Math.round(Number($('#days').value)||14)))
+ $('#days').value=days
+ if(el.id==='enabled')visible=true
+ pending=null;message='';render()
+}
+$('#toggle').onclick=toggle
+$('#reset').onclick=reset
+showPick()
+render()
+</script>
+</html>

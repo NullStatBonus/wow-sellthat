@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype 1: Gold Autopilot — SellThat UX Lab</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* Prototype 1: Gold Autopilot — Action-First Playbook */
+  .ap-header {
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #161820, #0d0f14);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ap-hero-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1.25fr 0.9fr;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #0c0e13;
+    border-bottom: 1px solid var(--border);
+  }
+  .ap-hero-card {
+    background: #131620;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.14s;
+    text-align: left;
+  }
+  .ap-hero-card:hover { border-color: rgba(240, 192, 90, 0.35); background: #181c28; }
+  .ap-hero-card.active {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(240, 192, 90, 0.11), rgba(240, 192, 90, 0.03));
+    box-shadow: inset 0 0 0 1px rgba(240, 192, 90, 0.15);
+  }
+  .ap-hero-kicker { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-3); font-weight: 600; }
+  .ap-hero-val { font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--green); }
+  .ap-hero-sub { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+
+  .ap-stepper {
+    padding: 10px 14px;
+    background: linear-gradient(90deg, rgba(74, 222, 128, 0.09), rgba(240, 192, 90, 0.06));
+    border-bottom: 1px solid rgba(74, 222, 128, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .ap-stepper-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .ap-step-pill {
+    background: var(--green-bg);
+    color: var(--green);
+    border: 1px solid var(--green-border);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+
+  .ap-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ap-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--gold-dim);
+    margin-top: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ap-card {
+    background: #12141b;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    overflow: hidden;
+    transition: border-color 0.12s;
+  }
+  .ap-card:hover { border-color: var(--border-strong); }
+  .ap-card.staged { opacity: 0.55; border-style: dashed; }
+  .ap-card.hold-card { border-left: 3px solid var(--amber); }
+  .ap-card.vendor-card { border-left: 3px solid var(--sky); }
+
+  .ap-card-main {
+    display: grid;
+    grid-template-columns: 32px 1fr auto auto;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 12px;
+    cursor: pointer;
+  }
+  .ap-ico {
+    width: 32px; height: 32px; border-radius: 5px;
+    background: linear-gradient(135deg, #2d2316, #5e441c);
+    border: 1px solid rgba(240, 192, 90, 0.35);
+    display: grid; place-items: center; font-size: 15px;
+  }
+  .ap-name { font-size: 13.5px; font-weight: 600; }
+  .ap-verdict { font-size: 11.5px; color: var(--text-2); margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ap-money { text-align: right; }
+  .ap-profit { font-size: 14px; font-weight: 700; color: var(--green); }
+  .ap-margin { font-size: 11px; color: var(--text-2); }
+
+  .ap-expand {
+    border-top: 1px solid var(--border);
+    background: #0d0f15;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+    font-size: 12px;
+  }
+  .ap-kv { display: flex; justify-content: space-between; padding: 3px 0; color: var(--text-2); border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .ap-kv b { color: var(--text); font-weight: 500; }
+
+  .ap-disclosure {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--text-2);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ap-disclosure:hover { color: var(--text); background: rgba(255,255,255,0.045); }
+
+  .budget-bar {
+    height: 7px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 5px;
+  }
+  .budget-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #f0c05a); border-radius: 99px; }
+
+  .fin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fin-box { background: #12141b; border: 1px solid var(--border); border-radius: 7px; padding: 12px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 86px; margin-top: 10px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar-rect { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #4ade80, #1f7a44); min-height: 8px; }
+  .bar-lbl { font-size: 10px; color: var(--text-3); }
+
+  .ah-shell.mode-era .ap-hero-grid { padding: 6px 10px; gap: 6px; }
+  .ah-shell.mode-era .ap-hero-card { padding: 6px 9px; }
+  .ah-shell.mode-era .ap-hero-val { font-size: 15px; }
+</style>
+</head>
+<body>
+<header class="studio-bar" id="studio-bar"></header>
+
+<main class="stage">
+  <div class="proto-intro">
+    <div>
+      <h1>Prototype 1: "Gold Autopilot" — Action-First Playbook</h1>
+      <p>Eliminates dense tables. Opens with one clear gold opportunity number, a guided "Stage Next" queue, and explicit Hold &amp; Vendor safety groups so you never leave gold on the table. Click any item to expand its price-zone chart.</p>
+    </div>
+    <button class="btn-decision-trigger" onclick="SellThatEval.openDrawer('proto1_autopilot')">★ Pick Prototype 1 &amp; Decide</button>
+  </div>
+
+  <div class="ah-shell mode-forever" id="ah-shell">
+    <div class="ah-window">
+      <div class="ah-titlebar">
+        <span id="win-title">Auction House — SellThat (Gold Autopilot)</span>
+        <span class="ah-titlebar-meta">
+          <span id="meta-scan">Auctionator 18m ago · OutsidePrices 2h ago</span>
+          <span>·</span>
+          <span>Faction AH (5% cut)</span>
+        </span>
+      </div>
+      <div class="ah-body" id="ah-body"></div>
+    </div>
+    <div class="ah-bottom-tabs" id="ah-bottom-tabs"></div>
+  </div>
+</main>
+
+<script src="shared.js"></script>
+<script>
+const E = window.SellThatEval;
+const D = E.DATA;
+
+let envMode = 'forever'; // 'forever' | 'era' | 'standalone'
+let ahTab = 'sellthat';  // 'sellthat' | 'atr-selling' | 'atr-shopping'
+let page = 'sell';       // 'sell' | 'buy' | 'finance'
+let stale = false;
+let stagedIds = new Set();
+let boughtListSent = false;
+let expandedId = null;
+let showWaiting = false;
+let showOutsideBudget = false;
+let lastStagedItem = null;
+
+function renderStudio() {
+  document.getElementById('studio-bar').innerHTML = E.renderStudioBar('p1') + `
+    <div class="studio-controls">
+      <div class="seg-group">
+        <button class="seg-btn ${envMode==='forever'?'active':''}" onclick="setEnv('forever')">AH · Forever</button>
+        <button class="seg-btn ${envMode==='era'?'active':''}" onclick="setEnv('era')">AH · Classic Era</button>
+        <button class="seg-btn ${envMode==='standalone'?'active':''}" onclick="setEnv('standalone')">Standalone /st</button>
+      </div>
+      <button class="btn-ghost" onclick="toggleStale()">${stale ? '⚠ Stale Scan: ON' : '✓ Scan: Fresh'}</button>
+      <button class="btn-decision-trigger" onclick="SellThatEval.openDrawer()">Decisions &amp; Export</button>
+    </div>
+  `;
+}
+
+function setEnv(m) {
+  envMode = m;
+  if (m === 'standalone') ahTab = 'sellthat';
+  const shell = document.getElementById('ah-shell');
+  shell.className = 'ah-shell mode-' + m;
+  renderAll();
+}
+
+function toggleStale() { stale = !stale; renderAll(); }
+function setPage(p) { page = p; expandedId = null; renderAll(); }
+function setAhTab(t) { ahTab = t; renderAll(); }
+function toggleExpand(id) { expandedId = expandedId === id ? null : id; renderAll(); }
+
+function stageItem(id, switchToSelling) {
+  if (envMode === 'standalone') {
+    E.toast('Open the Auction House to stage items in Auctionator.');
+    return;
+  }
+  const it = D.sellReady.find(x => x.id === id) || D.sellHold.find(x => x.id === id);
+  if (!it) return;
+  stagedIds.add(id);
+  lastStagedItem = it;
+  E.toast(`Staged ${it.name} ×${it.qty} in Auctionator Selling. Review price & click Post.`);
+  if (switchToSelling) ahTab = 'atr-selling';
+  renderAll();
+}
+
+function stageNext() {
+  const next = D.sellReady.find(x => !stagedIds.has(x.id));
+  if (!next) { E.toast('All ready bag items are staged!'); return; }
+  stageItem(next.id, true);
+}
+
+function sendShoppingList() {
+  if (envMode === 'standalone') {
+    E.toast('Open the Auction House to write "SellThat: Flips" in Auctionator.');
+    return;
+  }
+  boughtListSent = true;
+  ahTab = 'atr-shopping';
+  E.toast('Wrote 4 flips to Auctionator shopping list "SellThat: Flips".');
+  renderAll();
+}
+
+function renderSellPage() {
+  const atAH = envMode !== 'standalone';
+  const remaining = D.sellReady.filter(x => !stagedIds.has(x.id));
+  const remGold = remaining.reduce((s, x) => s + x.projectedProfit, 0);
+  const nextItem = remaining[0];
+
+  let html = '';
+  if (atAH && nextItem) {
+    html += `<div class="ap-stepper">
+      <div class="ap-stepper-left">
+        <span class="ap-step-pill">NEXT UP · ${D.sellReady.length - remaining.length + 1} / ${D.sellReady.length}</span>
+        <div style="font-size:12.5px">
+          <strong style="color:${E.qualityColor(nextItem.quality)}">${nextItem.name} ×${nextItem.qty}</strong>
+          <span style="color:var(--text-2)"> · Suggest ${E.fmtMoney(nextItem.suggestUnit)} each · </span>
+          <strong style="color:var(--green)">${E.fmtSigned(nextItem.projectedProfit, true)}</strong>
+        </div>
+      </div>
+      <button class="btn-wow" onclick="stageNext()">Stage Next in Auctionator →</button>
+    </div>`;
+  } else if (atAH && remaining.length === 0) {
+    html += `<div class="ap-stepper">
+      <div style="font-size:12.5px;color:var(--green)">✓ All 5 ready stacks staged! Check your Hold items or switch to Buy to Resell.</div>
+      <button class="btn-ghost" onclick="stagedIds.clear(); renderAll();">Reset Queue</button>
+    </div>`;
+  }
+
+  html += `<div class="ap-scroll">`;
+  html += `<div class="ap-section-head"><span>Ready to Sell Now (${remaining.length} left · ${E.fmtSigned(remGold, true)})</span><span>Click any row for price chart</span></div>`;
+
+  D.sellReady.forEach(it => {
+    const isStaged = stagedIds.has(it.id);
+    const isOpen = expandedId === it.id;
+    html += `<div class="ap-card ${isStaged ? 'staged' : ''}">
+      <div class="ap-card-main" onclick="toggleExpand(${it.id})">
+        <div class="ap-ico">${it.icon}</div>
+        <div>
+          <div class="ap-name" style="color:${E.qualityColor(it.quality)}">${it.name} <span style="color:var(--text-3);font-weight:400">×${it.qty}</span></div>
+          <div class="ap-verdict">
+            <span class="tag tag-green">Post ${E.fmtMoney(it.suggestUnit)} ea</span>
+            ${it.bought ? '<span class="tag tag-gold">Bought to resell</span>' : ''}
+            <span>${it.conf} (${it.days}d) · ${it.age}</span>
+          </div>
+        </div>
+        <div class="ap-money num">
+          <div class="ap-profit">${E.fmtSigned(it.projectedProfit, true)}</div>
+          <div class="ap-margin">${it.marginPct ? '+' + it.marginPct + '% return' : 'Zero basis'}</div>
+        </div>
+        <div onclick="event.stopPropagation()">
+          ${isStaged
+            ? `<span class="tag tag-green">Staged ✓</span>`
+            : `<button class="btn-wow" ${!atAH ? 'disabled title="Open Auction House to stage"' : ''} onclick="stageItem(${it.id}, false)">${atAH ? 'Stage →' : 'At AH'}</button>`}
+        </div>
+      </div>
+      ${isOpen ? `<div class="ap-expand">
+        <div>
+          <div style="font-size:11px;color:var(--text-2);margin-bottom:4px">30-Day Price vs. Robust Trend (${E.fmtMoney(it.trendUnit)})</div>
+          ${E.zoneChartSVG(it.trend['30d'], it.trendLine, 'sell')}
+          <div style="font-size:10.5px;color:var(--text-3);margin-top:3px">Yellow dashed = Trend · Amber zone = &lt;85% Hold cutoff</div>
+        </div>
+        <div>
+          <div class="ap-kv"><span>Cost basis</span><b>${it.basisLabel}</b></div>
+          <div class="ap-kv"><span>Suggested unit price</span><b>${E.fmtMoney(it.suggestUnit)}</b></div>
+          <div class="ap-kv"><span>Your past results</span><b>${it.mine.sold}/${it.mine.posts} sold (${it.mine.avgDays})</b></div>
+          <div class="ap-kv"><span>Sale speed</span><b>${it.speed}</b></div>
+          <div class="ap-kv"><span>Source</span><b>${it.source}</b></div>
+        </div>
+      </div>` : ''}
+    </div>`;
+  });
+
+  // Hold group
+  const holdSaved = D.sellHold.reduce((s, x) => s + x.extraIfWait, 0);
+  html += `<div class="ap-section-head" style="color:var(--amber)"><span>⏸ Hold — Price Dipped Below 85% Trend (Protects ${E.fmtSigned(holdSaved, true)})</span><span>${D.sellHold.length} items</span></div>`;
+  D.sellHold.forEach(it => {
+    const isStaged = stagedIds.has(it.id);
+    html += `<div class="ap-card hold-card ${isStaged ? 'staged' : ''}">
+      <div class="ap-card-main" onclick="toggleExpand(${it.id})">
+        <div class="ap-ico">${it.icon}</div>
+        <div>
+          <div class="ap-name" style="color:${E.qualityColor(it.quality)}">${it.name} <span style="color:var(--text-3);font-weight:400">×${it.qty}</span></div>
+          <div class="ap-verdict"><span class="tag tag-amber">Hold · -${it.dropPct}% dip</span><span>Now ${E.fmtMoney(it.currentUnit)} vs Trend ${E.fmtMoney(it.trendUnit)}</span></div>
+        </div>
+        <div class="ap-money num">
+          <div style="font-size:13px;font-weight:700;color:var(--amber)">+${E.fmtMoney(it.extraIfWait, true)}</div>
+          <div class="ap-margin">if you wait</div>
+        </div>
+        <div onclick="event.stopPropagation()">
+          <button class="btn-ghost" ${!atAH ? 'disabled' : ''} onclick="stageItem(${it.id}, false)">${isStaged ? 'Staged' : 'Sell anyway'}</button>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  // Vendor group
+  const vendorSaved = D.sellVendor.reduce((s, x) => s + x.savedCopper, 0);
+  html += `<div class="ap-section-head" style="color:var(--sky)"><span>🪙 Sell to Vendor Instead (Saves ${E.fmtMoney(vendorSaved)} vs AH Fees)</span><span>${D.sellVendor.length} items</span></div>`;
+  D.sellVendor.forEach(it => {
+    html += `<div class="ap-card vendor-card">
+      <div class="ap-card-main" style="cursor:default">
+        <div class="ap-ico">${it.icon}</div>
+        <div>
+          <div class="ap-name">${it.name} <span style="color:var(--text-3);font-weight:400">×${it.qty}</span></div>
+          <div class="ap-verdict"><span class="tag tag-sky">Vendor pays more</span><span>${it.reason}</span></div>
+        </div>
+        <div class="ap-money num">
+          <div style="font-size:13px;font-weight:700;color:var(--sky)">${E.fmtMoney(it.vendorTotal)}</div>
+          <div class="ap-margin">at vendor</div>
+        </div>
+        <div><span class="tag tag-muted">Skip AH</span></div>
+      </div>
+    </div>`;
+  });
+
+  // Waiting for price days disclosure
+  html += `<div class="ap-disclosure" onclick="showWaiting=!showWaiting; renderAll();">
+    <span>${showWaiting ? '▾' : '▸'} Waiting for price days (below your 5-day trust rule — inspection only)</span>
+    <span class="tag tag-muted">${D.sellWaiting.length}</span>
+  </div>`;
+  if (showWaiting) {
+    D.sellWaiting.forEach(w => {
+      html += `<div class="ap-card" style="opacity:0.75"><div class="ap-card-main" style="cursor:default">
+        <div class="ap-ico">${w.icon}</div>
+        <div><div class="ap-name" style="color:${E.qualityColor(w.quality)}">${w.name} ×${w.qty}</div><div class="ap-verdict">${w.reason}</div></div>
+        <div class="ap-money num"><span class="tag tag-muted">${w.days}/${w.need} days</span></div>
+        <div></div>
+      </div></div>`;
+    });
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderBuyPage() {
+  const atAH = envMode !== 'standalone';
+  const totalBuyProfit = D.buyFlips.reduce((s, x) => s + x.projectedProfit, 0);
+  const pctUsed = Math.round((D.meta.budgetUsed / D.meta.budgetCap) * 100);
+
+  let html = `<div class="ap-stepper">
+    <div style="flex:1;min-width:220px">
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span><strong>Buying Budget:</strong> ${E.fmtMoney(D.meta.budgetUsed)} of ${E.fmtMoney(D.meta.budgetCap)} (10% of carried gold)</span>
+        <strong style="color:var(--green)">Est. ${E.fmtSigned(totalBuyProfit, true)} profit</strong>
+      </div>
+      <div class="budget-bar"><div class="budget-fill" style="width:${pctUsed}%"></div></div>
+    </div>
+    <button class="btn-green" ${!atAH ? 'disabled title="Open AH to write shopping list"' : ''} onclick="sendShoppingList()">
+      ${boughtListSent ? '✓ Open "SellThat: Flips" in Shopping' : 'Send All 4 Flips to Auctionator Shopping →'}
+    </button>
+  </div>`;
+
+  html += `<div class="ap-scroll">`;
+  html += `<div class="ap-section-head"><span>Best Flips Ranked by Profit per 1g at Risk (≤ 70% of Trend)</span><span>Click row for buy-zone chart</span></div>`;
+
+  D.buyFlips.forEach(it => {
+    const isOpen = expandedId === it.id;
+    html += `<div class="ap-card">
+      <div class="ap-card-main" onclick="toggleExpand(${it.id})">
+        <div class="ap-ico">${it.icon}</div>
+        <div>
+          <div class="ap-name" style="color:${E.qualityColor(it.quality)}">${it.name} <span style="color:var(--text-3);font-weight:400">×${it.qty}</span></div>
+          <div class="ap-verdict">
+            <span class="tag tag-green">Buy ≤ ${E.fmtMoney(it.buyUnit)} (${it.pctOfTrend}% of trend)</span>
+            <span class="tag tag-gold">${it.riskRatio} risk</span>
+            <span>${it.conf} · ${it.speed}</span>
+          </div>
+        </div>
+        <div class="ap-money num">
+          <div class="ap-profit">${E.fmtSigned(it.projectedProfit, true)}</div>
+          <div class="ap-margin">Spend ${E.fmtMoney(it.totalCost)}</div>
+        </div>
+        <div onclick="event.stopPropagation()">
+          <button class="btn-ghost" ${!atAH ? 'disabled' : ''} onclick="E.toast('Opened Auctionator Shopping for ${it.name}.')">${atAH ? 'Search →' : 'At AH'}</button>
+        </div>
+      </div>
+      ${isOpen ? `<div class="ap-expand">
+        <div>
+          <div style="font-size:11px;color:var(--text-2);margin-bottom:4px">30-Day Price vs. ≤70% Buy Zone</div>
+          ${E.zoneChartSVG(it.trend['30d'], it.trendLine, 'buy')}
+          <div style="font-size:10.5px;color:var(--text-3);margin-top:3px">Green zone = ≤70% of trend (${E.fmtMoney(Math.floor(it.trendUnit*0.7))})</div>
+        </div>
+        <div>
+          <div class="ap-kv"><span>Buy price</span><b>${E.fmtMoney(it.buyUnit)} each</b></div>
+          <div class="ap-kv"><span>Expected resell</span><b>${E.fmtMoney(it.trendUnit)} each</b></div>
+          <div class="ap-kv"><span>Spread / volatility</span><b>${it.spread} (calm ≤ 35%)</b></div>
+          <div class="ap-kv"><span>Your past results</span><b>${it.mine.sold}/${it.mine.posts} sold · ${it.mine.realized}</b></div>
+          <div class="ap-kv"><span>Source</span><b>${it.source}</b></div>
+        </div>
+      </div>` : ''}
+    </div>`;
+  });
+
+  html += `<div class="ap-disclosure" onclick="showOutsideBudget=!showOutsideBudget; renderAll();">
+    <span>${showOutsideBudget ? '▾' : '▸'} Qualified flips outside remaining budget (13g 60s left)</span>
+    <span class="tag tag-muted">${D.buyOutsideBudget.length}</span>
+  </div>`;
+  if (showOutsideBudget) {
+    D.buyOutsideBudget.forEach(b => {
+      html += `<div class="ap-card" style="opacity:0.75"><div class="ap-card-main" style="cursor:default">
+        <div class="ap-ico">${b.icon}</div>
+        <div><div class="ap-name" style="color:${E.qualityColor(b.quality)}">${b.name} ×${b.qty}</div><div class="ap-verdict">${b.reason}</div></div>
+        <div class="ap-money num"><div class="ap-profit">${E.fmtSigned(b.projectedProfit, true)}</div><div class="ap-margin">Cost ${E.fmtMoney(b.buyUnit*b.qty)}</div></div>
+        <div></div>
+      </div></div>`;
+    });
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderFinancePage() {
+  const f = D.finance;
+  const maxD = Math.max(...f.daily);
+  return `<div class="ap-scroll">
+    <div class="fin-grid">
+      <div class="fin-box">
+        <div class="ap-hero-kicker">Did It Pay? (7-Day Realized vs. Projected)</div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px">
+          <span style="font-size:22px;font-weight:700;color:var(--green)" class="num">${E.fmtSigned(f.weekRealized, false)}</span>
+          <span class="tag tag-green">${f.accuracyPct}% of projected</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-2);margin-top:4px">
+          Projected: ${E.fmtSigned(f.weekProjected, true)} · ${f.matchedSales} matched mail invoices · ${f.unmatchedSales} unmatched sales shown apart
+        </div>
+        <div class="bar-chart">
+          ${f.daily.map((v, i) => `<div class="bar-col">
+            <div class="bar-rect" style="height:${Math.round((v/maxD)*100)}%" title="+${v}g"></div>
+            <div class="bar-lbl">D-${6-i}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="fin-box">
+        <div class="ap-hero-kicker">Gold by Source (All Realm · 2 chars)</div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+          ${f.sources.map(s => `<div class="ap-kv">
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:${s.color};display:inline-block"></span>${s.name}</span>
+            <b class="num" style="color:${s.copper >= 0 ? 'var(--green)' : 'var(--coral)'}">${E.fmtSigned(s.copper, false)}</b>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAuctionatorSim() {
+  if (ahTab === 'atr-selling') {
+    const it = lastStagedItem || D.sellReady[0];
+    return `<div class="atr-sim">
+      <div class="atr-banner">
+        <span><strong>Auctionator → Selling Tab (Simulated)</strong> · SellThat never auto-posts. Review the price and click Post.</span>
+        <button class="btn-ghost" onclick="setAhTab('sellthat')">← Back to SellThat</button>
+      </div>
+      <div class="atr-staged-card">
+        <div>
+          <div style="font-size:11px;color:var(--gold);text-transform:uppercase;font-weight:700">Staged by SellThat</div>
+          <div style="font-size:16px;font-weight:700;margin-top:3px;color:${E.qualityColor(it.quality)}">${it.icon} ${it.name} ×${it.qty}</div>
+          <div style="font-size:12.5px;color:var(--text-2);margin-top:4px">
+            Unit Buyout: <strong style="color:var(--text)">${E.fmtMoney(it.suggestUnit || it.currentUnit)}</strong> · Duration: 24h · Projected net: <strong style="color:var(--green)">${E.fmtSigned(it.projectedProfit || 0, true)}</strong>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button class="btn-wow" onclick="E.toast('Posted ${it.name} ×${it.qty}! Returning to SellThat for next item.'); setAhTab('sellthat');">Post Auction (Player Click)</button>
+          <button class="btn-ghost" onclick="stageNext()">Skip &amp; Stage Next →</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  return `<div class="atr-sim">
+    <div class="atr-banner">
+      <span><strong>Auctionator → Shopping Tab (Simulated)</strong> · List <code>SellThat: Flips</code> loaded with 4 items.</span>
+      <button class="btn-ghost" onclick="setAhTab('sellthat')">← Back to SellThat</button>
+    </div>
+    ${D.buyFlips.map(it => `<div class="atr-staged-card" style="padding:10px 14px">
+      <div>
+        <strong style="color:${E.qualityColor(it.quality)}">${it.icon} ${it.name} ×${it.qty}</strong>
+        <span style="font-size:12px;color:var(--text-2)"> · Max buy: ${E.fmtMoney(it.buyUnit)} · Est. profit <strong style="color:var(--green)">${E.fmtSigned(it.projectedProfit, true)}</strong></span>
+      </div>
+      <button class="btn-green" onclick="E.toast('Simulated player buy of ${it.name} ×${it.qty} in Auctionator.')">Buy in Auctionator</button>
+    </div>`).join('')}
+  </div>`;
+}
+
+function renderAll() {
+  renderStudio();
+  document.getElementById('win-title').textContent = envMode === 'standalone'
+    ? 'SellThat (/st) — Gold Autopilot (Read-Only Outside AH)'
+    : `Auction House (${envMode === 'era' ? 'Classic Era 804×339' : 'WoW Forever 784×502'}) — Gold Autopilot`;
+  document.getElementById('meta-scan').textContent = stale ? D.meta.scanStaleText : D.meta.scanFreshText;
+
+  const body = document.getElementById('ah-body');
+  if (envMode !== 'standalone' && ahTab !== 'sellthat') {
+    body.innerHTML = renderAuctionatorSim();
+  } else {
+    const sellTotal = D.sellReady.reduce((s, x) => s + x.projectedProfit, 0);
+    const buyTotal = D.buyFlips.reduce((s, x) => s + x.projectedProfit, 0);
+    let html = '';
+    if (stale) {
+      html += `<div class="stale-banner">
+        <span>⚠ Your last Auctionator full scan is 31 hours old. Projections pause on stale items until you scan.</span>
+        <button class="btn-wow" onclick="stale=false; E.toast('Opened Auctionator Full Scan tab.'); renderAll();">Open Auctionator Scan</button>
+      </div>`;
+    }
+    html += `<div class="ap-hero-grid">
+      <button class="ap-hero-card ${page==='sell'?'active':''}" onclick="setPage('sell')">
+        <div class="ap-hero-kicker">1. Sell Your Bags</div>
+        <div class="ap-hero-val num">${E.fmtSigned(sellTotal, true)}</div>
+        <div class="ap-hero-sub">${D.sellReady.length - stagedIds.size} ready · 2 hold · 2 vendor</div>
+      </button>
+      <button class="ap-hero-card ${page==='buy'?'active':''}" onclick="setPage('buy')">
+        <div class="ap-hero-kicker">2. Buy to Resell</div>
+        <div class="ap-hero-val num">${E.fmtSigned(buyTotal, true)}</div>
+        <div class="ap-hero-sub">${D.buyFlips.length} flips inside 52g budget</div>
+      </button>
+      <button class="ap-hero-card ${page==='finance'?'active':''}" onclick="setPage('finance')">
+        <div class="ap-hero-kicker">3. Realized (7d)</div>
+        <div class="ap-hero-val num" style="color:var(--gold)">${E.fmtSigned(D.finance.weekRealized, true)}</div>
+        <div class="ap-hero-sub">${D.finance.accuracyPct}% vs projected</div>
+      </button>
+    </div>`;
+
+    if (page === 'sell') html += renderSellPage();
+    else if (page === 'buy') html += renderBuyPage();
+    else html += renderFinancePage();
+
+    body.innerHTML = html;
+  }
+
+  // Bottom WoW AH Tabs
+  const tabsEl = document.getElementById('ah-bottom-tabs');
+  if (envMode === 'standalone') {
+    tabsEl.innerHTML = '';
+  } else {
+    tabsEl.innerHTML = `
+      <button class="ah-tab-btn" onclick="E.toast('Blizzard Browse tab')">Browse</button>
+      <button class="ah-tab-btn" onclick="E.toast('Blizzard Auctions tab')">Auctions</button>
+      <button class="ah-tab-btn ${ahTab==='atr-shopping'?'active':''}" onclick="setAhTab('atr-shopping')">Shopping (Auctionator)</button>
+      <button class="ah-tab-btn ${ahTab==='atr-selling'?'active':''}" onclick="setAhTab('atr-selling')">Selling (Auctionator)</button>
+      <button class="ah-tab-btn sellthat-tab ${ahTab==='sellthat'?'active':''}" onclick="setAhTab('sellthat')">★ SellThat</button>
+    `;
+  }
+}
+
+E.mountDecisionDrawer();
+renderAll();
+</script>
+</body>
+</html>

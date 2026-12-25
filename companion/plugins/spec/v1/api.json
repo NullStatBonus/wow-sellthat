@@ -1,0 +1,230 @@
+{
+  "api": 1,
+  "status": "draft",
+  "language": "Luau",
+  "files": {
+    "plugin.json": "manifest.schema.json",
+    "source.lua": "Returns a table with fetch(market, host). See types.luau."
+  },
+  "market": {
+    "flavor": [
+      "forever"
+    ],
+    "region": [
+      "us",
+      "eu"
+    ],
+    "ruleset": [
+      "pve",
+      "pvp",
+      "rp",
+      "rppvp"
+    ],
+    "faction": [
+      "alliance",
+      "horde",
+      "neutral"
+    ]
+  },
+  "host": {
+    "get_json": {
+      "args": [
+        "url",
+        "query?"
+      ],
+      "returns": "any",
+      "errors": [
+        "bad_request",
+        "blocked_host",
+        "too_many_requests",
+        "rate_limited",
+        "http_error",
+        "too_large",
+        "bad_json"
+      ],
+      "notes": [
+        "GET only. The host sets the headers.",
+        "A JSON null becomes host.null. Lua treats host.null as true, so compare with it.",
+        "Use pcall for a request that the plugin can do without."
+      ]
+    },
+    "emit": {
+      "args": [
+        "item_id",
+        "time",
+        "lowest?",
+        "market_value?",
+        "median?",
+        "quantity?",
+        "sold_per_day?"
+      ],
+      "returns": null,
+      "errors": [
+        "too_many_rows"
+      ],
+      "notes": [
+        "Call it once for each item and day."
+      ]
+    },
+    "null": {
+      "type": "userdata"
+    },
+    "now": {
+      "type": "integer",
+      "unit": "Unix seconds"
+    }
+  },
+  "row": {
+    "item_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "time": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "unit": "Unix seconds, UTC"
+    },
+    "lowest": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "unit": "copper for one item",
+      "optional": true
+    },
+    "market_value": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "unit": "copper for one item",
+      "optional": true
+    },
+    "median": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "unit": "copper for one item",
+      "optional": true
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "unit": "items listed",
+      "optional": true
+    },
+    "sold_per_day": {
+      "type": "number",
+      "minimum": 0,
+      "unit": "items sold each day",
+      "optional": true
+    }
+  },
+  "host_rules": [
+    "The host uses the lower of lowest and market_value. It uses median only when both are missing or 0.",
+    "A row without a price is ignored. A row with a wrong type or a value out of range is skipped and counted as bad.",
+    "For two rows with the same item and day, the host keeps the lowest price and the lowest quantity above 0.",
+    "The host keeps the newest 90 days and ignores days after tomorrow.",
+    "When a sync fails or sends no usable row, the old prices stay."
+  ],
+  "result": {
+    "type": "table or nil",
+    "fields": {
+      "label": {
+        "type": "string",
+        "maximum_characters": 120
+      },
+      "warning": {
+        "type": "string",
+        "maximum_characters": 200
+      }
+    }
+  },
+  "provider_care": [
+    "One sync at a time for each web host. min_interval_minutes counts from the start of a sync, also after a failure, a restart or a change of plugin.",
+    "One request at a time, on a connection that stays open for the whole sync.",
+    "At least request_spacing_ms between the end of a reply and the next request. Redirects count as requests.",
+    "No request is tried again in the same sync.",
+    "The same address is requested once in a sync, also when several markets need it.",
+    "A reply with an ETag or Last-Modified header is saved, and the next sync asks only for a changed version. Cache-Control: no-store is followed.",
+    "After 429 or 503 the host sends no further request. The next sync waits for Retry-After, up to hold_max_minutes.",
+    "Each further failed sync in a row that reached the source doubles the wait, up to backoff_max_minutes.",
+    "Each request names the Companion and its version in User-Agent and accepts gzip."
+  ],
+  "limits": {
+    "memory_mb": 512,
+    "script_seconds": 30,
+    "requests": 10,
+    "sync_requests": 60,
+    "request_spacing_ms": 1000,
+    "backoff_max_minutes": 1440,
+    "hold_max_minutes": 10080,
+    "cache_mb": 256,
+    "redirects": 3,
+    "reply_mb": 64,
+    "connect_seconds": 10,
+    "reply_seconds": 45,
+    "rows": 2000000,
+    "script_kb": 1024
+  },
+  "sandbox": {
+    "available": [
+      "string",
+      "table",
+      "math",
+      "pcall",
+      "xpcall",
+      "error",
+      "assert",
+      "select",
+      "type",
+      "typeof",
+      "tonumber",
+      "tostring",
+      "ipairs",
+      "pairs",
+      "next",
+      "unpack",
+      "rawget",
+      "rawset",
+      "rawequal",
+      "rawlen",
+      "setmetatable",
+      "getmetatable"
+    ],
+    "removed": [
+      "io",
+      "os",
+      "package",
+      "require",
+      "debug",
+      "coroutine",
+      "load",
+      "loadstring",
+      "loadfile",
+      "dofile",
+      "getfenv",
+      "setfenv",
+      "newproxy",
+      "collectgarbage",
+      "print"
+    ]
+  },
+  "errors": {
+    "bad_manifest": "plugin.json does not match manifest.schema.json.",
+    "bad_script": "source.lua is missing, too large, does not compile or has no fetch function.",
+    "script_error": "The script raised an error.",
+    "time_limit": "The script ran too long. Waiting for a reply does not count. pcall cannot stop this error.",
+    "memory_limit": "The script used too much memory.",
+    "bad_request": "The address or a query value is not valid.",
+    "blocked_host": "The address is not https, or its host is not in plugin.json. This includes redirects.",
+    "too_many_requests": "The script made too many requests for one market, or the sync made too many in total.",
+    "rate_limited": "The source answered 429 or 503. The host sends no further request in this sync.",
+    "http_error": "The request failed, timed out or got an error status.",
+    "too_large": "The reply is too large.",
+    "bad_json": "The reply is not JSON.",
+    "too_many_rows": "The script sent too many rows.",
+    "no_rows": "The script sent no usable row."
+  }
+}

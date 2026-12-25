@@ -1,0 +1,85 @@
+{
+ "description": "Profession and class tools that SellThat never treats as Junk.",
+ "tools": [
+  {
+   "itemID": 2901,
+   "name": "Mining Pick"
+  },
+  {
+   "itemID": 7005,
+   "name": "Skinning Knife"
+  },
+  {
+   "itemID": 5956,
+   "name": "Blacksmith Hammer"
+  },
+  {
+   "itemID": 6256,
+   "name": "Fishing Pole"
+  },
+  {
+   "itemID": 6219,
+   "name": "Arclight Spanner"
+  },
+  {
+   "itemID": 10498,
+   "name": "Gyromatic Micro-Adjustor"
+  },
+  {
+   "itemID": 6218,
+   "name": "Runed Copper Rod"
+  },
+  {
+   "itemID": 6339,
+   "name": "Runed Silver Rod"
+  },
+  {
+   "itemID": 11130,
+   "name": "Runed Golden Rod"
+  },
+  {
+   "itemID": 11145,
+   "name": "Runed Truesilver Rod"
+  },
+  {
+   "itemID": 16207,
+   "name": "Runed Arcanite Rod"
+  },
+  {
+   "itemID": 5060,
+   "name": "Thieves' Tools"
+  },
+  {
+   "itemID": 15846,
+   "name": "Salt Shaker"
+  },
+  {
+   "itemID": 4470,
+   "name": "Simple Wood"
+  },
+  {
+   "itemID": 4471,
+   "name": "Flint and Tinder"
+  },
+  {
+   "itemID": 5175,
+   "name": "Earth Totem"
+  },
+  {
+   "itemID": 5176,
+   "name": "Fire Totem"
+  },
+  {
+   "itemID": 5177,
+   "name": "Water Totem"
+  },
+  {
+   "itemID": 5178,
+   "name": "Air Totem"
+  },
+  {
+   "itemID": 9149,
+   "name": "Philosopher's Stone"
+  }
+ ]
+}

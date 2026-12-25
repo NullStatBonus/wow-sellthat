@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "faults": {
+    "wrong-preview": {
+      "scenario": "windows",
+      "check": "diagnostic status",
+      "file": "UI/LogWindow.lua",
+      "source": "elseif scope == \"visible\" then title, text = L[\"Visible events\"], visibleEvents()",
+      "operator": "eq",
+      "diagnostic": "diagnostic status: expected true, got false"
+    }
+  }
+}

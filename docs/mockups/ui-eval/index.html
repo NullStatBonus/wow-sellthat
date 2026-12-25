@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SellThat UI Evaluation Studio — 3 Prototypes &amp; Decision Export</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  .hero {
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 14px;
+  }
+  .hero h1 { font-size: 24px; font-weight: 800; color: var(--text); letter-spacing: -0.3px; }
+  .hero p { font-size: 13.5px; color: var(--text-2); margin-top: 5px; max-width: 760px; }
+
+  .cards-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  @media (max-width: 960px) { .cards-3 { grid-template-columns: 1fr; } }
+
+  .eval-card {
+    background: #11131a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.15s;
+  }
+  .eval-card:hover { border-color: var(--border-gold); }
+  .eval-card.chosen {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(240, 192, 90, 0.08), #11131a 45%);
+    box-shadow: 0 0 0 1px rgba(240, 192, 90, 0.25);
+  }
+  .eval-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .eval-card h2 { font-size: 16px; font-weight: 700; color: var(--gold); }
+  .eval-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+
+  .score-list { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; }
+  .score-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 8px; }
+  .score-bar-wrap { flex: 1; max-width: 110px; height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #4ade80, #f0c05a); }
+
+  .pros-cons { font-size: 12px; color: var(--text-2); display: flex; flex-direction: column; gap: 4px; }
+  .pros-cons div { display: flex; gap: 6px; }
+  .eval-actions { display: flex; gap: 7px; margin-top: auto; padding-top: 8px; flex-wrap: wrap; }
+
+  /* Live Preview Frame */
+  .preview-shell {
+    background: #101219;
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .preview-bar {
+    padding: 10px 14px;
+    background: #161923;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .preview-frame {
+    width: 100%;
+    height: 760px;
+    border: none;
+    background: var(--bg);
+    display: block;
+  }
+
+  /* Comparison Table */
+  .matrix-box {
+    background: #11131a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .matrix-box table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .matrix-box th, .matrix-box td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .matrix-box th {
+    background: #161923;
+    color: var(--gold);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .matrix-box td { color: var(--text-2); }
+  .matrix-box td:first-child { color: var(--text); font-weight: 600; width: 200px; }
+
+  /* Inline Decision Workbench */
+  .workbench {
+    background: #11131a;
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .workbench-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 16px;
+    margin-top: 14px;
+  }
+  @media (max-width: 960px) { .workbench-grid { grid-template-columns: 1fr; } }
+  .dec-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .export-sticky {
+    position: sticky;
+    top: 66px;
+    background: #151822;
+    border: 1px solid var(--border-gold);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: fit-content;
+  }
+</style>
+</head>
+<body>
+<header class="studio-bar" id="studio-bar"></header>
+
+<main class="stage">
+  <section class="hero">
+    <div>
+      <h1>SellThat Main Window &amp; Auction House — 3 Alternative Designs</h1>
+      <p>Evaluated strictly on <strong>(1) User Experience &amp; Simplicity</strong> and <strong>(2) Maximizing Gold Profits</strong>. Existing Settings v4 are kept untouched unless a decision below introduces a new option. Test all 3 live prototypes, make your selections below, and copy the CLI prompt back to Antigravity.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn-ghost" href="#workbench" style="text-decoration:none">Jump to Decisions ↓</a>
+      <button class="btn-decision-trigger" onclick="SellThatEval.copyCliPrompt()">📋 Copy CLI Prompt</button>
+    </div>
+  </section>
+
+  <!-- 3 Prototype Evaluation Cards -->
+  <section class="cards-3" id="eval-cards"></section>
+
+  <!-- Interactive Embedded Prototype Viewer -->
+  <section class="preview-shell">
+    <div class="preview-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong style="font-size:13px;color:var(--gold)">Interactive Live Preview:</strong>
+        <div class="seg-group">
+          <button class="seg-btn active" id="prev-btn-1" onclick="loadPreview(1)">1. Gold Autopilot</button>
+          <button class="seg-btn" id="prev-btn-2" onclick="loadPreview(2)">2. Profit Desk</button>
+          <button class="seg-btn" id="prev-btn-3" onclick="loadPreview(3)">3. Express AH Dock</button>
+        </div>
+      </div>
+      <a id="open-full-link" href="proto-1-gold-autopilot.html" target="_blank" class="btn-ghost" style="text-decoration:none">Open Fullscreen ↗</a>
+    </div>
+    <iframe id="preview-frame" class="preview-frame" src="proto-1-gold-autopilot.html" title="Live Prototype Preview"></iframe>
+  </section>
+
+  <!-- Side-by-Side Comparison Matrix -->
+  <section class="matrix-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Evaluation Dimension</th>
+          <th>1. Gold Autopilot</th>
+          <th>2. Profit Desk</th>
+          <th>3. Express AH Dock</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Core Mental Model</td>
+          <td>Guided 3-step playbook: Sell Bags → Buy Flips → Check Results.</td>
+          <td>Master-detail decision desk: ranked list left, visual inspector right.</td>
+          <td>Live inside Auctionator; slim Gold Dock stages items with zero tab switching.</td>
+        </tr>
+        <tr>
+          <td>Clicks to Sell 5 Bag Stacks</td>
+          <td>~10 clicks (Stage Next → switches to Selling → Post → back).</td>
+          <td>~10 clicks (Sell-Next strip stays visible on Selling tab).</td>
+          <td><strong>10 clicks, zero tab switches</strong> (Stage Next on Dock → Post directly above).</td>
+        </tr>
+        <tr>
+          <td>Gold Protection (Hold &amp; Vendor)</td>
+          <td><strong>Strongest visibility:</strong> Dedicated Hold (+gold protected) &amp; Vendor (+copper saved) sections.</td>
+          <td>Hold group visible + visual &lt;85% Hold zone on chart; Vendor in disclosure.</td>
+          <td>Badges on Dock + dedicated Hold &amp; Vendor cards in <code>/st</code> pre-visit brief.</td>
+        </tr>
+        <tr>
+          <td>Price Trust &amp; Transparency</td>
+          <td>Plain-English verdict first; chart expands inline on click.</td>
+          <td><strong>Strongest transparency:</strong> Always-visible 7d/30d/90d Buy &amp; Hold zone chart.</td>
+          <td>Compact trust tag on Dock; full breakdown in Expand View / <code>/st</code>.</td>
+        </tr>
+        <tr>
+          <td>Classic Era (804×339) Fit</td>
+          <td>Good (scrollable cards, hero compresses cleanly).</td>
+          <td>Tight vertically (339px height squeezes split inspector).</td>
+          <td><strong>Best fit:</strong> Auctionator keeps full 339px; Dock sits cleanly underneath.</td>
+        </tr>
+        <tr>
+          <td>Recommended Hybrid Idea</td>
+          <td colspan="3" style="color:var(--text)">
+            <strong style="color:var(--gold)">Best-of-all-worlds option:</strong> Use <strong>Prototype 3's Express AH Dock</strong> at the Auction House (zero tab switching) + <strong>Prototype 1's Hold &amp; Vendor safety groups</strong> + <strong>Prototype 2's Visual Price-Zone Chart</strong> when inspecting an item in <code>/st</code> or the expanded AH tab.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Inline Decision Matrix & CLI Export Workbench -->
+  <section class="workbench" id="workbench">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <h2 style="font-size:18px;color:var(--gold)">Decision Workbench &amp; CLI Export</h2>
+        <p style="font-size:12.5px;color:var(--text-2);margin-top:2px">Choose a winning prototype (or Hybrid) and refine each design decision. Export back to the CLI with one click.</p>
+      </div>
+      <button class="btn-ghost" onclick="SellThatEval.resetDecisions()">Reset to Recommended Defaults</button>
+    </div>
+
+    <div class="workbench-grid">
+      <div class="dec-grid" id="hub-decisions"></div>
+      <div class="export-sticky">
+        <div style="font-size:13.5px;font-weight:700;color:var(--gold)">Ready to Send Back to CLI</div>
+        <div style="font-size:12px;color:var(--text-2)">Click <strong>Copy CLI Prompt</strong> below and paste it directly into your terminal session. Antigravity will use your exact choices to spec and build the new UI.</div>
+        <div class="cli-preview" id="hub-cli-preview" style="max-height:320px"></div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <button class="btn-decision-trigger" style="justify-content:center;padding:9px 12px" onclick="SellThatEval.copyCliPrompt()">📋 Copy CLI Prompt (Paste in Terminal)</button>
+          <div style="display:flex;gap:7px">
+            <button class="btn-ghost" style="flex:1" onclick="SellThatEval.copyJson()">Copy JSON</button>
+            <button class="btn-ghost" style="flex:1" onclick="SellThatEval.downloadJson()">⬇ Download JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="shared.js"></script>
+<script>
+const E = window.SellThatEval;
+
+const PROTOS = [
+  {
+    id: 'proto1_autopilot',
+    num: 1,
+    file: 'proto-1-gold-autopilot.html',
+    name: '1. Gold Autopilot',
+    tagline: 'Action-First Playbook & Guided Queue',
+    uxScore: 95,
+    goldScore: 92,
+    speedScore: 86,
+    pros: [
+      'Lowest cognitive load: plain-English verdicts replace dense columns',
+      'Protects gold with explicit "Hold — Wait for Rebound" & "Vendor Instead" sections',
+      'Guided "Stage Next" banner makes selling bags effortless'
+    ],
+    con: 'Requires switching between SellThat and Auctionator Selling tab (unless paired with a dock).'
+  },
+  {
+    id: 'proto2_profit_desk',
+    num: 2,
+    file: 'proto-2-profit-desk.html',
+    name: '2. Profit Desk',
+    tagline: 'Split Master-Detail + Visual Price Zones',
+    uxScore: 86,
+    goldScore: 94,
+    speedScore: 88,
+    pros: [
+      'Always-visible 7d/30d/90d chart with ≤70% Buy Zone & <85% Hold Zone builds instant trust',
+      'Fast search, confidence filters, and Profit-per-1g-Risk sorting',
+      'Includes a slim Sell-Next strip beneath the AH window'
+    ],
+    con: 'Split layout is tighter vertically on Classic Era (339px AH panel height).'
+  },
+  {
+    id: 'proto3_express_dock',
+    num: 3,
+    file: 'proto-3-express-dock.html',
+    name: '3. Express AH Dock',
+    tagline: 'Zero-Tab-Switch AH Dock + /st Planner',
+    uxScore: 92,
+    goldScore: 95,
+    speedScore: 98,
+    pros: [
+      'Fastest real-world AH loop: stay on Auctionator Selling/Shopping while the Dock feeds stacks & flips',
+      'Best Classic Era compatibility (zero vertical squeeze inside the AH frame)',
+      '/st becomes a clean pre-visit brief with an interactive what-if budget preview'
+    ],
+    con: 'Less room for deep price charts while docked (requires clicking Expand Full View).'
+  }
+];
+
+function loadPreview(num) {
+  const p = PROTOS.find(x => x.num === num) || PROTOS[0];
+  document.getElementById('preview-frame').src = p.file;
+  document.getElementById('open-full-link').href = p.file;
+  [1, 2, 3].forEach(n => {
+    document.getElementById('prev-btn-' + n).classList.toggle('active', n === num);
+  });
+}
+
+function renderCards() {
+  const state = E.loadDecisions();
+  document.getElementById('eval-cards').innerHTML = PROTOS.map(p => {
+    const isChosen = state.base_prototype === p.id;
+    return `<article class="eval-card ${isChosen ? 'chosen' : ''}">
+      <div class="eval-card-top">
+        <div>
+          <h2>${p.name}</h2>
+          <div class="eval-sub">${p.tagline}</div>
+        </div>
+        ${isChosen ? '<span class="tag tag-gold">Selected</span>' : ''}
+      </div>
+      <div class="score-list">
+        <div class="score-row"><span>UX &amp; Simplicity</span><div class="score-bar-wrap"><div class="score-bar-fill" style="width:${p.uxScore}%"></div></div><strong class="num">${p.uxScore}</strong></div>
+        <div class="score-row"><span>Gold Maximization</span><div class="score-bar-wrap"><div class="score-bar-fill" style="width:${p.goldScore}%"></div></div><strong class="num">${p.goldScore}</strong></div>
+        <div class="score-row"><span>AH Speed</span><div class="score-bar-wrap"><div class="score-bar-fill" style="width:${p.speedScore}%"></div></div><strong class="num">${p.speedScore}</strong></div>
+      </div>
+      <div class="pros-cons">
+        ${p.pros.map(x => `<div><span style="color:var(--green)">✓</span><span>${x}</span></div>`).join('')}
+        <div><span style="color:var(--amber)">△</span><span>${p.con}</span></div>
+      </div>
+      <div class="eval-actions">
+        <button class="btn-ghost" onclick="loadPreview(${p.num}); document.getElementById('preview-frame').scrollIntoView({behavior:'smooth'});">Preview Below</button>
+        <a class="btn-ghost" href="${p.file}" target="_blank" style="text-decoration:none">Open ↗</a>
+        <button class="${isChosen ? 'btn-green' : 'btn-decision-trigger'}" onclick="E.setDecision('base_prototype', '${p.id}'); renderHub();">
+          ${isChosen ? '✓ Chosen' : 'Select'}
+        </button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function renderHubDecisions() {
+  const state = E.loadDecisions();
+  let html = '';
+  E.DECISIONS.forEach(d => {
+    html += `<div class="dec-card">
+      <div class="dec-card-title">${d.title}</div>
+      <div class="dec-card-why">${d.why}</div>
+      <div class="dec-options">
+        ${d.options.map(opt => {
+          const checked = state[d.id] === opt.value;
+          return `<label class="dec-opt ${checked ? 'selected' : ''}">
+            <input type="radio" name="hub_${d.id}" value="${opt.value}" ${checked ? 'checked' : ''}
+              onchange="E.setDecision('${d.id}', '${opt.value}'); renderHub();">
+            <span>${opt.label}</span>
+          </label>`;
+        }).join('')}
+      </div>
+    </div>`;
+  });
+
+  html += `<div class="dec-card">
+    <div class="dec-card-title">10. Hybrid Mix / Custom Tweaks (Optional)</div>
+    <div class="dec-card-why">Want to combine pieces from different prototypes? Write it here and it will be included in the CLI prompt.</div>
+    <textarea class="dec-textarea" placeholder="e.g., Use Prototype 3's Express AH Dock at the AH, Prototype 1's Hold/Vendor groups, and Prototype 2's Price-Zone Chart in /st." oninput="E.setNotes(this.value); document.getElementById('hub-cli-preview').textContent = E.buildCliPrompt(E.loadDecisions());">${(state.notes || '').replace(/</g, '&lt;')}</textarea>
+  </div>`;
+
+  document.getElementById('hub-decisions').innerHTML = html;
+  document.getElementById('hub-cli-preview').textContent = E.buildCliPrompt(state);
+}
+
+function renderHub() {
+  document.getElementById('studio-bar').innerHTML = E.renderStudioBar('hub') + `
+    <div class="studio-controls">
+      <button class="btn-decision-trigger" onclick="SellThatEval.openDrawer()">Open Decision Drawer</button>
+    </div>
+  `;
+  renderCards();
+  renderHubDecisions();
+}
+
+window.addEventListener('sellthat-decisions-changed', renderHub);
+E.mountDecisionDrawer();
+renderHub();
+</script>
+</body>
+</html>

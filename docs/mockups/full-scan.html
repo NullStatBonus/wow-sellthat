@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SellThat · Full scan review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#efeee8;color:#222a29;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1260px;margin:auto;padding:28px 4vw 48px}h1,h2,h3,p{margin:0}h1{font:normal clamp(32px,4vw,52px)/1.15 Georgia,serif;letter-spacing:-1.4px}
+.top,.tools,.flex,.between,.choices,.review{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between,.top{justify-content:space-between}
+small,.eyebrow{font:700 11px/1.5 system-ui;letter-spacing:1.5px;text-transform:uppercase}.eyebrow{color:#456457;margin-bottom:6px}
+.top p{max-width:410px;color:#555e59}button,select{font:inherit;color:inherit}button,select{cursor:pointer}
+button{border:1px solid #b8bdb7;border-radius:6px;background:transparent;padding:7px 13px;font-weight:550}
+button:hover{background:#e2e6dd}button:focus-visible,select:focus-visible,input:focus-visible:focus-visible{outline:3px solid #339bd9;outline-offset:3px}
+button[aria-pressed=true],.primary{background:#204a3e;color:white;border-color:#204a3e}.primary:hover{background:#306554}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);margin:22px 0 18px}
+.choices button{display:flex;text-align:left;align-items:center;gap:16px;padding:16px;border-radius:10px;background:#faf9f5}
+.choices button[aria-pressed=true]{background:#163e34}.choices b{font:normal 22px Georgia,serif}.choices div span{display:block;font-size:13px;font-weight:400;opacity:.85;margin-top:4px}
+.diagram{width:72px;flex:none;display:grid;gap:4px;height:46px;border:1px solid currentColor;border-radius:4px;padding:5px}
+.diagram i{background:currentColor;opacity:.45;border-radius:1px}.diagram i:first-child{opacity:.95}
+.tools{font-size:13px;justify-content:space-between;margin-bottom:10px}.tools button{padding:5px 10px}.tools select{padding:5px 8px;background:#faf9f5;border:1px solid #adb5ab;border-radius:5px}
+.stage{background:radial-gradient(ellipse at 28% 10%,#805138,transparent 62%),linear-gradient(145deg,#392a21,#161615);border-radius:10px;padding:22px;overflow:auto}
+#game{margin:auto;container-type:inline-size;color:#f3efe4;background:#000;box-shadow:0 12px 36px #0007;border:1px solid #4e4538;font:14px/1.45 Arial,sans-serif;--gold:#ffd274;--line:#363535;--muted:#b9bbbe;--green:#7de2a7;color-scheme:dark;display:flex;flex-direction:column}
+#game h2,#game h3{font:normal 23px/1.25 Georgia,serif;color:var(--gold)}#game h3{font-size:18px}
+#game button{background:linear-gradient(#38383b,#222225);color:#f2e8ce;border:1px solid #63605a;border-radius:3px;padding:5px 12px;font:inherit}
+#game button:hover{border-color:#e3b76d;filter:brightness(1.2)}
+#game .act{background:linear-gradient(#81231d,#500c0a);box-shadow:inset 0 0 0 2px #270c09;border-color:#b69b6a;color:#ffe6a1;min-width:88px}
+#game .title{text-align:center;padding:6px;background:#191919;border-bottom:1px solid #3e3830;color:var(--gold);letter-spacing:1px}
+.shell{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;flex:1;min-height:0;padding:14px}
+.rail{display:flex;flex-direction:column;gap:4px;overflow:auto}
+#game .rail button{text-align:left;background:#17181b;border:0;border-left:3px solid transparent;padding:9px 11px;font-size:13px;border-radius:0}
+#game .rail button[aria-current=page]{background:#302619;color:var(--gold);border-color:var(--gold)}
+.rail span{display:block;color:#bec2c3;font-size:12px;margin-top:3px}
+.muted,#game p{color:var(--muted);font-size:13px}#game .gold{color:var(--gold)}#game .gain{color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap}
+#game small{color:#bbb7ae;letter-spacing:1.2px;font-size:10px}
+.diagram{grid-template:1fr 2fr 1fr / 1fr 3fr;position:relative}
+.diagram i:first-child{grid-area:1/1/2/3}
+.diagram i+i{grid-row:2/4;opacity:.22}
+.dialog i:first-child{grid-area:auto;position:absolute;inset:6px 12px;box-shadow:0 0 0 2px #8886}
+.dock i:first-child{grid-row:3}
+.dock i+i{grid-row:1/3}
+#game{position:relative;border:2px ridge #796b53;border-radius:5px;box-shadow:0 8px 26px #0008}
+#game .title{background:linear-gradient(#342f28,#151411);font:18px Georgia;padding:9px}
+#game .tabs{display:flex;gap:3px;background:#171614;padding:6px 12px 0;border-bottom:1px solid #62533c}
+#game .tabs button{border-radius:5px 5px 0 0}
+#game .tabs [aria-pressed=true]{background:#080704;color:var(--gold);border-color:#ad9057;border-bottom-color:#000}
+.shell{min-height:315px;padding:20px}
+.rail{border-right:1px solid #343333;padding-right:14px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+article{background:linear-gradient(#1b1b1f,#101012);border:1px solid #393837;border-radius:4px;padding:14px}
+article svg{margin-bottom:8px;color:#d3b381}
+#game article p{margin:6px 0 14px}
+#game section>p{margin:6px 0 12px}
+.line{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #373635;margin-top:16px;padding-top:12px}
+.notice{display:flex;align-items:center;gap:14px;background:linear-gradient(95deg,#392911,#19150f);border:1px solid #917039;padding:12px 18px;color:var(--gold);margin:12px 18px 0}
+.notice div{flex:1}
+.notice svg{flex:none}
+.notice strong{font-size:16px}
+#game .notice p{color:#ddd2c1}
+#game .notice button{padding:8px 18px}
+.bottom{margin:0;border-width:1px 0 0;padding:8px 16px}
+.bottom strong,.bottom p{display:inline;margin-right:10px}
+.shade{position:absolute;inset:0;display:grid;place-items:center;background:#0009;z-index:1}
+.shade .notice{display:block;text-align:center;width:min(380px,94%);margin:0;background:linear-gradient(#28231b,#0a0908);box-shadow:0 8px 40px #000;border:3px ridge #ad956c;border-radius:6px;padding:24px}
+.shade strong{display:block;font:22px Georgia;margin:8px}
+.shade p{margin:8px auto 18px;max-width:270px}
+.shade button{margin:3px}
+.inline{margin:0 0 14px;background:#211d16;border-width:0 0 0 3px}
+.ready{background:#11231b;color:var(--green);border-color:#497461}
+progress{display:block;width:100%;accent-color:#e2b458;height:14px}
+#game .notice.top{margin:0 8px;min-height:28px;padding:1px 5px 1px 9px;gap:8px;position:relative}
+#game .notice.top strong{font-size:13px}
+#game .notice.top .act{padding:0 12px;height:22px;font-size:13px}
+.notice.top progress{position:absolute;bottom:0;left:0;height:4px}
+footer{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
+#favorite{min-width:155px}
+#choice{color:#204a3e;font-weight:bold}
+@media(max-width:940px){
+ .diagram{display:none}.shell{display:block;padding:12px}.rail{flex-direction:row;overflow:visible;flex-wrap:wrap;border:0;margin-bottom:14px}.rail span{display:none}
+ .stage{padding:10px}.choices button{padding:10px}.choices b{font-size:18px}
+}
+@media(max-width:680px){
+ .choices,.cards{grid-template-columns:1fr;gap:5px}.choices div span{display:inline;margin-left:8px}
+ .notice{flex-wrap:wrap;gap:8px;padding:10px;margin:0}.notice div{min-width:150px}
+ .stage{padding:4px}article svg{float:left;margin-right:12px}.shade{align-items:start;padding-top:80px}
+ .shade .notice{padding:12px}#game .tabs{padding:4px 0 0;flex-wrap:wrap}
+}
+</style>
+<main>
+<header class="top"><div><div class="eyebrow">SellThat &nbsp; / &nbsp; Design review</div><h1>Full scan reminder</h1></div>
+<p>Try a one-click Auctionator scan, then switch to Standalone and browse the report with the reminder visible.</p></header>
+<div class="choices">
+<button><span class="diagram"><i></i><i></i><i></i></span><div><b>A · Top banner</b><span>Keep the scan above every page.</span></div></button>
+<button><span class="diagram dialog"><i></i><i></i><i></i></span><div><b>B · Focused prompt</b><span>Ask once per auction house visit.</span></div></button>
+<button><span class="diagram dock"><i></i><i></i><i></i></span><div><b>C · Status bar</b><span>Keep the workspace clear above.</span></div></button>
+</div>
+<div class="tools">
+<div class="flex"><button id="ah">Auction House</button><button id="solo">Standalone</button></div>
+<div class="flex"><label>Last full scan &nbsp;<select id="age"><option>36 hours ago</option><option>Unknown</option><option>2 hours ago</option></select></label>
+<button id="reset">↻ Restart preview</button></div></div>
+<div class="stage"><div id="game"><span id="announce" role="status" style="position:absolute;clip-path:inset(50%)"></span>
+<div class="title"></div><div id="tabs"></div>
+<div id="top"></div>
+<div class="shell"><nav class="rail" aria-label="SellThat pages"></nav><section><div id="inside"></div><div id="report"></div></section></div>
+<div id="bottom"></div><div id="overlay"></div>
+</div></div>
+<footer><span>Simulated scan · Reminder after 24 hours or when scan age is unknown</span>
+<div class="flex"><output id="choice"></output><button class="primary" id="favorite"></button></div></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), designs=[...document.querySelectorAll('.choices button')]
+const pages=['Today','Sell your bags','Buy to resell','Buy to vendor','Finance']
+const paths=[
+'M4 10h24v18H4z M10 10V7a6 6 0 0 1 12 0v3 M4 16h24 M14 15h4v5h-4z',
+'M3 23l10-10 6 5 10-12 M20 6h9v9 M4 28h24',
+'M5 13v15h22V13 M3 12l4-8h18l4 8q-3 6-7 0-3 6-6 0-3 6-6 0-4 6-7 0 M12 28V18h8v10',
+'M16 3a13 13 0 1 0 .01 0 M16 8v9l6 3',
+'M4 17l8 8L28 7']
+const icon=i=>'<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'
+let design=0,solo=false,tab=2,page=0,skipped=false,percent=0,timer,expiry,confirmed=false,pick=-1
+try{pick=Number(localStorage.scanPick??-1)}catch{}
+function favorite(){
+ $('#choice').textContent=designs[pick]?'My pick · '+designs[pick].querySelector('b').textContent:''
+ $('#favorite').textContent=pick===design?'Clear pick':'Pick design '+ 'ABC'[design]
+}
+$('#favorite').onclick=()=>{pick=pick===design?-1:design;try{localStorage.scanPick=pick}catch{}favorite()}
+const fresh=()=>percent===100||$('#age').selectedIndex===2
+function age(){
+ return percent===100?'Full scan complete · Prices updated just now':$('#age').selectedIndex===1?'No full scan on record':'Last full scan '+$('#age').value
+}
+function report(){
+ const rows=fresh()?['Runecloth × 20','Arcane Crystal × 1','Heavy Leather × 8']:['3 stacks in your bags','Waiting for auction prices','Waiting for auction prices']
+ const cards=[1,3,2].map(i=>'<article>'+icon(i-1)+'<h3>'+pages[i]+'</h3><p>'+rows[i-1]+'</p><button data-page="'+i+'">Review</button></article>').join('')
+ $('#report').innerHTML='<h2>'+(page?pages[page]:'Today’s trading plan')+'</h2>'+(design===0&&!fresh()?'':'<p>Auctionator · '+age()+'</p>')+
+ (page===0?'<div class="cards">'+cards+'</div><div class="line"><span>Matched sales · Last 7 days</span><span class="gain">4 sales</span></div>':
+ page===4?'<h3>Collected mail · Last 7 days</h3><div class="line">Matched sales <span>4 sales</span></div><div class="line">Net profit <span class="gain">12g 40s</span></div>':
+ '<h3>'+(page===1?'Bag inventory':'Auctionator listings')+'</h3>'+(page===1||fresh()?['Runecloth × 20','Arcane Crystal × 1','Heavy Leather × 8'].map(item=>'<div class="line">'+item+'<span class="gold">'+(fresh()?'Price seen today':'Price unknown')+'</span></div>').join(''):'<p>Run a full scan to check listings.</p>'))
+}
+function notice(){
+ for(const id of ['top','inside','bottom','overlay']) $('#'+id).replaceChildren()
+ const modal=design===1&&!solo&&tab===2&&!fresh()&&!skipped&&!percent
+ for(const el of document.querySelectorAll('#tabs,.shell'))el.inert=modal
+ if(confirmed||tab!==2||(!percent&&(fresh()||skipped)))return
+ const done=percent===100
+ const title=done?'Full scan complete · 100%':percent?'Auctionator full scan · '+percent+'%':solo?'Prices may be out of date':design===1?'Refresh auction prices?':'Auctionator full scan due'
+ const detail=done?'SellThat updated your prices.':percent?(percent<20?'Requesting listings…':percent<85?'Reading auctions…':'Updating SellThat prices…'):
+ age()+'. '+(solo?'Run an Auctionator full scan at the auction house.':design===1?'Run an Auctionator full scan to update SellThat.':'Update prices before you trade.')
+ if($("#announce").textContent!==detail)$("#announce").textContent=detail
+ const action=solo||percent?'':'<button class="act" id="start">Run full scan</button>'+(modal?'<button id="later">Later</button>':'')
+ if(design===0){
+  const label=percent?title:solo?age()+' · Scan at the auction house.':$('#age').selectedIndex===1?'No Auctionator full scan on record.':'Auctionator full scan '+$('#age').value
+  $('#top').innerHTML='<div class="notice top'+(done?' ready':'')+'"><div><strong>'+label+'</strong>'+
+    (percent&&!done?'<progress aria-label="Full scan" max="100" value="'+percent+'"></progress>':'')+'</div>'+action+'</div>'
+  return
+ }
+ const target=modal?'overlay':design===2?'bottom':design===1?'inside':'top'
+ $('#'+target).innerHTML=(modal?'<div class="shade" role="dialog" aria-labelledby="prompt">':'')+
+ '<div class="notice '+target+(done?' ready':'')+'">'+icon(done?4:3)+'<div><strong id="prompt">'+title+'</strong><p>'+detail+'</p>'+
+ (percent&&!done?'<progress aria-label="Full scan" max="100" value="'+percent+'"></progress>':'')+'</div>'+action+'</div>'+(modal?'</div>':'')
+ if(modal)$('#start').focus({preventScroll:true})
+}
+function render(){
+ designs.forEach((b,i)=>b.setAttribute('aria-pressed',i===design))
+ $('#ah').setAttribute('aria-pressed',!solo)
+ $('#solo').setAttribute('aria-pressed',solo)
+ $('.title').textContent=solo?'SellThat':'Auction House'
+ $('#tabs').innerHTML=solo?'':'<div class="tabs">'+['Browse','Auctions','SellThat'].map((name,i)=>'<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+name+'</button>').join('')+'</div>'
+ $('.rail').innerHTML=tab===2?pages.map((name,i)=>'<button data-page="'+i+'" '+(page===i?'aria-current="page"':'')+'>'+name+'<span>'+['Trading plan','Bag inventory','Market listings','Vendor deals','Sales history'][i]+'</span></button>').join(''):''
+ if(tab===2)report()
+ else $('#report').innerHTML='<h2>'+(tab?'Your auctions':'Browse auctions')+'</h2><p>Select the SellThat tab to check your prices.</p>'
+ notice()
+ favorite()
+}
+function restart(){
+ clearTimeout(expiry);confirmed=false;clearInterval(timer);percent=0;page=0;tab=2;skipped=false;render()
+}
+designs.forEach((b,i)=>b.onclick=()=>{design=i;restart()})
+$('#solo').onclick=()=>{solo=true;restart()}
+$('#ah').onclick=()=>{solo=false;restart()}
+$('#age').onchange=$('#reset').onclick=restart
+$('#game').onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.id==='start'){
+  percent=1;notice()
+  timer=setInterval(()=>{
+   percent=Math.min(100,percent+3)
+   if(percent===100){
+    clearInterval(timer)
+    if(tab===2)report()
+    if(design===0)expiry=setTimeout(()=>{confirmed=true;notice()},5000)
+   }
+   notice()
+  },180)
+ }else if(b.id==='later'){skipped=true;notice()}
+ else if(b.dataset.tab){tab=Number(b.dataset.tab);render()}
+ else if(b.dataset.page){page=Number(b.dataset.page);render()}
+ if(!$('#later'))$(tab===2?'.rail [aria-current]':'#tabs [aria-pressed=true]').focus({preventScroll:true})
+}
+document.onkeydown=e=>{if(e.key==='Escape')$('#later')?.click()}
+render()
+</script>
+</html>

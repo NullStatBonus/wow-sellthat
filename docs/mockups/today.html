@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SellThat · Today design review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#efeee8;color:#222a29;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1470px;margin:auto;padding:28px 4vw 48px}h1,h2,h3,p{margin:0}h1{font:normal clamp(32px,4vw,52px)/1.15 Georgia,serif;letter-spacing:-1.4px}
+.top,.tools,.flex,.between,.choices,.review{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between,.top{justify-content:space-between}
+small,.eyebrow{font:700 11px/1.5 system-ui;letter-spacing:1.5px;text-transform:uppercase}.eyebrow{color:#456457;margin-bottom:6px}
+.top p{max-width:410px;color:#555e59}button,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}
+button{border:1px solid #b8bdb7;border-radius:6px;background:transparent;padding:7px 13px;font-weight:550}
+button:hover{background:#e2e6dd}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #339bd9;outline-offset:3px}
+button[aria-pressed=true],.primary{background:#204a3e;color:white;border-color:#204a3e}.primary:hover{background:#306554}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);margin:22px 0 18px}
+.choices button{display:flex;text-align:left;align-items:center;gap:16px;padding:16px;border-radius:10px;background:#faf9f5}
+.choices button[aria-pressed=true]{background:#163e34}.choices b{font:normal 22px Georgia,serif}.choices span{display:block;font-size:13px;font-weight:400;opacity:.85;margin-top:4px}
+.diagram{width:72px;flex:none;display:grid;gap:4px;height:46px;border:1px solid currentColor;border-radius:4px;padding:5px}
+.diagram i{background:currentColor;opacity:.45;border-radius:1px}.diagram i:first-child{opacity:.95}
+.a{grid-template-columns:2fr 1fr}.a i:first-child{grid-area:1/2/4/3}.b{grid-template-columns:1fr 1fr 1fr}.c{grid-template-columns:2fr 1fr}.c i:first-child{grid-column:1/-1}
+.tools{font-size:13px;justify-content:space-between;margin-bottom:10px}.tools button{padding:5px 10px}.tools select{padding:5px 8px;background:#faf9f5;border:1px solid #adb5ab;border-radius:5px}
+input[type=range]{accent-color:#204a3e;width:clamp(100px,15vw,230px)}output{font-variant-numeric:tabular-nums;min-width:82px}
+.stage{background:radial-gradient(ellipse at 28% 10%,#805138,transparent 62%),linear-gradient(145deg,#392a21,#161615);border-radius:10px;padding:22px;overflow:auto}
+#game{margin:auto;container-type:inline-size;color:#f3efe4;background:#090a0bf7;box-shadow:0 12px 36px #0007;border:1px solid #4e4538;font:14px/1.45 Arial,sans-serif;--gold:#ffd274;--line:#363535;--muted:#b9bbbe;--green:#7de2a7;color-scheme:dark;display:flex;flex-direction:column}
+#game h2,#game h3{font:normal 23px/1.25 Georgia,serif;color:var(--gold)}#game h3{font-size:18px}
+#game button{background:linear-gradient(#38383b,#222225);color:#f2e8ce;border:1px solid #63605a;border-radius:3px;padding:5px 12px;font:inherit}
+#game button:hover{border-color:#e3b76d;filter:brightness(1.2)}
+#game .act{background:linear-gradient(#81231d,#500c0a);box-shadow:inset 0 0 0 2px #270c09;border-color:#b69b6a;color:#ffe6a1;min-width:88px}
+#game .title{text-align:center;padding:6px;background:#191919;border-bottom:1px solid #3e3830;color:var(--gold);letter-spacing:1px}
+.shell{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;flex:1;min-height:0;padding:14px}
+.toolbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:8px 16px 0}
+#game .toolbar button{font-size:13px;padding:4px 10px}
+#game .toolbar .link{margin-right:auto}
+#game .panel .line+p{margin-top:10px}
+.rail{display:flex;flex-direction:column;gap:4px;overflow:auto}
+#game .rail button{text-align:left;background:#17181b;border:0;border-left:3px solid transparent;padding:9px 11px;font-size:13px;border-radius:0}
+#game .rail button[aria-current=page]{background:#302619;color:var(--gold);border-color:var(--gold)}
+.rail span{display:block;color:#bec2c3;font-size:12px;margin-top:3px}
+#content{overflow:auto;padding:3px 8px 10px 0;scrollbar-color:#615e58 #111}
+.muted,#game p{color:var(--muted);font-size:13px}#game .gold{color:var(--gold)}#game .gain{color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap}
+#game small{color:#bbb7ae;letter-spacing:1.2px;font-size:10px}
+.intro{margin-bottom:16px}.intro p{margin-top:5px}
+.panel,.task,.hero{border:1px solid var(--line);background:#151619;padding:16px;border-radius:4px;min-width:0}
+.split,.cards,.duo,.stats{display:grid;gap:12px;align-items:start}
+.split{grid-template-columns:minmax(0,1.65fr) minmax(220px,1fr)}
+.task{margin-bottom:8px;padding:14px}.task.focus,.card.focus{background:#201d16;border-color:#96753b}
+.task p,.card p,.hero p{margin:6px 0 10px}
+.item{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.icon{width:32px;height:32px;display:inline-grid;place-items:center;flex:none;font-size:22px;line-height:1;border-radius:4px;border:1px solid #92826a;background:linear-gradient(135deg,#594534,#241e1d)}
+.item strong{font-weight:500;font-size:16px}
+#game .task h3{font-size:16px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline;flex-wrap:wrap}
+.line:last-child{border-bottom:0}.panel h3+div{margin-top:4px}.line span:first-child{color:#c6c7c8}
+.panel+.panel{margin-top:12px}.cards{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.card{display:flex;flex-direction:column;gap:12px}.card .bottom{margin-top:auto}.card .item{margin-top:8px}
+.big{font-size:24px;font-weight:400;font-variant-numeric:tabular-nums}
+.stats{grid-template-columns:repeat(4,1fr);margin:14px 0;gap:8px}.stats>div{background:#18191b;padding:12px;border-top:1px solid #403e39}.stats strong{display:block;font-weight:400;margin-top:6px}
+.hero{background:linear-gradient(115deg,#292316,#171817);border-color:#876937;margin-bottom:12px;padding:20px}
+.hero h2{margin:10px 0}.duo{grid-template-columns:1.3fr 1fr}.foot{margin-top:12px}
+#game .link{background:none;border:0;color:var(--gold);padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+#game .label{font-size:13px;color:#d4c6a6}
+.inspect{overflow-wrap:anywhere;min-width:0}.inspect p{margin:10px 0;line-height:1.65}.inspect h3{margin-top:16px}
+#game .rail button:hover{background:#292928}
+.review{align-items:flex-start;justify-content:space-between;margin-top:18px;gap:22px}.review>div{flex:1;min-width:min(100%,320px)}
+.review h2{font:normal 25px Georgia,serif;margin:4px 0 8px}.review p{color:#515c58;max-width:570px}
+textarea{width:100%;padding:10px 12px;background:#fffef9;border-radius:6px;border:1px solid #bfc4bc;resize:vertical;min-height:76px;margin:7px 0}
+#feedback{font-size:13px;color:#285440}#brief{white-space:pre-wrap;overflow-wrap:anywhere}
+@container(max-width:850px){.shell{grid-template-columns:144px minmax(0,1fr);gap:10px;padding:10px}.cards{gap:7px}.card{padding:10px}.split{grid-template-columns:minmax(0,1.55fr) minmax(180px,1fr)}.panel,.task{padding:12px}}
+@container(max-width:720px){.shell{display:flex;flex-direction:column}.rail{flex-direction:row;flex:none}.rail span{display:none}#game .rail button{white-space:nowrap;padding:6px 8px}.stats{grid-template-columns:1fr 1fr}}
+@container(max-width:570px){.cards,.split,.duo{grid-template-columns:1fr}.rail{overflow:auto}.card{gap:4px}.intro{margin-bottom:10px}#game .intro h2{font-size:20px}}
+@media(max-width:960px){.diagram{display:none}.choices button{padding:12px}.choices b{font-size:18px}.stage{padding:10px}}
+@media(max-width:660px){.choices{grid-template-columns:1fr;gap:5px}.choices button{padding:8px 12px}.choices b{font:600 14px system-ui}.choices span{display:none}.stage{padding:6px}.tools .flex{gap:6px}.top p{font-size:14px}}
+</style>
+<main>
+<header class="top"><div><div class="eyebrow">SellThat &nbsp; / &nbsp; Layout study</div><h1>Today, three ways</h1></div>
+<p>Try the same trading day in each layout. Resize the window, review Runecloth, then switch to a busy day. All actions use sample data.</p></header>
+<nav class="choices" aria-label="Today design">
+<button data-design="0"><i class="diagram a"><i></i><i></i><i></i><i></i></i><div><b>A &nbsp; Task list</b><span>Actions beside items, totals alongside</span></div></button>
+<button data-design="1"><i class="diagram b"><i></i><i></i><i></i></i><div><b>B &nbsp; Three columns</b><span>Compare all three routes at a glance</span></div></button>
+<button data-design="2"><i class="diagram c"><i></i><i></i><i></i></i><div><b>C &nbsp; Next action</b><span>Lead with the first available pick</span></div></button>
+</nav>
+<div class="tools">
+<div class="flex"><label for="day">Sample day</label><select id="day"><option>Runecloth only</option><option>Busy market</option><option>No picks</option></select></div>
+<div class="flex" id="presets"><button data-width="510">Compact</button><button data-width="804">Era AH</button><button data-width="784">Forever AH</button><button data-width="960">Screenshot</button><button data-width="1250">Large</button></div>
+<div class="flex"><input aria-label="Window width" type="range" min="440" max="1280" step="2" value="960" id="width"><output for="width" id="size"></output></div>
+</div>
+<div class="stage"><section id="game" aria-label="Interactive addon preview"><div class="title">SellThat</div><div class="toolbar"><button class="link" data-info="3">Speculative</button><button data-info="0">Quick Scan</button><button data-info="1">Live Changes</button><button data-info="2">Settings</button></div><div class="shell"><nav class="rail" aria-label="Sample report"></nav><div id="content" tabindex="0"></div></div></section></div>
+<section class="review">
+<div><small id="letter"></small><h2 id="heading"></h2><p id="tradeoff"></p></div>
+<div><div class="between"><label for="notes">Notes for this design</label><button id="favorite">Pick this design</button></div>
+<textarea id="notes" placeholder="What should stay? What would you change?"></textarea>
+<div class="between"><span id="feedback" role="status"></span><button class="primary" id="copy">Copy review</button></div><pre id="brief" hidden></pre></div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s), game=$('#game'), content=$('#content')
+const titles=['Task list','Three columns','Next action']
+const descriptions=[
+ ['Keep Review within reach','Each task keeps its button next to its estimate. The right column separates full queue projections from the single pick you’re reviewing. Try opening an item at both auction house sizes.'],
+ ['See the whole market','Each route has its own column, with the full queue above the first item. Compare the projected totals on a busy day. Empty routes still take equal space.'],
+ ['Decide what to do first','The first ready item gets the largest area. Sell comes first, then vendor deals, then resale. Other tasks stay below. Check what happens when there are no picks.']
+]
+const $all=s=>[...document.querySelectorAll(s)]
+let design=0, detail=-1, favorite=-1, notes=['','','']
+try{const saved=JSON.parse(localStorage.sellThatTodayReview);if(saved){favorite=saved.favorite;notes=saved.notes}}catch{}
+function save(){try{localStorage.sellThatTodayReview=JSON.stringify({favorite,notes})}catch{}}
+const routes=['Sell your bags','Buy to vendor','Buy to resell']
+const picks=[
+ ['Silk Cloth',20,'+18g 96s 80c','Meets your profit goals.','Review the stack size and current auction price. The projected gain accounts for the auction cut and the value of selling the stack to a merchant. A posting is only a projection until the sale completes.'],
+ ['Runecloth',1,'+2s','The vendor pays more than the auction price.','Check that the listing is still available at the quoted price. Confirm the stack size before buying. Sell the item to a merchant to collect the difference. The 5% auction cut applies to auction sales and does not reduce a merchant payment.'],
+ ['Essence of Air',9,'+2g 40s 2c','Check the live stack before buying.','Review the available quantity at each price. The projected resale profit includes the auction cut. A change in the next listing can reduce the return. Confirm the price again before making a purchase.']
+]
+function model(){
+ const day=$('#day').selectedIndex, busy=day===1
+ return routes.map((name,i)=>{
+  const active=busy||day===0&&i===1
+  const [item,qty,net,why,more]=picks[i]
+  return {i,name,active,item,qty,net,why:active?why:['No bag item meets your goals yet.','No checked vendor deals meet your goals.','No checked resale picks meet your goals.'][i],more,
+  count:active?[3,76,5][i]:0,total:active?['+24g 10s','+8s','+2g 54s'][i]:'—'}
+ })
+}
+const line=(label,value)=>'<div class="line"><span>'+label+'</span><span>'+value+'</span></div>'
+const gain=t=>'<span class="gain">'+t+'</span>'
+const review=r=>'<button class="'+(r.active?'act':'')+'" data-review="'+r.i+'">'+(r.active?'Review':'See why')+'</button>'
+const item=r=>r.active?'<div class="item"><span aria-hidden="true" class="icon">'+['▤','◈','✧'][r.i]+'</span><strong>'+r.item+' ×'+r.qty+'</strong>'+gain(r.net)+'</div>':'<span class="muted">No picks</span>'
+const count=r=>r.count+[' ready',' deals',' in budget'][r.i]
+const task=r=>'<div class="task '+(r.active?'focus':'')+'"><h3>'+r.name+'</h3><p>'+r.why+'</p><div class="flex">'+item(r)+review(r)+'</div></div>'
+const funds=()=>'<div class="panel"><h3>Trading funds</h3>'+line('On hand','28g 88s 89c')+line('Buy budget','10g')+line('Held','9 items')+line('Cost of holdings','7g 84s 98c')+'</div>'
+const totals=rs=>'<div class="panel"><h3>Queue projections</h3>'+rs.map(r=>line(['Sell','Vendor','Resale'][r.i]+' · '+count(r),r.active?gain(r.total):'—')).join('')+'<p>All eligible picks in each route.</p></div>'
+const stats=()=>'<div class="stats">'+[['On hand','28g 88s 89c'],['Buy budget','10g'],['Held','9 items'],['Cost of holdings','7g 84s 98c']].map(([name,value])=>'<div><small>'+name+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
+function today(rs){
+ const intro='<div class="intro"><h2>Today’s trading plan</h2><p>Auctionator full scan under an hour ago &nbsp; · &nbsp; Faction house, 5% cut</p></div>'
+ if(design===0)return intro+'<div class="split"><div>'+rs.map(task).join('')+'</div><div>'+totals(rs)+funds()+'</div></div>'
+ if(design===1)return intro+'<div class="cards">'+rs.map(r=>'<div class="panel card '+(r.active?'focus':'')+'"><h3>'+r.name+'</h3><div><small>Projected total</small><div class="big">'+(r.active?gain(r.total):'—')+'</div><p>'+count(r)+'</p></div><div class="line"></div>'+item(r)+'<p>'+r.why+'</p><div class="bottom">'+review(r)+'</div></div>').join('')+'</div>'+stats()
+ const first=rs.find(r=>r.active)
+ const hero=first?'<small>Next up &nbsp; / &nbsp; '+first.name+'</small><h2>'+first.item+' ×'+first.qty+' &nbsp; '+gain(first.net)+'</h2><p>'+first.why+'</p>'+review(first):'<h2>No picks right now</h2><p>Review the reasons below or wait for a new scan.</p>'
+ return intro+'<div class="hero">'+hero+'</div><div class="duo"><div>'+rs.filter(r=>r!==first).map(task).join('')+'</div>'+funds()+'</div>'
+}
+function inspector(r){
+ const back='<button class="link" data-review="-1">← Back to Today</button>'
+ return '<div class="intro">'+back+'<h2>'+r.name+'</h2></div><div class="duo"><div class="panel">'+item(r)+'<p class="foot">'+r.why+'</p>'+line('Queue',count(r))+line('Projected total',r.total)+'</div><div class="panel inspect"><small>Item inspector</small><h3>'+(r.active?r.item:'No picks')+'</h3><p>'+r.why+'</p>'+(r.active?line('Projected profit',gain(r.net))+'<h3>Before you trade</h3><p>'+r.more+'</p><p>The queue estimate includes all eligible picks. This item’s projection applies only to the quantity shown.</p>':'<p>Check the freshness of your prices, your minimum profit and the available budget.</p>')+back+'</div></div>'
+}
+function render(){
+ const rs=model()
+ $('.rail').innerHTML='<button data-review="-1">Today<span>Trading plan</span></button>'+[0,2,1].map(i=>'<button data-review="'+i+'">'+routes[i]+'<span>'+rs[i].total+' · '+count(rs[i])+'</span></button>').join('')+'<button data-review="3">Finance<span>+29s 9c net (7d)</span></button>'
+ const current=$('.rail [data-review="'+detail+'"]')
+ if(current)current.setAttribute('aria-current','page')
+ content.innerHTML=detail<0?today(rs):detail===3?'<button class="link" data-review="-1">← Back to Today</button><h2>Finance</h2>'+stats()+line('Realized net over 7 days',gain('+29s 9c')):inspector(rs[detail])
+ content.scrollTop=0
+ $all('[data-design]').forEach((b,i)=>b.setAttribute('aria-pressed',design===i))
+ $('#letter').textContent='Design '+('ABC'[design])+' / '+titles[design]
+ $('#heading').textContent=descriptions[design][0]
+ $('#tradeoff').textContent=descriptions[design][1]
+ $('#notes').value=notes[design]
+ $('#favorite').setAttribute('aria-pressed',favorite===design)
+ $('#favorite').textContent=favorite===design?'✓ Preferred design':'Pick this design'
+ $('#feedback').textContent=favorite<0?'':('Preferred · '+titles[favorite])
+ $('#brief').hidden=true
+}
+function resize(){
+ const w=+$('#width').value,h=({510:410,804:339,784:502,960:644,1250:720})[w]||Math.round(w*.64)
+ game.style.width=w+'px';game.style.height=h+'px'
+ $('#size').textContent=w+' × '+h
+ $all('[data-width]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.width===w))
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return
+ if(b.hasAttribute('data-info')){
+  detail=4
+  const info=['Search for an item to refresh a price. The review uses fixed sample prices.','Recent auction changes would appear here during monitoring.','The existing settings window stays the same in each design.','Higher-risk deals stay separate from the three recommended routes.']
+  content.innerHTML='<button class="link" data-review="-1">← Back to Today</button><div class="panel"><h2>'+b.textContent+'</h2><p class="foot">'+info[b.dataset.info]+'</p></div>'
+  content.focus({preventScroll:true})
+ }
+ if(b.hasAttribute('data-design')){design=+b.dataset.design;detail=-1;render()}
+ if(b.hasAttribute('data-review')){detail=+b.dataset.review;render();content.focus({preventScroll:true})}
+ if(b.hasAttribute('data-width')){$('#width').value=b.dataset.width;resize()}
+})
+$('#day').onchange=()=>{detail=-1;render()}
+$('#width').oninput=resize
+$('#notes').oninput=e=>{notes[design]=e.target.value;save()}
+$('#favorite').onclick=()=>{favorite=design===favorite?-1:design;save();render()}
+$('#copy').onclick=async()=>{
+ const text=['SellThat Today','Preferred design · '+(titles[favorite]||'Undecided'),...notes.map((n,i)=>titles[i]+' — '+(n||'No notes'))].join('\n')
+ try{await navigator.clipboard.writeText(text);$('#feedback').textContent='Review copied'}catch{$('#brief').textContent=text;$('#brief').hidden=false;$('#feedback').textContent='Select and copy the review below.'}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&detail>=0){detail=-1;render();content.focus()}})
+render();resize()
+</script>
+</html>

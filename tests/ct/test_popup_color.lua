@@ -1,0 +1,78 @@
+-- Menus and confirmations use the window color instead of the library's gray, and building the report in combat
+-- calls no protected function.
+-- ct.test
+local ct = ...
+local H = require("helpers")
+
+-- A solid texture has no color getter, so record what each frame's textures paint.
+local function record()
+    local last, create = {}, CreateFrame
+    CreateFrame = function(...)
+        local f = create(...)
+        local texture = f.CreateTexture
+        f.CreateTexture = function(self, ...)
+            local t = texture(self, ...)
+            local set = t.SetColorTexture
+            t.SetColorTexture = function(region, r, g, b, a)
+                last[self] = last[self] or { r, g, b } -- the first solid texture of a popup is its fill
+                return set(region, r, g, b, a)
+            end
+            return t
+        end
+        return f
+    end
+    return last, function() CreateFrame = create end
+end
+
+local function color(ctx, last, view, want, label)
+    ctx.ok(view and view.frame, label .. " exists")
+    ctx.same(last[view.frame], want, label)
+end
+
+for name, rgb in pairs({ black = { 0, 0, 0 }, ["the player's color"] = { 0.2, 0.1, 0.3 } }) do
+    ct.test("popup color: report menus, log and merchant popups use " .. name, function(ctx)
+        local last, restore = record()
+        ctx.fire("PLAYER_LOGIN")
+        local ns = ctx.ns
+        ns.db.settings.surface = { r = rgb[1], g = rgb[2], b = rgb[3] }
+        ns.db.log = { "[core] login" }
+        H.world(ctx, { { quality = 0 } })
+        ns.Slash.Handle("")
+        local menu = ns.Widgets.Dropdown(UIParent, 120, function() return { { 1, "One" } } end, function() return 1 end, function() end)
+        color(ctx, last, ns.Widgets.Control(menu).menu, rgb, "filter menu")
+        ns.LogWindow.Open()
+        ns.Slash.Run("log clear")
+        color(ctx, last, ns.LogWindow.confirmation, rgb, "clear confirmation")
+        ctx.fire("MERCHANT_SHOW")
+        for _ = 1, 20 do ctx.advance(0.1) end
+        color(ctx, last, ns.MerchantUI.confirmation, rgb, "sale confirmation")
+        restore()
+    end)
+end
+
+ct.test("popup color: Settings menus and confirmations are black like the Settings window", function(ctx)
+    local last, restore = record()
+    ctx.fire("PLAYER_LOGIN")
+    local S, lib = ctx.ns.Settings, ctx.ns.Libraries.Get("LibThatThat-1.0")
+    ctx.ns.db.settings.surface = { r = 0.2, g = 0.1, b = 0.3 }
+    S.Open("home")
+    color(ctx, last, lib.NewConfirmation(S.frame), { 0, 0, 0 }, "settings confirmation")
+    color(ctx, last, lib.NewActionMenu(S.frame), { 0, 0, 0 }, "settings menu")
+    restore()
+end)
+
+ct.test("popup color: opening the report for the first time in combat calls no protected function", function(ctx)
+    ctx.fire("PLAYER_LOGIN")
+    local blocked, create = 0, CreateFrame
+    InCombatLockdown = function() return true end
+    CreateFrame = function(...)
+        local f = create(...)
+        f.SetPropagateKeyboardInput = function() blocked = blocked + 1 end
+        return f
+    end
+    ctx.ns.Slash.Handle("")
+    ctx.ok(ctx.ns.Window.frame:IsShown(), "the report opens")
+    ctx.eq(blocked, 0, "protected calls in combat")
+    CreateFrame = create
+    InCombatLockdown = function() return false end
+end)

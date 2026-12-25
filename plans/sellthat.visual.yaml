@@ -1,0 +1,113 @@
+ct: 2
+needs: 6
+kind: plan
+purpose: feature
+addon: SellThat
+title: SellThat windows
+preamble: Start out of combat with CheckThat enabled. Keep the merchant closed. Leave settings unchanged and do not clear the Log.
+commands: [/st]
+logs:
+  facts: {global: CheckThatDB, path: global.facts, format: strings, cap: 300}
+  errors: {global: CheckThatDB, path: global.errors, format: strings, cap: 100, quiet: true}
+requirements:
+  loaded: {text: SellThat is loaded, probe: addon-loaded, name: SellThat}
+sections:
+- id: v1
+  title: Integration controls
+  requires: [loaded]
+  steps:
+  - id: st.v1.1
+    title: Check the version and integration switch
+    call: {addon: SellThat, entry: version}
+    action: {kind: manual, text: Press Run to open the CheckThat integration settings., commands: [/st settings integrations checkthat]}
+    expect: Enable CheckThat is checked under Integrations. Press Pass.
+    notes: The version cannot confirm the visible switch.
+    verify: [player, assertions]
+    assertions:
+    - {kind: fact, source: facts, addon: SellThat, key: entry.version, op: ge, value: 4100, label: SellThat 0.41.0 or newer}
+    visual:
+      target: IntegrationSwitch
+      at: after
+      checks:
+      - {id: SwitchFits, kind: fits}
+      - {id: SwitchControlHit, kind: receivesPointer}
+  - id: st.v1.2
+    title: Advanced settings
+    call: {addon: SellThat, entry: integration, args: [checkthat]}
+    action: {kind: manual, text: Press Run to open Advanced and keep it open., commands: [/st settings advanced]}
+    expect: Price reference appears under Buying rules without either integration switch. Press Pass.
+    notes: A working integration can still appear twice.
+    verify: [player, assertions]
+    assertions:
+    - {kind: fact, source: facts, addon: SellThat, key: entry.integration, op: eq, value: working, label: CheckThat remains active}
+    visual:
+      target: PriceReference
+      at: after
+      checks:
+      - {id: PriceFits, kind: fits}
+      - {id: PriceControlHit, kind: receivesPointer}
+- id: v2
+  title: Log previews
+  requires: [loaded]
+  steps:
+  - id: st.v2.1
+    title: Open Support summary
+    call: {addon: SellThat, entry: failures}
+    action: {kind: manual, text: [Press Run to open the event list., Move the window down and left over Settings., Filter for login., Click Support summary.], commands: [/st log]}
+    expect: A copy window opens in front of both windows. Press Pass.
+    notes: Check native stacking with the summary open.
+    verify: [player, assertions]
+    assertions:
+    - {kind: fact, source: facts, addon: SellThat, key: entry.failures, op: eq, value: none, label: No recorded failures before the summary}
+    visual:
+      target: PreviewButton
+      at: before
+      checks:
+      - {id: SummaryHit, kind: receivesPointer}
+      input: {id: OpenSummary, kind: click, at: center, callbacks: 1}
+  - id: st.v2.2
+    title: Read Support summary
+    call: {addon: SellThat, entry: integration, args: [checkthat]}
+    action: {kind: manual, text: Look for checkthat=working in the summary.}
+    expect: The status and copy controls are clear of other windows. Press Pass.
+    notes: The reported status cannot show an obscured title.
+    verify: [player, assertions]
+    assertions:
+    - {kind: fact, source: facts, addon: SellThat, key: entry.integration, op: eq, value: working, label: CheckThat reports working}
+    visual:
+      target: SelectAll
+      at: after
+      checks:
+      - {id: SummaryFits, kind: fits}
+      - {id: SummaryControlHit, kind: receivesPointer}
+  - id: st.v2.3
+    title: Open Visible events
+    call: {addon: SellThat, entry: failures}
+    action: {kind: manual, text: Press Escape in the summary and click Visible events.}
+    expect: The new preview opens over the filtered list. Press Pass.
+    notes: Check focus after switching previews.
+    verify: [player, assertions]
+    assertions:
+    - {kind: fact, source: facts, addon: SellThat, key: entry.failures, op: eq, value: none, label: No recorded failures after the summary}
+    visual:
+      target: PreviewButton
+      at: before
+      checks:
+      - {id: EventsHit, kind: receivesPointer}
+      input: {id: OpenEvents, kind: click, at: center, callbacks: 1}
+  - id: st.v2.4
+    title: Read Visible events
+    call: {addon: SellThat, entry: failures}
+    action: {kind: manual, text: Check the title and events before pressing Escape.}
+    expect: [The title and copy controls are clear., Only matching events appear., Escape returns to the same filtered list. Press Pass.]
+    notes: Compare the visible rows and check native Escape handling.
+    verify: [player, assertions]
+    assertions:
+    - {kind: fact, source: facts, addon: SellThat, key: entry.failures, op: eq, value: none, label: No recorded failures in the previews}
+    - {kind: log, source: errors, scope: run, contains: '[SellThat]', absent: true, label: No SellThat errors during the run}
+    visual:
+      target: SelectAll
+      at: after
+      checks:
+      - {id: EventsFits, kind: fits}
+      - {id: EventsControlHit, kind: receivesPointer}

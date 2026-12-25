@@ -1,0 +1,59 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SellThat Companion · Background refresh mock</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#2a2d34;color:#c8c8c8;font:13px/1.45 -apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+#ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:center;padding:10px;background:#17191e}
+#win{width:var(--w,700px);max-width:calc(100vw - 12px);height:640px;margin:16px auto;background:#0b0c0f;border:1px solid #444;border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,footer{padding:9px 12px;border-bottom:1px solid #2b2d33}footer{border:0;border-top:1px solid #2b2d33;font-size:12px}
+header{justify-content:space-between}h1{font-size:18px;color:#f0c05a;margin:0}h2{font-size:11px;color:#f0c05a;margin:0 0 7px}
+main{flex:1;overflow:auto;padding:10px 12px}
+.card{background:#13151b;border:1px solid #ffffff26;border-radius:6px;padding:12px;margin-bottom:10px}
+button,select{font:inherit;color:#ddd;background:#34363d;border:1px solid #4a4d55;border-radius:3px;padding:4px 9px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #f0c05a}
+#sync{background:#a52d24;color:#fff;font-weight:600;min-width:112px}.muted{color:#a09c94}.small{font-size:12px}
+.warn{border-left:3px solid #f0c05a;padding:2px 0 2px 10px;margin:9px 0;color:#f3dfb0}.bad{border-color:#ff8f7a;color:#ffb8a8}.ok{color:#4ade80}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:9px 0}dt{color:#a09c94}dd{margin:0;overflow-wrap:anywhere}a{color:#5aaaff}p{margin:6px 0}
+</style>
+<div id=ctl><label>State <select id=state></select></label><label>System <select id=os><option>macOS<option>Windows<option>Linux</select></label><label>Window width <select id=width><option value=700px>700 (default)<option value=540px>540 (smallest)</select></label><span class="muted small">Mock only. Example names and times.</span></div>
+<div id=win><header class=row><div class=row><h1>SellThat Companion</h1><span class="muted small">v0.6.0</span></div><div class=row><span id=why class="muted small"></span><button id=sync>Sync Now</button></div></header>
+<main><section class=card><h2>TARGET MARKET &amp; ALT PROFILES</h2><div class="row muted">WoW Forever · US · PvE · Alliance</div></section>
+<section class=card><h2>DATA SOURCE</h2><div id=src class=muted></div></section>
+<section class=card><h2>BACKGROUND REFRESH</h2><p class=row><label><input type=checkbox id=on> Refresh prices in the background, every</label><select id=every aria-label="Time between refreshes"></select></p><div id=ref aria-live=polite></div></section>
+<section class=card><h2>FINANCE EXPORT</h2><span class=muted>Works without a data source.</span></section></main><footer id=foot></footer></div>
+<script>
+const S={off:'Off (first start)',nosource:'Off, no data source',on:'On, waiting for the next refresh',first:'On, first check is coming',running:'Refresh is running now',failed:'Last refresh failed',busy:'Source asked for a longer wait',drive:'Game drive is not connected',hosts:'Plugin changed its web hosts',blocked:'Computer does not run the job',refused:'Computer refused the job',temp:'App must be moved first'}
+const $=i=>document.getElementById(i);let st=location.hash.slice(1)||'off',mins=60
+for(const k in S)$('state').add(new Option(S[k],k))
+const btn=(t,a)=>'<button onclick="'+a+'">'+t+'</button>',warn=(t,c='')=>'<div class="warn '+c+'">'+t+'</div>'
+const facts=(last,next)=>'<dl><dt>Last refresh<dd>'+last+'<dt>Next refresh<dd>'+next+'</dl>'
+const game='<p class="muted small">New prices load in the game at login or after /reload.</p>'
+const about='<p class=muted>Works with this window closed and after a restart. Nothing else keeps running: your computer starts a short check every 10 minutes.</p>'
+const place={macOS:'System Settings > General > Login Items & Extensions',Windows:'Task Scheduler, under SellThat Companion',Linux:'systemctl --user status sellthat-companion.timer'}
+function go(s){st=s;draw()}
+function draw(){const os=$('os').value,isOn=!['off','nosource','refused','temp'].includes(st),src=st!='nosource'
+ $('state').value=st;history.replaceState(0,'','#'+st)
+ $('src').innerHTML=!src?'No data source plugin is installed.':'Example Prices · 1.0.0 · at most one sync each 60 minutes'+(st=='hosts'?warn('This plugin changed its web hosts. Syncs are off until you allow them.')+btn('Allow new hosts',"go('on')"):'')
+ $('on').checked=isOn;$('on').disabled=!src
+ $('every').innerHTML=[[15,'15 min'],[30,'30 min'],[60,'1 hour'],[120,'2 hours'],[240,'4 hours'],[720,'12 hours']].map(([m,t])=>'<option value='+m+(src&&m<60?' disabled':'')+(m==mins?' selected':'')+'>'+t+'</option>').join('')
+ $('every').disabled=!src
+ const soon=mins==60?'in 42 min':'in '+(mins/60-1)+' h 42 min'
+ $('ref').innerHTML={off:about+game,
+  nosource:'<p class=muted>Choose a data source first.</p>',
+  on:facts('Today 14:20 · 5,120 items',soon)+game,
+  first:facts('None yet','within 10 min')+'<p class=muted>You can close this window now.</p>'+game,
+  running:facts('Today 14:20 · 5,120 items','running now')+game,
+  failed:facts('Today 13:20 · 5,120 items','in 58 min')+warn('The refresh at 14:20 failed: the web host did not answer. Your earlier prices are still in the game.','bad'),
+  busy:facts('Today 13:20 · 5,120 items','in 3 h')+warn('The data source is busy and asked for a longer wait.'),
+  drive:facts('Today 13:20 · 5,120 items','when the game folder is back')+warn('The AddOns folder cannot be found. Connect the drive with the game. No request was sent.'),
+  hosts:facts('Today 13:20 · 5,120 items','after you allow the new web hosts'),
+  blocked:facts('Yesterday 21:20 · 5,120 items','unknown')+warn('Your computer does not run the refresh. Check that SellThat Companion is allowed: '+place[os].replace('&','&amp;')+'.','bad')+btn('Set up again',"go('first')"),
+  refused:warn(os=='Linux'?'This computer has no systemd user timers. Use the command sellthat-companion watch.':'Your computer did not accept the refresh job: access is denied.','bad'),
+  temp:warn('Move SellThat Companion to the Applications folder and open it again. Then turn this on.')}[st]
+ const why={nosource:'No data source',running:'Refresh is running',hosts:'Allow the new hosts first',on:'Next sync in 42 min',failed:'Next sync in 58 min',busy:'Next sync in 3 h',drive:'Game folder not found'}[st]||''
+ $('why').textContent=why;$('sync').disabled=!!why
+ $('foot').innerHTML=src&&st!='hosts'?'Attribution: <a href="#'+st+'">Data by Example</a>':'<span class=muted>No data source in use</span>'}
+$('on').onchange=e=>go(e.target.checked?'first':'off');$('every').onchange=e=>{mins=+e.target.value;draw()}
+$('state').onchange=e=>go(e.target.value);$('os').onchange=draw;$('width').onchange=e=>$('win').style.setProperty('--w',e.target.value)
+$('sync').onclick=()=>{go('running');setTimeout(()=>st=='running'&&go('on'),1200)}
+draw()
+</script></html>

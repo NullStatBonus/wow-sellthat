@@ -1,0 +1,35 @@
+# Rust companion build output
+companion/target/
+
+# Packager output and zips
+.release/
+*.zip
+
+# Compiled CheckThat plans (make plan) and collected runs (ct collect)
+build/
+evidence/
+
+# Downloaded build inputs (tools/fetch_data.py recreates them)
+tools/data/
+tools/.cache/
+
+# Local notes and assistant files; the shared OpenSpec skills and commands are tracked
+.claude/*
+!.claude/skills/
+!.claude/commands/
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# In-game reports, saved variables and screenshots shared for debugging (never committed)
+debug.txt
+/SellThat.lua
+Screenshot*.png
+screenshots/
+.ct.env

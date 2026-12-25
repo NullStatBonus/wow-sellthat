@@ -1,0 +1,89 @@
+## Interface: 11509
+## Title: SellThat
+## IconTexture: Interface\AddOns\SellThat\Media\icon.tga
+## Notes: Find the items in your bags and in Auctionator scans that sell for a high profit after auction house fees, flip them within a budget, and see where your gold comes from.
+## Version: 0.41.0
+## Author: NullStatBonus
+## X-Curse-Project-ID: 1894829
+## X-Wago-ID: nGv0pe6x
+## SavedVariables: SellThatDB
+## OptionalDeps: Auctionator, KeepThat, SellThat_Data
+
+# SellThat (promoted from prototype p12, finance-first). Both TOC files list the same files in the same order: libraries, Locales, Core
+# adapters, Model, Core, Integrations, UI.
+
+embeds.xml
+
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Locales\ruRU.lua
+Locales\zhCN.lua
+
+Core\Init.lua
+Core\Adapter.lua
+Core\Adapter_Bags.lua
+Core\Adapter_Mail.lua
+Core\Adapter_AH.lua
+Core\Adapter_Tooltip.lua
+Core\Adapter_Money.lua
+
+Model\Rules.lua
+Model\Prices.lua
+Model\Engine.lua
+Model\Ledger.lua
+Model\Flips.lua
+Model\Money.lua
+Model\Finance.lua
+Model\Trades.lua
+Model\Confidence.lua
+Model\Layout.lua
+Model\Plot.lua
+Model\Audit.lua
+Model\Format.lua
+Model\Draft.lua
+Model\Cancel.lua
+Model\MailQueue.lua
+Model\VendorSell.lua
+Model\Watchlist.lua
+Model\ActionQueue.lua
+Model\Sniper.lua
+Model\VendorArb.lua
+Model\Inventory.lua
+Model\Reset.lua
+
+Core\Defaults.lua
+Core\Core.lua
+Core\Draft.lua
+Core\Money.lua
+Core\ActionQueue.lua
+Core\Merchant.lua
+Core\Slash.lua
+
+Integrations\Gate.lua
+Integrations\Auctionator.lua
+Integrations\KeepThat.lua
+Integrations\CheckThat.lua
+Data\OutsidePrices.lua
+Data\VendorData.lua
+Data\ToolData.lua
+Integrations\OutsideData.lua
+
+UI\Rows.lua
+UI\Libraries.lua
+UI\Widgets.lua
+UI\Twin.lua
+UI\FinanceOverview.lua
+UI\Report.lua
+UI\View.lua
+UI\Window.lua
+UI\LogWindow.lua
+UI\AHTab.lua
+UI\SellBar.lua
+UI\Merchant.lua
+UI\Overlay.lua
+UI\Tooltip.lua
+UI\Preview.lua
+UI\Settings.lua
+UI\Minimap.lua

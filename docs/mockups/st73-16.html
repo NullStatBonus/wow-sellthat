@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SellThat · Profile review 73.5</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{color-scheme:dark;--ink:#edd9a1;--line:#44484e;--gold:#ffce65;font:14px/1.4 system-ui,sans-serif;color:#eeeff2;background:#10151c}
+body{margin:0 auto;padding:18px 10px;max-width:1000px}
+header,footer,.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+header{margin-bottom:16px} footer{margin-top:15px;color:#b8c4d0}
+b,h1,h2,h3{color:var(--gold);font-weight:600}h1{font-size:18px;margin:0}
+h2{margin:0;font-size:19px}h3{font-size:16px;margin:12px 0 6px}
+button,select,input{font:inherit;color:inherit;background:#1a1f26;border:1px solid #525863;border-radius:4px;max-width:100%;padding:5px 10px}
+button:not(:disabled),select:not(:disabled){cursor:pointer}button:hover:enabled,select:hover:enabled{border-color:var(--gold)}
+:focus-visible{outline:2px solid #96ddff;outline-offset:1px}
+button:disabled,select:disabled{color:#a6abb3;border-color:#40464d}
+button{background:linear-gradient(#333943,#1f242b);box-shadow:inset 0 1px #ffffff15}
+p,small{margin:3px 0 0;color:#bac2cb;font-size:13px}
+main{width:720px;max-width:100%;height:580px;margin:auto;display:flex;flex-direction:column;container-type:inline-size;border:1px solid #b99759;border-radius:8px;background:#050608;box-shadow:0 12px 38px #0009;overflow:hidden}
+main.short{height:358px} main[hidden],[hidden]{display:none!important}
+.bar{padding:10px 14px;border-bottom:1px solid #966f35;background:#101114}
+.bar img{width:28px;height:28px} .bar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e0d1ae}
+.layout{display:flex;flex:1;min-height:0}nav{width:162px;flex:none;padding:10px;border-right:1px solid #35383e}
+nav button{display:block;text-align:left;background:none;box-shadow:none;width:100%;border:1px solid transparent}
+nav button[aria-current=true]{background:#362b18;color:var(--gold);border-left:3px solid var(--gold)}
+article{flex:1;display:flex;flex-direction:column;padding:12px 14px 8px}
+#quick{display:none;width:100%;margin-bottom:10px}main.short nav{display:none}main.short #quick{display:block}
+@container(max-width:579px){nav{display:none}#quick{display:block}}
+#body{overflow:auto;min-height:0;scrollbar-gutter:stable;padding-right:5px;container-type:inline-size}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;background:#14161a;overflow-wrap:anywhere}
+.row+.row{border-top:1px solid #38393e}.row>div{flex:1}.row>label{flex:1}
+.row>button,.row>select,.field{width:47%;max-width:210px}.row>button{max-width:148px}
+.field{display:flex;gap:8px;max-width:244px}.field input{width:100%;background:#080b10}.field button{flex:none;width:70px}
+@container(max-width:459px){.row{flex-direction:column;align-items:stretch;gap:8px}.row>button,.row>select,.field{width:100%;max-width:none}}
+#message{color:#8ce9af;margin:7px 0;overflow-wrap:anywhere}#message.error{color:#ff99a1}
+dialog{width:390px;max-width:90vw;background:#101215;color:#eff1f3;border:1px solid #b7925b;border-radius:8px;box-shadow:0 8px 30px #000c;overflow-wrap:anywhere}
+dialog::backdrop{background:#030508b8}dialog h2{margin-bottom:12px}dialog p{margin:12px 0 20px;color:#ffbe75}
+dialog form{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#notes{margin:10px auto 14px;max-width:720px}output{font-variant-numeric:tabular-nums}
+</style>
+<header><b>SellThat · 73.5</b>
+<label>Width <select id="width"><option>340</option><option>580</option><option selected>720</option><option>940</option></select></label>
+<label><input id="short" type="checkbox"> Short</label>
+<label>Language <select id="lang"><option>English</option><option>Deutsch</option></select></label>
+<label>Sample <select id="sample"><option>Saved profiles</option><option>Default only</option><option>Long name</option><option>Store locked</option><option>Minor 15</option></select></label>
+<button id="restart">Restart</button></header>
+<div id="notes">Synthetic account · Try Switch profile, Cancel, or a new name. On Advanced, press Enter to save a copy. Alt + ↑ / ↓ moves between pages.</div>
+<main id="window">
+<div class="bar"><img alt="" src="../images/sellthat-purse.png"><h1>SellThat</h1><span id="scope"></span>
+<button id="undo">Undo</button><button aria-label="Close" id="close">×</button></div>
+<div class="layout"><nav></nav><article><select id="quick" aria-label="Page"></select>
+<h2 id="title"></h2><p id="help"></p><div id="body"><div id="message" role="status"></div><section></section></div></article></div>
+</main>
+<footer><button id="open">/st profiles</button><button id="home">Open SellThat Settings</button>
+<output></output></footer>
+<dialog><h2></h2><div></div><p></p><form method="dialog"><button value="cancel" autofocus></button><button value="apply"></button></form></dialog>
+<script>
+// Review labels mirror the pinned LTT 1.0.16 and SellThat German locales. See THIRD_PARTY.md.
+const de={
+  "Home": "Übersicht",
+  "Advanced": "Erweitert",
+  "Price days needed": "Erforderliche Preistage",
+  "About": "Über",
+  "Count each day with a price once for selling and buying.": "Zähle jeden Tag mit einem Preis einmal für Verkauf und Kauf.",
+  "Profiles": "Profile",
+  "Active profile": "Aktives Profil",
+  "Save current as profile": "Aktuelle als Profil speichern",
+  "Type a name and press Enter to save a copy of your current settings and switch to it.": "Gib einen Namen ein und drücke Enter, um eine Kopie deiner aktuellen Einstellungen zu speichern und dorthin zu wechseln.",
+  "Cancel": "Abbrechen",
+  "Buying rules": "Kaufregeln",
+  "Invalid value": "Ungültiger Wert",
+  "Choose a unique profile name.": "Wähle einen eindeutigen Profilnamen.",
+  "Choose shared settings or keep separate settings for this character.": "Verwende gemeinsame Einstellungen oder eigene für diesen Charakter.",
+  "Current Profile": "Aktuelles Profil",
+  "Switch profile": "Profil wechseln",
+  "Switch to the shared %s profile.": "Zum gemeinsamen Profil %s wechseln.",
+  "Switch to %s.": "Zu %s wechseln.",
+  "Reset Profile": "Profil zurücksetzen",
+  "Restore the current profile to addon defaults.": "Das aktuelle Profil auf die Standardwerte des Addons zurücksetzen.",
+  "Choose a profile": "Profil auswählen",
+  "New": "Neu",
+  "Profile name": "Profilname",
+  "Okay": "Okay",
+  "Create a profile with default settings and switch to it.": "Ein Profil mit Standardwerten erstellen und zu diesem wechseln.",
+  "Existing Profiles": "Vorhandene Profile",
+  "Changes apply to every character using this profile.": "Änderungen gelten für alle Charaktere mit diesem Profil.",
+  "Manage profiles": "Profile verwalten",
+  "Copy From": "Kopieren von",
+  "Replace the current settings with a copy from another profile.": "Aktuelle Einstellungen durch eine Kopie eines anderen Profils ersetzen.",
+  "Delete a Profile": "Profil löschen",
+  "Delete Profile": "Profil löschen",
+  "Only unused named profiles can be deleted.": "Nur ungenutzte benannte Profile können gelöscht werden.",
+  "There are no unused profiles to delete.": "Es gibt keine ungenutzten Profile zum Löschen.",
+  "None available": "Keine verfügbar",
+  "Warning": "Warnung",
+  "Reset Profile?": "Profil zurücksetzen?",
+  "Restore “%s” to addon defaults?": "„%s“ auf die Standardwerte des Addons zurücksetzen?",
+  "All characters using this profile will lose its current settings. This cannot be undone.": "Alle Charaktere mit diesem Profil verlieren die aktuellen Einstellungen. Dies kann nicht rückgängig gemacht werden.",
+  "Delete a Profile?": "Profil löschen?",
+  "Permanently delete “%s”?": "„%s“ dauerhaft löschen?",
+  "All settings saved in this profile will be lost. This cannot be undone.": "Alle Einstellungen dieses Profils gehen unwiderruflich verloren.",
+  "Replace settings?": "Einstellungen ersetzen?",
+  "Copy settings from “%s” into “%s”?": "Einstellungen von „%s“ nach „%s“ kopieren?",
+  "This replaces the current settings for everyone using this profile.": "Dies ersetzt die Einstellungen für alle Charaktere mit diesem Profil.",
+  "Switch profiles?": "Profil wechseln?",
+  "Switch from “%s” to “%s”?": "Von „%s“ zu „%s“ wechseln?",
+  "Both profiles keep their values. No settings are copied.": "Beide Profile bleiben erhalten. Es werden keine Einstellungen kopiert.",
+  "Profile management is unavailable.": "Profilverwaltung ist nicht verfügbar.",
+  "Profile changed. Select it again.": "Profil geändert. Bitte erneut auswählen.",
+  "Enter a name of 1 to 50 characters without vertical bars.": "Gib einen Namen mit 1 bis 50 Zeichen ohne senkrechte Striche ein.",
+  "Profile updated.": "Profil aktualisiert."
+}
+const $=id=>document.getElementById(id), q=s=>document.querySelector(s)
+const char='Elowen-Moonbrook', pages=['Home','Advanced','Profiles','About']
+const tr=s=>$('lang').selectedIndex ? de[s]||s : s
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const t=s=>esc(tr(s))
+let store,active,history,count,page='Profiles',undo,mode
+const empty=()=>({days:3}), unavailable=()=>mode===3||mode===4
+const current=()=>store.get(active)
+function reset(){
+ mode=$('sample').selectedIndex
+ count=0;history=0;undo=null;active='Default'
+ store=new Map([['Default',empty()]])
+ if(mode!==1){
+  store.set('Raid supplies',{days:7});store.set('Gathering',{days:5})
+  if(mode===2){active='Winter market and rare crafting materials archive';store.set(active,{days:9})}
+ }
+ go('Profiles')
+}
+function row(title,help,control){return '<div class="row"><div>'+title+'<p>'+help+'</p></div>'+control+'</div>'}
+function button(op,label){return '<button id="'+op+'">'+t(label)+'</button>'}
+function options(arr,selected){return arr.map(k=>'<option value="'+esc(k)+'" '+(k===selected?'selected':'')+'>'+esc(arr===pages?tr(k):k)+'</option>').join('')}
+function menu(op,names){
+ const hint=op==='existing'?'':'<option value="">'+t(names.length?'Choose a profile':'None available')+'</option>'
+ return '<select id="'+op+'" aria-label="'+esc(op)+'" '+(names.length?'':'disabled')+'>'+hint+options(names.sort(),op==='existing'?active:null)+'</select>'
+}
+function note(text,error=false){$('message').className=error?'error':'';$('message').textContent=text;$('body').scrollTop=0}
+function go(id){page=id;$('window').hidden=false;paint()}
+function paint(){
+ const title=tr(page), saved=[...store.keys()], inactive=saved.filter(x=>x!==active)
+ const targets=inactive.filter(x=>!['Default',char,'Gathering'].includes(x))
+ const personal=active===char, shortcut=personal?'Default':char
+ $('title').textContent=title;$('help').textContent=page==='Profiles'&&!unavailable()?tr('Choose shared settings or keep separate settings for this character.'):''
+ $('scope').textContent=active;$('scope').title=active;$('undo').hidden=!undo
+ q('output').textContent='Profile writes '+count+' · Prompts '+history+' · Ledger 42 sales · Price days '+current().days
+ $('quick').innerHTML=options(pages,page)
+ q('nav').innerHTML=pages.map((k,i)=>(i===1?'<h3>Addon</h3>':'')+'<button data-page="'+k+'" aria-current="'+(page===k)+'">'+t(k)+'</button>').join('')
+ note('')
+ let html=''
+ if(page==='Profiles'){
+  if(unavailable()) note(tr('Profile management is unavailable.'),true)
+  else html='<h3>'+t('Current Profile')+'</h3>'+
+   row(esc(active),t(personal?'Switch to the shared %s profile.':'Switch to %s.').replace('%s',shortcut),button('switch','Switch profile'))+
+   row(t('Reset Profile'),t('Restore the current profile to addon defaults.'),button('reset','Reset Profile'))+
+   '<h3>'+t('Choose a profile')+'</h3>'+
+   row(t('New'),t('Create a profile with default settings and switch to it.'),'<div class="field"><input id="new" aria-label="New" placeholder="'+t('Profile name')+'">'+button('create','Okay')+'</div>')+
+   row(t('Existing Profiles'),t('Changes apply to every character using this profile.'),menu('existing',[...new Set([...saved,char])]))+
+   '<h3>'+t('Manage profiles')+'</h3>'+
+   row(t('Copy From'),t('Replace the current settings with a copy from another profile.'),menu('copy',inactive))+
+   row(t('Delete a Profile'),t(targets.length?'Only unused named profiles can be deleted.':'There are no unused profiles to delete.'),menu('delete',targets))
+ }else if(page==='Advanced'){
+   html='<h3>'+t('Buying rules')+'</h3>'+row(t('Price days needed'),t('Count each day with a price once for selling and buying.'),'<div class="field"><input aria-label="Price days" id="days" type="number" min="1" max="14" value="'+current().days+'"></div>')
+   if(!unavailable()) html+=row(t('Save current as profile'),t('Type a name and press Enter to save a copy of your current settings and switch to it.'),'<div class="field"><input aria-label="Save As" id="save"></div>')
+ }else if(page==='Home') html='<h3>'+t('Active profile')+'</h3>'+row(esc(active),t('Price days needed')+' · '+current().days,button('edit','Advanced'))
+ else html='<h3>LibThatThat</h3>'+row('SellThat 0.34','Embedded 16 · Active '+(mode===4?'15':'16'),button('back','Home'))
+ q('section').innerHTML=html
+ for(const key of ['existing','copy','delete']) if($(key)) $(key).onchange=e=>{const k=e.target.value;e.target.value=key==='existing'?active:'';if(k)request(key,k)}
+ if($('switch')){
+  $('switch').onclick=()=>request('switch',shortcut)
+  $('reset').onclick=()=>request('reset',active)
+  $('create').onclick=()=>create('new')
+ }
+ if($('days'))$('days').onchange=e=>{
+  const n=Number(e.target.value)
+  if(!Number.isInteger(n)||n<1||n>14){e.target.value=current().days;note(tr('Invalid value'),true);return}
+  undo=current().days;current().days=n;$('undo').hidden=false
+ }
+ if($('edit'))$('edit').onclick=()=>go('Advanced')
+ if($('back'))$('back').onclick=()=>go('Home')
+}
+function create(field){
+ const key=$(field).value.trim()
+ if(!key||/[|\x00-\x1f\x7f]/.test(key)||[...key].length>50)return note(tr('Enter a name of 1 to 50 characters without vertical bars.'),true)
+ if([...store.keys(),char,'Mira-Moonbrook'].some(n=>n.toLowerCase()===key.toLowerCase()))return note(tr('Choose a unique profile name.'),true)
+ store.set(key,field==='save'?{...current()}:empty());active=key;success()
+}
+function success(op){count++;if(op!=='delete')undo=null;paint();note(tr('Profile updated.'))}
+const dialog=q('dialog')
+function request(op,key){
+ if(op==='existing')op='switch'
+ if(op==='switch'&&key===active)return note(tr('Profile changed. Select it again.'),true)
+ const [title,summary,why,accept,values]={
+  switch:['Switch profiles?','Switch from “%s” to “%s”?','Both profiles keep their values. No settings are copied.','Switch profile',[active,key]],
+  reset:['Reset Profile?','Restore “%s” to addon defaults?','All characters using this profile will lose its current settings. This cannot be undone.','Reset Profile',[active]],
+  copy:['Replace settings?','Copy settings from “%s” into “%s”?','This replaces the current settings for everyone using this profile.','Copy From',[key,active]],
+  delete:['Delete a Profile?','Permanently delete “%s”?','All settings saved in this profile will be lost. This cannot be undone.','Delete Profile',[key]]
+ }[op]
+ q('dialog h2').textContent=tr(title)
+ q('dialog div').textContent=tr(summary).replace(/%s/g,()=>values.shift())
+ q('dialog p').textContent=tr('Warning')+' · '+tr(why)
+ q('[value=cancel]').textContent=tr('Cancel');q('[value=apply]').textContent=tr(accept)
+ dialog.returnValue='';history++;q('output').textContent=q('output').textContent.replace(/Prompts \d+/,'Prompts '+history)
+ dialog.onclose=()=>{
+  if(dialog.returnValue!=='apply')return
+  if(op==='switch'){if(!store.has(key))store.set(key,empty());active=key}
+  if(op==='reset')store.set(active,empty())
+  if(op==='copy')store.set(active,{...store.get(key)})
+  if(op==='delete')store.delete(key)
+  success(op)
+ }
+ dialog.showModal()
+}
+$('restart').onclick=reset;$('sample').onchange=reset;$('lang').onchange=paint
+$('width').onchange=()=>$('window').style.width=$('width').value+'px'
+$('short').onchange=()=>$('window').classList.toggle('short',$('short').checked)
+$('open').onclick=()=>go('Profiles');$('home').onclick=()=>go('Home')
+$('close').onclick=()=>{$('window').hidden=true;undo=null}
+$('undo').onclick=()=>{current().days=undo;undo=null;paint()}
+$('quick').onchange=e=>go(e.target.value)
+q('nav').onclick=e=>{if(e.target.dataset.page)go(e.target.dataset.page)}
+document.onkeydown=e=>{
+ if(dialog.open||$('window').hidden)return
+ if(e.key==='Escape'){
+  if(e.target.tagName==='INPUT'){e.target.value=e.target.id==='days'?current().days:'';e.target.blur()}
+  else $('close').click()
+ }else if(e.key==='Enter'&&['new','save'].includes(e.target.id))create(e.target.id)
+ else if(e.altKey&&['ArrowDown','ArrowUp'].includes(e.key)){
+  e.preventDefault();go(pages[(pages.indexOf(page)+(e.key==='ArrowDown'?1:pages.length-1))%pages.length])
+ }
+}
+reset()
+</script>
+</html>

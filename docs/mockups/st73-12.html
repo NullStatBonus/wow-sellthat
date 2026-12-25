@@ -1,0 +1,412 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SellThat · Review 73.2 · LibThatThat 12</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color-scheme:dark;--gold:#f5d38e;--line:#ffffff1c;--mint:#7ae2c4;--dim:#afbdca;background:#0d1015;color:#e8edf4;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;background:#17212d;border:1px solid #394758;border-radius:5px;padding:6px 9px;min-width:0;max-width:100%;accent-color:var(--gold)}
+button,select,input[type=checkbox],summary{cursor:pointer}
+button:hover:enabled,button[aria-pressed=true],summary:hover{color:var(--gold);border-color:#977449;background:#30271b}button:disabled,input:disabled{opacity:.47;cursor:default}
+input[type=checkbox]{width:17px;height:17px;margin:0;justify-self:end}input[type=number],.coins input{width:72px}input[type=range]{width:137px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+h1,h2,h3,p{margin:0}h1,h2{font:normal 21px Georgia,serif;color:var(--gold)}h3{font-size:14px;color:var(--gold);margin:17px 0 6px}
+small,.dim,.hint{color:var(--dim);font-size:12px}small{display:block;margin-top:3px}.good,output{color:var(--mint)}.bad,.error{color:#ffad98;font-size:13px}
+header,.bar,.line,.tools,.coins,.tabs,.status{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.line,header,.bar,.status{justify-content:space-between}
+header,footer{background:#0c1219;padding:10px 2vw;border-bottom:1px solid var(--line)}
+header b{color:var(--gold)}header select,footer select,footer button{font-size:12px}
+footer{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+footer label{color:var(--dim);font-size:12px}
+#stage{display:grid;place-items:center;min-height:calc(100dvh - 133px);padding:20px 0;background:linear-gradient(#080f1b66,#080f1ba0),url(../images/sellthat-market-panorama.png) center/cover}
+#win,dialog{border:1px solid #a08052;box-shadow:0 0 0 3px #141312,0 18px 80px #000b;border-radius:9px;background:#0b1017;overflow:hidden;color:inherit}
+#win{width:min(var(--width,940px),calc(100vw - 10px));height:min(var(--height,680px),max(365px,100dvh - 183px));display:flex;flex-direction:column;container:win / inline-size}
+.bar{min-height:51px;background:linear-gradient(#292621,#16191c);border-bottom:1px solid #725937;padding:7px 14px}
+.bar img{width:32px;height:32px}.bar button{background:transparent;padding:4px 8px;font-size:13px}
+#body{display:flex;min-height:0;flex:1}
+nav{background:#10161e;border-right:1px solid var(--line);width:184px;padding:12px 8px;overflow:auto;flex:none}
+nav button{border:1px solid transparent;background:none;width:100%;text-align:left;padding:6px 9px}
+nav .sub{font-size:13px;padding-left:20px}
+nav small{padding:9px 10px 3px;text-transform:uppercase;letter-spacing:1.4px;font-size:10px;color:#8999ac}
+#compact{display:none}
+main{min-width:0;flex:1;display:flex;flex-direction:column;container:body / inline-size}
+.pad{padding:17px 20px;overflow:auto;flex:1;scrollbar-gutter:stable}
+.pad>h2{margin-bottom:12px}.pad>p{margin-bottom:9px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) auto 25px 20px;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
+.field>label{cursor:pointer;overflow-wrap:anywhere}.field>.unit{font-size:12px;color:var(--dim)}
+.field select{max-width:175px}.error{grid-column:1/-1}.error:empty{display:none}
+.coins{gap:6px;flex-wrap:nowrap}.coins label{font-size:11px;color:#e1c38f}.coins input{display:block;width:54px;margin-top:3px;padding:5px;text-align:right}.coins label:first-child input{width:73px}
+.cards{margin-bottom:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cards button{text-align:left;padding:10px}.cards button[aria-pressed=true]:before{content:'✓ '}
+.note,.well{padding:12px 14px;border:1px solid #335952;background:#102321;border-radius:6px;margin:8px 0}
+.well{background:#101924;border-color:#314051}
+.status{border-top:1px solid var(--line);padding:8px 14px;font-size:12px;color:var(--dim)}
+#msg{color:var(--mint)}#msg:empty{display:none}
+#mock{position:relative;overflow:hidden;height:145px;touch-action:none;border-radius:6px;background:url(../images/sellthat-market-panorama.png) center/cover;margin:10px 0}
+#box{position:absolute;padding:12px;border:1px solid #b79360;border-radius:5px;max-width:95%;transform-origin:top left;user-select:none}#box img{width:24px;vertical-align:middle}
+.list{overflow:auto;flex:1;min-height:50px;scrollbar-gutter:stable}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 64px 75px 72px;align-items:center;gap:8px;border:none;border-bottom:1px solid var(--line);border-radius:0;text-align:left;width:100%;background:none;padding:10px 12px}
+.item span:first-child,.name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.item span:not(:first-child){text-align:right}
+.item.head{font-size:12px;color:var(--dim);background:#161f29}
+.toolbar{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.chart{display:block;width:100%;height:54px;margin:4px 0}
+.tabs{padding:6px 0;gap:3px}.tabs button{font-size:13px;padding:5px 8px}
+.tabs button,.plain{background:transparent;border-color:transparent;color:var(--dim)}
+.tabs button[aria-pressed=true]{border-bottom-color:var(--gold);color:var(--gold)}
+iframe{width:100%;flex:1;border:0;min-height:0}
+#dock{display:flex;gap:9px;padding:8px;overflow:auto;align-items:start;justify-content:center;flex:1;min-height:0}
+.merchant{width:240px;min-width:150px;padding:10px;flex:1;background:#211e18;border:1px solid #826941;border-radius:7px;min-height:300px}
+.panel{width:min(526px,100%);min-width:0;border:1px solid #4c453b;border-radius:7px;padding:8px}
+.stack{display:grid;grid-template-columns:minmax(0,1fr) 65px 60px;gap:5px;align-items:center;height:32px;border-bottom:1px solid var(--line);font-size:13px}
+.stack button{padding:3px 5px;font-size:12px}.stack button:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+#stacks{overflow:auto;scroll-snap-type:y proximity}#stacks>div{scroll-snap-align:start}
+dialog{padding:18px;max-width:min(430px,92vw);max-height:85dvh;overflow:auto}
+dialog::backdrop{background:#030710bb}dialog button{margin-top:7px}dialog p{margin:12px 0}
+#back{color:var(--gold)}
+@container win (max-width:690px){nav{display:none}#compact{display:block;margin:8px 10px 0}.bar h1{font-size:17px}.bar{padding:6px 9px}.bar img{width:24px;height:24px}.merchant{display:none}.panel{margin:auto}.bar small{display:none}}
+@container body (max-width:540px){.cards{grid-template-columns:1fr}.pad{padding:12px}.item{grid-template-columns:minmax(0,1fr) 64px 56px 58px;font-size:12px;padding:8px;gap:4px}}
+@container body (max-width:399px){.field{grid-template-columns:1fr 28px 18px;gap:5px}.field>label{grid-column:1/-1}.field input[type=checkbox]{justify-self:start}.field select{width:100%}.toolbar{padding:7px}.item{grid-template-columns:minmax(0,1fr) 50px 52px 52px}.item svg{width:49px}.tabs button{font-size:12px;padding:5px}.pad{padding:11px}}
+@media(max-width:610px){header,footer{justify-content:center;gap:6px}header .tools{justify-content:center}header button{font-size:12px;padding:5px}#stage{padding:8px 0}}
+
+#win.short .panel{padding:3px 6px}
+#win.short .tabs{padding:1px}
+#win.short .panel .well{margin:2px 0;padding:3px 6px;font-size:12px}
+#win.short .panel .well .chart{height:20px;margin:0}
+#win.short .panel small{font-size:11px;line-height:1.12;margin:1px 0}
+#win.short #dock{padding:2px;justify-content:center}
+#win.short .merchant{min-height:0;font-size:12px}
+#win.short .toolbar{padding:3px 8px}
+#win.short .toolbar button{padding:3px 6px}
+#win.short .bar{min-height:35px;padding:3px 8px}
+#win.short .bar img{height:24px;width:24px}
+#win.short .status{padding:3px 8px}
+#win.short .panel .line{font-size:12px;gap:2px}
+#win.short .panel .line button{font-size:12px;padding:3px 6px}
+#win.short .stack{font-size:12px}
+#win.short .tabs button{padding:3px}
+#win.short .panel .line{flex-wrap:nowrap}
+#win.short .panel .line button{white-space:nowrap}
+#win.short #msg:not(:empty)+span{display:none}
+#win.short .status{font-size:11px}
+.merchant{max-width:260px}
+#win.short .item{padding-top:6px;padding-bottom:6px}
+@container body (max-width:399px){.toolbar input[type=search]{width:100%}.toolbar .chart{height:27px}}
+textarea{width:100%;min-height:160px;color:inherit;background:#080c10}
+#commands{justify-content:center}#reply{max-width:100%;overflow-wrap:anywhere}
+#stage{padding:10px 0}#win{height:min(var(--height,680px),max(365px,100dvh - 238px))}
+.pad,.well,dialog{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:6px 2px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+.bars{display:flex;align-items:center;gap:2px;height:112px}.bars button{display:flex;align-items:center;background:none;flex:1;height:100%;border:0;gap:1px;padding:0}.bars i{width:50%;display:block}
+@container body (max-width:399px){.coins input{width:67px}.coins label:first-child input{width:82px}.field{grid-template-columns:1fr auto auto}}
+.coin{display:inline-block;width:11px;height:11px;margin-left:2px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 55%),currentColor;border:1px solid #fffe;box-shadow:inset -2px -2px #0003}
+.coin0{color:#f7bb2b}.coin1{color:#adbfcc}.coin2{color:#d3824c}
+</style>
+<header><div><b>SellThat</b> <span class=dim> / 73.2 · LibThatThat 12</span></div>
+<div class=tools id=surfaces></div><select aria-label="Fixture" id=fixture></select></header>
+<form id=commands class="tools toolbar"><label for=command>Local chat</label><input id=command value="/st status" autocomplete=off><button>Run</button><output id=reply aria-live=polite></output></form>
+<div id=stage><section id=win></section><button id=reopen hidden>Reopen</button></div>
+<footer><label>Width <select id=width><option>940</option><option>580</option><option>340</option></select></label>
+<label><input type=checkbox id=short> Short window</label><label><input type=checkbox id=long> Long labels</label>
+<button id=refresh>Refresh</button><button id=restart>Restart demo</button><span class=dim>Synthetic data · No game actions</span></footer>
+<dialog id=dialog></dialog>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const btn=(text,key,active=false,disabled=false,cls='')=>'<button data-do="'+esc(key)+'" class="'+cls+'" aria-pressed="'+active+'" '+(disabled?'disabled':'')+'>'+text+'</button>'
+const option=(id,name,state)=>'<option value="'+esc(id)+'" '+(state?'selected':'')+'>'+esc(name)+'</option>'
+const coin=i=>'<i role=img aria-label="'+['gold','silver','copper'][i]+'" class="coin coin'+i+'"></i>'
+const money=n=>[Math.floor(n/10000),Math.floor(n/100)%100,n%100].map((v,i)=>v+coin(i)).join(' ')
+const presets={Starter:[3,1000,1000,5],Balanced:[5,5000,2000,10],Strict:[7,10000,3000,5]}
+const providers={auctionator:['Auctionator','Read market prices and create shopping lists.'],keepthat:['KeepThat','Protect items needed by your characters.'],checkthat:['CheckThat','Run diagnostic checks on request.'],outside:['Outside price data','Read the most recent Companion import.']}
+const pages={home:'Home',vendors:'Vendors',auctions:'Auction House',ignored:'Ignored items',appearance:'Appearance',integrations:'Integrations',...Object.fromEntries(Object.entries(providers).map(([k,v])=>['integrations/'+k,v[0]])),advanced:'Advanced',profiles:'Profiles',about:'About'}
+const views={settings:'Settings',report:'Report',finance:'Finance',vendor:'Merchant',log:'Log'}
+const fixtures={settings:{regular:'Usual providers',present:'All installed',missing:'All unavailable',error:'Failed page',newer:'Newer library'},finance:{regular:'Standalone · /st',ah:'Auction House',vendor:'Vendor activity only',empty:'Empty',flat:'Flat',zero:'Zero net',loss:'Losses',gap:'Missing day'},report:{regular:'Full scan',stale:'Stale prices',empty:'Empty results'},vendor:{regular:'Dock right',left:'Dock left',shared:'Second companion',empty:'Empty bags',tight:'No space',pending:'Wait for payment'},log:{regular:'Recent events',empty:'No events',native:'Native window',error:'Viewer unavailable'}}
+let s={vendors:true,auctions:true,window:true,auto:false,chat:true,held:true,profitTab:true,ledger:true,confirm:true,profit:18025,margin:2000,limit:10,points:5,period:14,reference:'Current auction price',keep:true,checkThat:true,cap:200000,absolute:false,alpha:85,text:95,icons:95,scale:100,locked:false,color:'#000000',x:8,y:12,ignored:['Heavy Stone','Rough Copper Bomb'],opacity:100,perms:true,grey:500}
+const profiles=new Map([['Default',s],['Raiding',{...s,limit:5,profit:10000}]])
+let profile='Default',personal=false,view='settings',page='home',fixture='regular',undo=null,msg='',moves=null,changes=0,sales=0
+let query='',selected=1,reverse=false,tab='Junk',slot=1,closed=false,companion=false,merchantOpen=false,log=['12:04:13 [SellThat] [INFO] [scan] 17 items checked','12:04:17 [SellThat] [INFO] [profile] switched=Private example','12:05:03 [SellThat] [INFO] [merchant] Window closed'],filters=new Set(['Cloth','Metal','Other'])
+const enabled=k=>k!=='report'||s.auctions
+const defaults=structuredClone(s)
+let waiting=null,failed=null,colorDraft=null,channel='both',period=7,scope='Character',detail='',previous,offsetY
+const visibleLines=()=>fixture==='empty'?[]:log.filter(l=>l.toLowerCase().includes(query.toLowerCase()))
+const mode=()=>s.vendors?(s.auctions?'Vendors and Auction House':'Vendors only'):(s.auctions?'Auction House only':'Both features off')
+function confirmClear(){
+ modal('Clear diagnostic history?', '<p>Remove all '+log.length+' events, including hidden rows. Sales, profiles and CheckThat runs stay intact. Recording continues.</p>'+btn('Clear history','erase',false,!log.length))
+}
+function exportLog(summary){
+ const lines=visibleLines().filter(x=>/\[(scan|merchant)\] (17 items checked|Window closed)$/.test(x))
+ const text=summary?['SellThat · Classic Era 11509',mode(),personal?'Character scope':'Account scope','Continuous recording · 200 events','No test active · Scan 6 minutes ago · No failures','LibThatThat · Embedded 12 · Active 12'].join('\n'):lines.join('\n')
+ modal(summary?'Support summary':'Visible events', '<p>'+(summary?'No history included.':'Only approved events in this filter. Names and private fields excluded.')+'</p><textarea aria-label="Copy preview" readonly>'+esc(text||'No shareable events.')+'</textarea>'+btn('Select text','selectText',false,!text))
+}
+$('commands').onsubmit=e=>{
+ e.preventDefault()
+ const command=$('command').value.trim().replace(/\s+/g,' ').toLowerCase()
+ let result=''
+ if(command==='/st')go(s.auctions?'report':'finance')
+ else if(command==='/st status')result=mode()+' · '+(s.auctions?'Scan 6 minutes ago. Open /st.':s.vendors?'Ready. Visit a merchant.':'Open /st settings.')
+ else if(command==='/st settings')go('settings')
+ else if(/^\/st debug( on| off)?$/.test(command))result='Recording is continuous. Review the last 200 events with /st log.'
+ else if(command==='/st log')go('log')
+ else if(command==='/st log clear')confirmClear()
+ else result='Use /st status, /st settings or /st log.'
+ $('reply').textContent=result?'[SellThat] '+result:''
+}
+const signed=n=>n===null?'—':(n<0?'−':n>0?'+':'')+money(Math.abs(n))
+function finance(){
+ const multiplier=scope==='Account'?2:1
+ const rows=Array.from({length:period},(_,i)=>{
+  const missing=fixture==='empty'||fixture==='gap'&&i===3
+  const v=missing?null:multiplier*(fixture==='flat'?880:fixture==='zero'?100:fixture==='loss'?-368:600+i%4*79)
+  const a=missing?null:multiplier*(fixture==='vendor'?0:fixture==='flat'?50:fixture==='zero'?-100:fixture==='loss'?-134:i%3===1?-940:380+i%6*256)
+  return {v,a,both:missing?null:v+a}
+ })
+ const groups={both:'Both',v:'Vendors',a:'Auction House'}
+ const sum=k=>rows.every(r=>r[k]===null)?null:rows.reduce((n,r)=>n+(r[k]||0),0)
+ const list=(id,values,value)=>'<select aria-label="'+id+'" id="'+id+'">'+values.map(v=>option(v,v,String(v)===String(value))).join('')+'</select>'
+ const date=i=>new Date(Date.UTC(2026,11,20-period+i)).toISOString().slice(5,10)
+ const body=rows.map((r,i)=>'<tr><td>'+date(i)+'</td><td>'+signed(r[channel])+'</td></tr>').join('')
+ const bars=rows.map((r,i)=>'<button data-do="day:'+i+'" title="'+date(i)+' · '+(r[channel]??'—')+' copper" aria-label="'+date(i)+' '+(r[channel]??'—')+' copper'+'">'+['v','a'].map(k=>'<i style="background:'+(k==='v'?'#7ae2c4':'#c0adff')+';height:'+(channel==='both'||channel===k?Math.abs(r[k])/72:0)+'px;transform:translateY('+(r[k]<0?50:-50)+'%)"></i>').join('')+'</button>').join('')
+ const total=sum(channel),credit=rows.reduce((n,r)=>n+(channel==='both'?Math.max(0,r.v)+Math.max(0,r.a):Math.max(0,r[channel])),0)
+ const flow=['v','a'].filter(k=>channel==='both'||k===channel).map(k=>'<tr><td>'+groups[k]+'</td><td>'+signed(sum(k))+'</td></tr>').join('')
+ const cards=Object.entries(groups).map(([k,title])=>btn(title+'<small>'+signed(sum(k))+'</small>','source:'+k,k===channel)).join('')
+ $('screen').innerHTML='<div class=pad id=pad><h2>Finance</h2>'+(detail?btn('‹ Back','back')+'<h3>'+esc(detail)+'</h3><table><thead><tr><th>'+(detail==='Cash flow'?'Source':'Date')+'</th><th>'+groups[channel]+' · Net</th></tr></thead>'+(detail==='Cash flow'?flow:body)+'<tfoot><tr><th>Total</th><th>'+signed(total)+'</th></tr></tfoot></table>':
+ '<div class=cards>'+cards+'</div><div class="tools toolbar">'+list('Scope',['Character','Account'],scope)+list('Period',[7,30,90],period)+' days</div><div class=note>Net '+signed(total)+'<small>Received '+(total===null?'—':money(credit))+' · Paid '+(total===null?'—':money(credit-total))+'</small></div>'+(total===null?'<p>No activity for this selection.</p>':'<div class=bars>'+bars+'</div>')+btn('Daily values ›','detail:Daily values')+btn('Cash flow ›','detail:Cash flow'))+'</div>'
+ if(detail){$('pad').querySelector('button').focus();return}
+ $('Period').onchange=e=>{period=+e.target.value;finance()}
+ $('Scope').onchange=e=>{scope=e.target.value;finance()}
+}
+function notify(t){msg=t;if($('msg'))$('msg').textContent=t}
+function commit(p){
+ if(p.locked)moves=null;if(Object.keys(p).every(k=>s[k]===p[k]))return
+ undo={...s};Object.assign(s,p);changes++;notify('Change saved · Undo available');paint(true)
+}
+function go(k){
+ showWin();detail="";channel="both";
+ moves=null;colorDraft=null;failed=null;if(k==='settings')page='home';view=k;query='';fixture='regular';msg=''
+ $('fixture').innerHTML=Object.entries(fixtures[k]).map(([v,l])=>option(v,l,false)).join('')
+ if(k==='vendor'){tab=s.auto?'Profitable':'Junk';openMerchant()}
+ paint()
+}
+function paint(keep=false){
+ const old=$('pad')?.scrollTop||0,pos=$('stacks')?.scrollTop||0,listPos=$('list')?.scrollTop||0
+ $('surfaces').innerHTML=Object.entries(views).map(([k,l])=>btn(l,'view:'+k,k===view,!enabled(k)||k==='vendor'&&!s.vendors)).join('')
+ const setting=view==='settings'
+ $('win').innerHTML='<div class=bar><div class=tools><img src="../images/sellthat-purse.png" alt=""><h1>SellThat</h1><small>'+esc(profile)+'</small></div><div class=tools>'+(setting?btn('Undo','undo',false,!undo):btn('Settings','view:settings'))+btn('Close','close')+'</div></div><div id=body>'+(setting?'<nav>'+Object.entries(pages).map(([k,l])=>({home:'<small>Strategy</small>',appearance:'<small>Display</small>',integrations:'<small>Integrations</small>',advanced:'<small>Addon</small>'}[k]||'')+btn(l,'page:'+k,page===k,false,k.includes('/')?'sub':'')).join('')+'</nav>':'')+'<main id=screen></main></div><div class=status><span role=status id=msg>'+esc(msg)+'</span><span>'+esc(views[view])+' · '+changes+' edits · '+sales+' simulated sales</span></div>'
+ if(setting){
+ $('screen').innerHTML='<select id=compact aria-label="Settings page">'+Object.entries(pages).map(([k,l])=>option(k,l,k===page)).join('')+'</select><div class=pad id=pad><h2>'+pages[page]+'</h2>'+(failed===page?'<p role=alert>This page could not load. Your settings are unchanged.</p>'+btn('Retry','retry'):settings())+'</div>'
+ $('compact').onchange=e=>navigate(e.target.value)
+ wireFields()
+ }else if(view==='finance')finance()
+ else if(view==='vendor')merchant()
+ else report()
+ if(keep){if($('pad'))$('pad').scrollTop=old;if($('stacks'))$('stacks').scrollTop=pos;if($('list'))$('list').scrollTop=listPos}
+}
+function navigate(k){moves=null;colorDraft=null;page=k;msg='';paint()
+ if($('compact').offsetWidth)$('compact').focus()
+ else document.querySelector('nav [aria-pressed=true]').focus()
+}
+function field(k,l,h,type='check',extra='',off=false){
+ const id='f-'+k,d=off?' disabled':'',v=s[k]
+ let control=type==='money'?'<div class=coins>'+['Gold','Silver','Copper'].map((a,i)=>'<label>'+coin(i)+' '+a+'<input id="'+id+i+'" type=number min=0 step=1 max="'+(i?99:900719925474)+'" inputmode=numeric value="'+[Math.floor(v/10000),Math.floor(v/100)%100,v%100][i]+'"'+d+'></label>').join('')+'</div>':type==='select'?'<select id="'+id+'"'+d+'>'+extra.map(x=>option(x,x,x===v)).join('')+'</select>':'<input id="'+id+'" '+(type==='check'?'type=checkbox '+(v?'checked':''):'type='+type+' value="'+v+'" '+(type==='color'?'':'min='+extra[0]+' max='+extra[1]))+d+'>'
+ return '<div class=field data-key="'+k+'" data-type="'+type+'"><label for="'+id+(type==='money'?'0':'')+'">'+l+($('long').checked?' · Applies to this character’s current selling strategy':'')+'<small>'+h+'</small></label>'+control+'<span class=unit>'+(type==='range'?v+'%':type==='number'?extra[2]||'':'')+'</span><span></span><div class=error role=alert></div></div>'
+}
+function settings(){
+ const f=field
+ if(page==='home'){
+ const match=Object.entries(presets).find(([k,a])=>!s.absolute&&a.join()===[s.points,s.profit,s.margin,s.limit].join())
+ return '<div class=note><b>'+(s.auctions?(match?.[0]||'Custom')+' · '+(s.profit<10000?29:12)+' opportunities':'Auction reports off')+'</b><small>'+(s.auctions?'Minimum profit '+money(s.profit)+' · Limit '+money(s.absolute?s.cap:s.limit*25000):'Vendor checks still use available market data.')+'</small></div>'+
+ f('vendors','Vendors','Review sales at merchants.')+f('auctions','Auction House','Show trading reports and Finance.')+
+ (s.auctions?'<h3>Strategy</h3><div class=cards>'+Object.entries(presets).map(([k,a])=>btn(k+'<small>'+a[0]+' days · '+money(a[1])+' · '+a[3]+'%</small>','preset:'+k,k===match?.[0])).join('')+'</div>'+btn('Buying rules ›','page:advanced',false,false,'plain'):'')+btn('Vendor settings ›','page:vendors')+btn('Auction settings ›','page:auctions')
+ }
+ if(page==='vendors')return f('vendors','Vendors','Enable merchant features.')+(s.vendors?'<h3>Sell to vendor</h3>'+f('window','Show at merchants','Keep background Junk sales independent.')+f('auto','Auto-sell Junk on open','Runs once when a merchant opens.')+f('chat','Print sales to chat','Show each confirmed stack.')+(s.window?f('held','Held','Review warnings and protected items.')+f('profitTab','Profitable','Show verified opportunities.')+f('ledger','Sold ledger','Track sales during this visit.')+f('confirm','Confirm Sell All','Individual sales are immediate.'):'')+f('grey','Minimum extra per item','Protect verified auction demand after fees.','money'):'')
+ if(page==='auctions')return f('auctions','Auction House','Enable market reports.')+btn('Buying rules ›','page:advanced',false,!s.auctions)+btn('Auctionator ›','page:integrations/auctionator')
+ if(page==='advanced')return '<h3>Buying rules</h3>'+(!s.auctions?'<p>Enable Auction House on Home to edit buying rules.</p>':'')+
+ f('profit','Minimum profit','Per stack after fees · '+money(s.profit),'money','',!s.auctions)+f('margin','Minimum margin','Profit per 1'+coin(0)+' of cost · maximum 10'+coin(0)+'','money','',!s.auctions)+f('absolute','Fixed purchase limit','Override the percentage of carried gold.','check','',!s.auctions)+(s.absolute?f('cap','Purchase limit','Maximum spend for one scan.','money','',!s.auctions):f('limit','Purchase limit','Share of 250'+coin(0)+' carried.','number',[0,100,'%'],!s.auctions))+f('reference','Price reference','Select a comparison price.','select',['Current auction price','Recent median','Companion estimate'],!s.auctions)+f('points','Price days needed','Cannot exceed the lookback period.','number',[1,30,'days'],!s.auctions)+f('period','Lookback period','Include enough price days.','number',[1,30,'days'],!s.auctions)
+ if(page==='ignored')return s.ignored.map((x,i)=>'<div class="line well">'+x+btn('Restore','restore:'+i)+'</div>').join('')||'<p>No ignored items.</p>'
+ if(page==='profiles'){
+ const options=all=>[...profiles.keys()].filter(k=>k!==profile&&(all||k!=='Default')).map(k=>option(k,k,false)).join('')
+ return '<label><input type=checkbox id=personal '+(personal?'checked':'')+'> Use a character profile</label><h3>Active profile</h3><select aria-label="Active profile" id=profile>'+[...profiles.keys()].map(k=>option(k,k,k===profile)).join('')+'</select><h3>New profile</h3><div class=tools><input id=newname aria-label="Profile name" placeholder="Profile name">'+btn('Create','create')+btn('Save as','save')+'</div><p id=problem class=error role=alert></p><h3>Replace active settings</h3><div class=tools><select id=source aria-label="Copy from">'+options(true)+'</select>'+btn('Copy from','copyProfile',false,!options(true))+btn('Reset','resetProfile')+'</div><h3>Delete another profile</h3><div class=tools><select id=remove aria-label="Delete profile">'+options(false)+'</select>'+btn('Delete','deleteProfile',false,!options(false))+'</div>'
+ }
+ if(page==='about')return '<p>SellThat · Minor 12 review</p><div class=note>Continuous recording · Last 200 events</div>'+btn('Open log','view:log')+'<details class=well><summary>Library versions</summary><p>LibThatThat · Embedded 12 · Active '+(fixture==='newer'?'13 · Newer':'12 · Matching')+'</p><small>Embedded source c29cbf81587c · Active source unknown</small><small>CallbackHandler 8 · AceGUI 71 · AceConfig 3 · Registry 22 · Cmd 14 · Dialog 93</small></details>'
+ if(page==='appearance')return '<div id=mock><div id=box style="left:'+(moves||s).x+'px;top:'+(moves||s).y+'px;background:'+ (colorDraft||s.color)+Math.round(s.alpha*2.55).toString(16).padStart(2,'0')+';transform:scale('+s.scale/100+');cursor:'+(moves?'move':'default')+'"><img src="../images/sellthat-purse.png" style="opacity:'+s.icons/100+'" alt=""> <span style="opacity:'+s.text/100+'">Finance · +817'+coin(0)+'</span></div></div><div class=tools>'+(moves?btn('Done','done')+btn('Cancel','cancel'):btn('Move','move',false,s.locked)+btn('Reset position','position',false,s.locked))+'</div>'+f('locked','Lock position','Unlock to move the preview.')+f('color','Background color','Preview before saving.','color')+'<div id=colorActions hidden>'+btn('Accept','acceptColor')+btn('Cancel','cancelColor')+'</div>'+['alpha','text','icons','scale'].map((k,i)=>f(k,['Background opacity','Text opacity','Icon opacity','Scale'][i],'Applies to the preview.','range',i===3?[75,125]:[0,100])).join('')
+ const provider=k=>{const [name,desc]=providers[k],available=fixture==='present'||(fixture!=='missing'&&k!=='checkthat')
+ return '<div class=well><div class=line><b>'+name+'</b><span class='+(available?'good':'dim')+'>'+(available?'Read only':'Unavailable')+'</span></div><small>'+desc+'</small>'+(available?'':'<small>Install and enable '+name+' to use this integration.</small>')+(page==='integrations'?btn('View ›','page:integrations/'+k,false,false,'plain'):k==='keepthat'?f('keep','Enable KeepThat','Honor kept items.','check'):k==='checkthat'?f('checkThat','Enable CheckThat','Send SellThat diagnostics to CheckThat.','check'):k==='outside'?f('perms','Use outside prices','Allow imported price estimates.','check','',!available):'')+'</div>'}
+ return page==='integrations'?Object.keys(providers).map(provider).join(''):provider(page.split('/')[1])
+}
+function wireFields(){
+ document.querySelectorAll('.field').forEach(row=>{
+ const {key:k,type:t}=row.dataset,inputs=[...row.querySelectorAll('input,select')],error=row.querySelector('.error')
+ function apply(el){
+ let v=el.value
+ const bad=text=>{error.textContent=text;el.setAttribute('aria-invalid',true)}
+ if(t==='money'){
+ if(inputs.some(i=>!/^\d+$/.test(i.value.trim())))return bad('Enter a whole number in all three boxes.')
+ const [g,a,c]=inputs.map(i=>+i.value)
+ if(a>99||c>99)return bad('Silver and copper must be between 0 and 99.')
+ v=g*10000+a*100+c
+ if(!Number.isSafeInteger(v)||k==='margin'&&v>100000||k==='grey'&&!v)return bad('Amount outside the allowed range.')
+ }else if(t==='number'||t==='range'){
+ if(!/^\d+$/.test(v)||+v<+el.min||+v>+el.max)return bad('Use a whole number from '+el.min+' to '+el.max+'.')
+ v=+v
+ if(k==='points'&&v>s.period||k==='period'&&v<s.points)return bad('Price days cannot exceed the lookback period.')
+ }else if(t==='check')v=el.checked
+ error.textContent='';inputs.forEach(i=>i.removeAttribute('aria-invalid'))
+ commit({[k]:v})
+ }
+ inputs.forEach(el=>{
+ if(t==='color'){
+ el.value=colorDraft||s.color
+ $('colorActions').hidden=!colorDraft
+ el.oninput=()=>{colorDraft=el.value;$('colorActions').hidden=false;$('box').style.background=colorDraft+Math.round(s.alpha*2.55).toString(16).padStart(2,'0')}
+ return
+ }
+ if(t==='money')el.onchange=()=>{if(el.isConnected&&el===document.activeElement&&el.matches(':valid')){apply(el);$(el.id)?.focus({preventScroll:true})}}
+ if(t==='range')el.oninput=()=>{row.querySelector('.unit').textContent=el.value+'%';if(k==='scale')$('box').style.transform='scale('+el.value/100+')';if(k==='icons')$('box').querySelector('img').style.opacity=el.value/100;if(k==='text')$('box').querySelector('span').style.opacity=el.value/100;if(k==='alpha')$('box').style.background=s.color+Math.round(el.value*2.55).toString(16).padStart(2,'0')};if(!['money','number'].includes(t))el.onchange=()=>{apply(el);$(el.id)?.focus({preventScroll:true})}
+ el.onkeydown=e=>{
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();paint(true);$(el.id)?.focus({preventScroll:true})}
+ if(['Enter','Tab'].includes(e.key)&&['money','number'].includes(t)){
+ e.preventDefault()
+ const ids=[...document.querySelectorAll('#pad input:enabled,#pad select:enabled')].map(x=>x.id)
+ const next=e.key==='Tab'?ids[ids.indexOf(el.id)+(e.shiftKey?-1:1)]:el.id
+ apply(el);if(next||error.textContent)$(error.textContent?el.id:next)?.focus();else document.querySelector('[data-do=close]').focus()
+ }
+ }
+ })
+ if(['number','money'].includes(t))row.onfocusout=e=>{if(e.relatedTarget&&!row.contains(e.relatedTarget)&&!e.relatedTarget.closest('button,nav,header,footer,#compact')&&row.isConnected)apply(e.target)}
+ })
+ if($('profile')){$('profile').onchange=e=>switchTo(e.target.value);$('personal').onchange=e=>{personal=e.target.checked;const name=personal?'Elowen':'Default';if(!profiles.has(name))profiles.set(name,{...s});switchTo(name)}}
+ if(moves&&$('box')){
+ const b=$('box');b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);const x=e.clientX-moves.x,y=e.clientY-moves.y
+ b.onpointermove=p=>{moves.x=Math.max(0,Math.min($('mock').clientWidth-b.offsetWidth*s.scale/100,p.clientX-x));moves.y=Math.max(0,Math.min(95,p.clientY-y));b.style.left=moves.x+'px';b.style.top=moves.y+'px'}
+ b.onpointerup=()=>b.onpointermove=null}
+ }
+}
+function switchTo(k){profile=k;personal=k==="Elowen";colorDraft=null;s=profiles.get(k);moves=null;undo=null;msg='Profile loaded';paint()}
+const names=['Silk Cloth','Gold Bar','Heavy Stone','Runecloth','Copper Bar','Wool Cloth','Large Brilliant Shard','Iron Bar','Wild Steelbloom']
+const items=Array.from({length:60},(_,i)=>({id:i+1,name:names[i%9]+' × '+(i+2),kind:['Cloth','Metal','Other'][i%3],price:700+i*42,net:143+i*11}))
+function chart(id,large=false){
+ if(!s.icons)return '';const gap=id%3===0
+ return '<svg style="opacity:'+(s.icons/100)+'" aria-label="Price history"  width="64" height="18" '+(large?'class=chart':'')+' viewBox="0 0 128 36" preserveAspectRatio="none">'+(large?'<rect width="128" height="10" fill="#99783d44"/><path d="M0 24H128" stroke="#e4bd78" stroke-dasharray="2 2"/>':'')+'<path d="M0 28L17 '+(id%15+6)+' 34 20 48 12 '+(gap?'M':'L')+'73 28 93 9 109 16 128 4" fill="none" stroke="#7ae2c4" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>'
+}
+function report(){
+ const logs=view==='log'
+ if(logs&&fixture==='error'){$('screen').innerHTML='<div class=pad>Log unavailable. Close and reopen the log. '+btn('Retry','retry')+'</div>';return}
+ $('screen').innerHTML='<div class="toolbar tools"><input id=q type=search aria-label="Search" placeholder="Search '+(logs?'events':'items')+'" value="'+esc(query)+'">'+(logs?btn('Support summary','summary')+btn('Copy visible','visible')+btn('Clear','clear'):btn('Categories ▾','filter')+btn('Profit '+(reverse?'↑':'↓'),'sort'))+'</div><div id=list class=list></div><div id=inspect class=toolbar></div>'
+ $('q').oninput=e=>{query=e.target.value;drawList()}
+ drawList()
+}
+function drawList(){
+ if(view==='log'){
+ const lines=visibleLines()
+ $('list').innerHTML=lines.map(l=>'<p class=well>'+esc(l)+'</p>').join('')||'<p class=well>No matching events.</p>';return
+ }
+ const rows=items.filter(r=>fixture!=='empty'&&filters.has(r.kind)&&r.name.toLowerCase().includes(query.toLowerCase())&&!s.ignored.some(x=>r.name===x||r.name.startsWith(x+' ×'))).sort((a,b)=>reverse?a.net-b.net:b.net-a.net)
+ const r=rows.find(x=>x.id===selected)||rows[0];selected=r?.id
+ $('list').innerHTML=rows.length?'<div class="item head"><span>Buy to resell</span><span>Trend</span><span>Cost</span><span>Profit</span></div>'+rows.map(x=>btn('<span>'+(x.id%7===0?'◆ ':'')+x.name+($('long').checked?' · Unusually long item description':'')+'</span>'+chart(x.id)+'<span>'+Math.floor(x.price/100)+coin(1)+'</span><span class=good>'+(fixture==='stale'?'—':'+'+Math.floor(x.net/100)+coin(1))+'</span>','item:'+x.id,x.id===selected,false,'item')).join(''):'<p class=well>No matching items.</p>'
+ $('inspect').innerHTML=r?'<div class=line><b>'+r.name+'</b>'+btn('Actions ▾','actions')+'</div>'+chart(r.id,true)+'<small>'+(fixture==='stale'?'Stale quote · Refresh market data before trading.':r.id%7===0?'KeepThat · Locked':'Projected profit '+money(r.net)+' · Cost '+money(r.price))+'</small>':''
+}
+function modal(title,body){
+ const d=$('dialog');d.innerHTML='<h2>'+title+'</h2>'+body+'<div>'+btn('Cancel','dismiss')+'</div>';if(!d.open)d.showModal()
+}
+let stacks=[],sold=[],pending=null,offset=0
+function openMerchant(simulate=true){
+ waiting=null;closed=false;companion=false;sold=[];pending=null;slot=1
+ stacks=fixture==='empty'?[]:Array.from({length:22},(_,i)=>({id:i+1,name:i<3?['Broken Fang','Chipped Bear Tooth','Ragged Leather'][i]:names[i%9],qty:i+1,price:81+29*i,group:i<3?'Junk':i<5?'Profitable':'Held',locked:i===5}))
+ if(s.auto&&simulate){record(stacks.filter(r=>r.group==='Junk'));if(s.ledger&&sold.length)tab='Sold'}
+}
+function record(batch){
+ for(const r of batch){stacks=stacks.filter(x=>x.id!==r.id);sold.unshift(r);sales++;log.unshift('12:05:07 [SellThat] [INFO] [merchant] Sale confirmed');if(s.chat)$('reply').innerHTML='[SellThat] '+r.name+' × '+r.qty+' · '+money(r.price)}
+}
+function merchant(keep=false){
+ const before=keep?$('stacks')?.scrollTop||0:0
+ const tabs=[!s.auto&&'Junk',s.profitTab&&'Profitable',s.held&&'Held',s.ledger&&'Sold'].filter(Boolean)
+ if(!tabs.includes(tab))tab=tabs[0]
+ const rows=tab==='Sold'?sold:stacks.filter(x=>x.group===tab)
+ const r=rows.find(x=>x.id===slot)||rows[0];slot=r?.id
+ const valid=rows.filter(x=>!x.locked),total=valid.reduce((a,b)=>a+b.price,0)
+ const tools=(waiting?btn('Observe payment','payment'): '')+btn(closed?'Reopen merchant':'Close merchant','toggleMerchant')+(fixture==='shared'?btn(companion?'SellThat':'Other companion','cycle'):'')
+ $('screen').innerHTML='<div class="toolbar tools">'+tools+'<small>'+(closed?'Closed':fixture==='left'?'Docked left':'Docked right')+'</small></div><div id=dock style="flex-direction:'+(fixture==='left'?'row-reverse':'row')+'"><div class=merchant><h2>Merchant</h2><small>Stormwind · Trade District</small><div class=well>General goods</div><div class=well>Repairs</div><div class=well>Buyback · '+sold.length+'</div></div><section class=panel id=panel></section></div>'
+ if(closed)$('dock').querySelector('.merchant').hidden=true;if(fixture==='tight'){$('panel').innerHTML='<p>No space beside the merchant. Move the merchant to reopen.</p>';return}if(closed||!s.window||companion||!tab){$('panel').innerHTML='<p class=well>'+(closed?'Merchant closed.':companion?'Other companion active.':sold.length+' sales · Review window off.')+'</p>';return}
+ $('panel').innerHTML='<div class=tabs>'+tabs.map(k=>btn(k,'tab:'+k,k===tab)).join('')+'</div><div id=stacks style="height:'+($('short').checked?96:160)+'px">'+(rows.map(x=>'<div class=stack>'+btn(x.name+' × '+x.qty+($('long').checked?' · Long vendor item name':''),'slot:'+x.id,x.id===slot)+money(x.price)+(tab==='Sold'?'<span>Sold</span>':btn(x.locked?'Locked':'Sell','sell:'+x.id,false,x.locked||!!waiting))+'</div>').join('')||'<small>No items.</small>')+'</div>'+(r?'<div class=well><b>'+r.name+' × '+r.qty+'</b><small>'+(r.locked?'KeepThat · Protected':tab==='Held'?'Historical high · Review before selling':tab==='Sold'?'Confirmed sale':'Vendor payout '+money(r.price))+'</small>'+(tab==='Held'?chart(r.id,true)+'<small>Gold line · Vendor payout　Band · Threshold</small>':'')+'</div>':'')+'<div class=line><span>'+valid.length+' stacks · '+new Set(valid.map(x=>x.name)).size+' items · '+money(total)+'</span>'+(tab==='Sold'?'':btn('Sell All','batch',false,!valid.length||!!waiting))+'</div>'+(tab==='Held'?'<small>Held and protected items can still be sold from your bags.</small>':'')
+ $('stacks').scrollTop=before
+}
+function request(id){
+ pending=stacks.filter(x=>x.group===tab&&!x.locked&&(!id||x.id===id)).map(x=>({...x}))
+ if(!pending.length)return
+ if(id||!s.confirm)return confirmSale()
+ modal('Sell '+pending.length+' stacks?', '<p>'+pending.map(x=>x.name+' × '+x.qty).join(', ')+'</p><p>'+pending.reduce((n,x)=>n+x.qty,0)+' items · '+money(pending.reduce((n,x)=>n+x.price,0))+'</p><small>'+(tab==='Held'?'Override price warnings. Locked stacks stay in your bags.':'Sell all eligible stacks at the current vendor price.')+'</small><div class=tools>'+btn('Simulate stale price','stale')+btn('Change quantity','quantity')+btn('Sell these stacks','confirm')+'</div>')
+}
+function confirmSale(){
+ if(!pending)return
+ const ok=pending.every(x=>stacks.some(y=>!y.locked&&x.id===y.id&&x.price===y.price&&x.qty===y.qty&&y.group===tab))
+ if(ok&&fixture==='pending'){waiting=pending;pending=null;$('dialog').close();notify('Bag changed. Waiting for payment.');merchant(true);return}
+ if(ok)record(pending)
+ notify(ok?pending.length+' stacks sold':'Price or quantity changed. Nothing sold. Review the updated stacks.')
+ pending=null;$('dialog').close();merchant(true);paint(true)
+}
+function closeWin(){moves=null;$('win').style.display='none';$('reopen').hidden=false}
+function showWin(){$('win').style.display='flex';$('reopen').hidden=true}
+function run(key){
+ const [cmd,arg]=key.split(':'),d=$('dialog')
+ switch(cmd){
+ case 'retry':failed=null;fixture='regular';$('fixture').value=fixture;paint();return
+ case 'acceptColor':{const color=colorDraft;colorDraft=null;return commit({color})}
+ case 'cancelColor':colorDraft=null;break
+ case 'copyProfile':case 'deleteProfile':case 'resetProfile':{
+ const action=cmd==='copyProfile'?'Copy from '+$('source').value:cmd==='deleteProfile'?'Delete '+$('remove').value:'Reset '+profile
+ return modal(esc(action)+'?', '<p>Only profile settings will change. Sales and ledger records are safe.</p>'+btn('Confirm','applyProfile:'+cmd))
+ }
+ case 'applyProfile':{
+ d.close()
+ if(arg==='deleteProfile'){profiles.delete($('remove').value);paint();return}
+ profiles.set(profile,structuredClone(arg==='copyProfile'?profiles.get($('source').value):defaults));return switchTo(profile)
+ }
+ case 'payment':if(waiting){record(waiting);waiting=null;notify('Payment confirmed.')}break
+ case 'summary':case 'visible':return exportLog(cmd==='summary')
+ case 'selectText':d.querySelector('textarea').select();return
+ case 'clear':return confirmClear()
+ case 'erase':log=[];d.close();notify('Diagnostic history cleared. Recording continues.');break
+ case 'source':channel=arg===channel?'both':arg;finance();return
+ case 'day':case 'detail':
+ previous=key;offsetY=$('pad').scrollTop;detail=cmd==='day'?'Daily values':arg;finance()
+ if(cmd==='day')$('pad').querySelectorAll('td:first-child')[+arg].scrollIntoView({block:'center'})
+ return
+ case 'back':detail='';finance();$('pad').scrollTop=offsetY;document.querySelector('[data-do="'+previous+'"]')?.focus({preventScroll:true});return
+ case 'view':showWin();return go(arg)
+ case 'page':return navigate(arg)
+ case 'undo':if(undo){Object.assign(s,undo);undo=null;changes++;msg='Undone';paint(true)}return
+ case 'preset':{const [points,profit,margin,limit]=presets[arg];return commit({points,profit,margin,limit,absolute:false})}
+ case 'restore':return commit({ignored:s.ignored.filter((_,i)=>i!==+arg)})
+ case 'create':case 'save':{const name=$('newname').value.trim();if(!name||[...profiles.keys()].some(k=>k.toLowerCase()===name.toLowerCase())){$('problem').textContent='Choose a unique, non-empty profile name.';return}profiles.set(name,structuredClone(cmd==='save'?s:defaults));return switchTo(name)}
+ case 'move':moves={x:s.x,y:s.y};break
+ case 'cancel':moves=null;break
+ case 'done':{const v=moves;moves=null;commit(v);break}
+ case 'position':return commit({x:8,y:12})
+ case 'sort':reverse=!reverse;report();document.querySelector('.item[aria-pressed=true]')?.scrollIntoView({block:'nearest'});return
+ case 'item':selected=+arg;{const y=$('list').scrollTop;drawList();$('list').scrollTop=y;document.querySelector('.item[aria-pressed=true]').focus({preventScroll:true})}return
+ case 'filter':modal('Categories','<div id=cat>'+['All items','Cloth','Metal','Other'].map(k=>'<p><label><input type=checkbox value="'+k+'" '+((k==='All items'?filters.size===3:filters.has(k))?'checked':'')+'> '+k+'</label></p>').join('')+'</div>'+btn('Apply','apply'));$('cat').onchange=e=>{const [all,...list]=$('cat').querySelectorAll('input');if(e.target===all)list.forEach(i=>i.checked=all.checked);all.checked=list.every(i=>i.checked)};return
+ case 'apply':filters=new Set([...$('cat').querySelectorAll('input:checked')].map(i=>i.value).filter(k=>k!=='All items'));d.close();drawList();return
+ case 'actions':return modal('Item actions','<p>'+items[selected-1].name+'</p>'+btn('Ignore item','ignore')+btn('Add to shopping list','stage',false,selected%7===0||fixture==='stale')+'<small>'+(selected%7===0?'KeepThat protection active.':fixture==='stale'?'Current price unavailable.':'Practice only.')+'</small>')
+ case 'ignore':d.close();return commit({ignored:[...s.ignored,items[selected-1].name]})
+ case 'stage':d.close();log.unshift('Shopping list · '+items[selected-1].name);notify('Added to the simulated shopping list.');return
+ case 'tab':tab=arg;slot=null;merchant();return
+ case 'slot':slot=+arg;merchant(true);return
+ case 'sell':return request(+arg)
+ case 'batch':return request()
+ case 'stale':case 'quantity':stacks.find(r=>r.id===pending[0].id)[cmd==='stale'?'price':'qty']++;notify('Simulated change. Confirm to recheck.');d.querySelector('[data-do="'+cmd+'"]').textContent='Changed ✓';return
+ case 'confirm':return confirmSale()
+ case 'toggleMerchant':waiting=null;if(closed)openMerchant();else closed=true;merchant();return
+ case 'cycle':companion=!companion;merchant();return
+ case 'dismiss':pending=null;d.close();return
+ case 'close':return closeWin()
+ }
+ paint(true)
+}
+document.onclick=e=>{const b=e.target.closest('button[data-do]');if(b&&!b.disabled)run(b.dataset.do)}
+$('dialog').oncancel=()=>pending=null
+$('fixture').onchange=e=>{fixture=e.target.value;if(view==='finance'){detail='';channel=fixture==='ah'?'a':'both'}failed=fixture==='error'?page:null;colorDraft=null;moves=null;if(view==='vendor'){openMerchant(false)}paint()}
+$('width').onchange=e=>$('win').style.setProperty('--width',e.target.value+'px')
+$('short').onchange=e=>{$('win').classList.toggle('short',e.target.checked);$('win').style.setProperty('--height',e.target.checked?'390px':'680px');if(view==='vendor')merchant(true)}
+$('long').onchange=()=>paint(true)
+$('refresh').onclick=()=>{if(view==='finance')return notify('Finance data unchanged');if(view==='settings'&&document.querySelector('.field input:focus'))return;paint(true)}
+$('restart').onclick=()=>location.reload()
+$('reopen').onclick=()=>{showWin();if(view==='vendor')openMerchant();paint()}
+document.onkeydown=e=>{if(e.key==='Escape'&&!$('dialog').open){if(view==='finance'&&detail)run('back');else if(colorDraft)run('cancelColor');else if(moves)run('cancel');else closeWin()}}
+window.onmessage=e=>{if(e.source===document.querySelector('iframe')?.contentWindow&&e.data==='back')closeWin()}
+go('settings')
+</script></html>

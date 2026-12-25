@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype 2: Profit Desk — SellThat UX Lab</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* Prototype 2: Profit Desk — Split Master-Detail Workspace */
+  .pd-nav {
+    height: 40px;
+    padding: 0 12px;
+    background: #12141b;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .pd-tabs { display: flex; height: 100%; gap: 4px; }
+  .pd-tab {
+    background: none; border: none; color: var(--text-2);
+    font-size: 12.5px; font-weight: 500; padding: 0 11px;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    border-bottom: 2px solid transparent;
+  }
+  .pd-tab:hover { color: var(--text); }
+  .pd-tab.active { color: var(--gold); border-bottom-color: var(--gold); font-weight: 600; }
+  .pd-pill-cnt { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: rgba(255,255,255,0.08); }
+  .pd-tab.active .pd-pill-cnt { background: var(--gold-bg); color: var(--gold); }
+
+  .pd-toolbar {
+    padding: 7px 12px;
+    background: #0e1016;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .pd-search {
+    background: #090a0d; border: 1px solid var(--border-strong); color: var(--text);
+    border-radius: 5px; padding: 4px 9px; font-size: 12px; width: 170px; outline: none;
+  }
+  .pd-search:focus { border-color: var(--gold); }
+  .pd-filter {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--text-2); border-radius: 99px; padding: 3px 9px; font-size: 11px; cursor: pointer;
+  }
+  .pd-filter.active { background: var(--gold-bg); border-color: var(--border-gold); color: var(--gold); }
+
+  .pd-split {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.15fr 0.95fr;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .pd-list {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .pd-list-head {
+    display: grid;
+    grid-template-columns: 1fr 40px 84px 66px;
+    padding: 6px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-3);
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.015);
+  }
+  .pd-list-head span:not(:first-child) { text-align: right; }
+
+  .pd-list-scroll { flex: 1; overflow-y: auto; }
+  .pd-group-hdr {
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gold-dim);
+    background: rgba(255,255,255,0.025);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .pd-row {
+    display: grid;
+    grid-template-columns: 1fr 40px 84px 66px;
+    align-items: center;
+    padding: 7px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .pd-row:hover { background: var(--surface-hover); }
+  .pd-row.selected { background: rgba(240, 192, 90, 0.11); box-shadow: inset 2px 0 0 var(--gold); }
+  .pd-row.staged { opacity: 0.5; }
+  .pd-item-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .pd-ico {
+    width: 24px; height: 24px; border-radius: 4px; flex-shrink: 0;
+    background: linear-gradient(135deg, #2d2316, #5e441c);
+    border: 1px solid rgba(240, 192, 90, 0.35);
+    display: grid; place-items: center; font-size: 12px;
+  }
+  .pd-name { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pd-sub { font-size: 10.5px; color: var(--text-3); }
+
+  .pd-inspector {
+    background: #0d0f15;
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pd-verdict-box {
+    border-radius: 6px;
+    padding: 9px 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .pd-verdict-box.good { background: var(--green-bg); border: 1px solid var(--green-border); }
+  .pd-verdict-box.hold { background: var(--amber-bg); border: 1px solid var(--amber-border); }
+
+  .pd-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .pd-kpi { background: #141721; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; }
+  .pd-kpi-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-3); }
+  .pd-kpi-val { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+
+  .pd-card { background: #141721; border: 1px solid var(--border); border-radius: 6px; padding: 9px 11px; }
+  .pd-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .pd-card-title { font-size: 11.5px; font-weight: 600; color: var(--text); }
+  .pd-range-btn {
+    background: none; border: 1px solid transparent; color: var(--text-3);
+    font-size: 10.5px; padding: 2px 6px; border-radius: 4px; cursor: pointer;
+  }
+  .pd-range-btn.active { background: var(--gold-bg); border-color: var(--border-gold); color: var(--gold); }
+  .pd-kv { display: flex; justify-content: space-between; font-size: 11.5px; padding: 3px 0; color: var(--text-2); border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .pd-kv:last-child { border-bottom: none; }
+  .pd-kv b { color: var(--text); font-weight: 500; }
+
+  /* Slim bottom Sell-Next strip attached below AH */
+  .pd-sellbar {
+    margin-top: 6px;
+    background: #0a0b0e;
+    border: 1px solid var(--border-gold);
+    border-radius: 7px;
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .ah-shell.mode-era .pd-inspector { padding: 8px 10px; gap: 7px; }
+  .ah-shell.mode-era .pd-kpi { padding: 5px 7px; }
+</style>
+</head>
+<body>
+<header class="studio-bar" id="studio-bar"></header>
+
+<main class="stage">
+  <div class="proto-intro">
+    <div>
+      <h1>Prototype 2: "Profit Desk" — Split Master-Detail with Price Zones</h1>
+      <p>Calm, high-trust workspace. Scan ranked items on the left; immediately verify the visual Trend / Buy / Hold price zones and your past sell speed on the right—no popups needed. Includes a slim Sell-Next strip beneath the AH.</p>
+    </div>
+    <button class="btn-decision-trigger" onclick="SellThatEval.openDrawer('proto2_profit_desk')">★ Pick Prototype 2 &amp; Decide</button>
+  </div>
+
+  <div class="ah-shell mode-forever" id="ah-shell">
+    <div class="ah-window">
+      <div class="ah-titlebar">
+        <span id="win-title">Auction House — SellThat (Profit Desk)</span>
+        <span class="ah-titlebar-meta">
+          <span id="meta-scan">Auctionator 18m ago</span>
+          <span>·</span>
+          <span>Faction AH (5%)</span>
+        </span>
+      </div>
+      <div class="ah-body" id="ah-body"></div>
+    </div>
+    <div class="ah-bottom-tabs" id="ah-bottom-tabs"></div>
+    <div id="pd-sellbar-slot"></div>
+  </div>
+</main>
+
+<script src="shared.js"></script>
+<script>
+const E = window.SellThatEval;
+const D = E.DATA;
+
+let envMode = 'forever';
+let ahTab = 'sellthat';
+let page = 'sell';      // 'sell' | 'buy' | 'finance'
+let filter = 'all';     // 'all' | 'high' | 'hold'
+let sortBy = 'profit';  // 'profit' | 'risk'
+let searchQ = '';
+let selectedId = D.sellReady[0].id;
+let trendRange = '30d';
+let stale = false;
+let stagedIds = new Set();
+let showWaiting = false;
+let lastStaged = null;
+
+function renderStudio() {
+  document.getElementById('studio-bar').innerHTML = E.renderStudioBar('p2') + `
+    <div class="studio-controls">
+      <div class="seg-group">
+        <button class="seg-btn ${envMode==='forever'?'active':''}" onclick="setEnv('forever')">AH · Forever</button>
+        <button class="seg-btn ${envMode==='era'?'active':''}" onclick="setEnv('era')">AH · Classic Era</button>
+        <button class="seg-btn ${envMode==='standalone'?'active':''}" onclick="setEnv('standalone')">Standalone /st</button>
+      </div>
+      <button class="btn-ghost" onclick="stale=!stale; renderAll();">${stale ? '⚠ Stale Scan: ON' : '✓ Scan: Fresh'}</button>
+      <button class="btn-decision-trigger" onclick="SellThatEval.openDrawer()">Decisions &amp; Export</button>
+    </div>
+  `;
+}
+
+function setEnv(m) {
+  envMode = m;
+  if (m === 'standalone') ahTab = 'sellthat';
+  document.getElementById('ah-shell').className = 'ah-shell mode-' + m;
+  renderAll();
+}
+
+function setPage(p) {
+  page = p;
+  filter = 'all';
+  if (p === 'sell') selectedId = D.sellReady[0].id;
+  if (p === 'buy') selectedId = D.buyFlips[0].id;
+  renderAll();
+}
+
+function stageItem(id) {
+  if (envMode === 'standalone') { E.toast('Open Auction House to stage items.'); return; }
+  const it = D.sellReady.find(x => x.id === id) || D.sellHold.find(x => x.id === id);
+  if (!it) return;
+  stagedIds.add(id);
+  lastStaged = it;
+  E.toast(`Staged ${it.name} ×${it.qty} in Auctionator Selling.`);
+  renderAll();
+}
+
+function stageNextFromBar() {
+  const next = D.sellReady.find(x => !stagedIds.has(x.id));
+  if (!next) { E.toast('All ready stacks are staged!'); return; }
+  stagedIds.add(next.id);
+  lastStaged = next;
+  ahTab = 'atr-selling';
+  E.toast(`Staged ${next.name} ×${next.qty} directly into Auctionator Selling.`);
+  renderAll();
+}
+
+function getSellRows() {
+  let ready = D.sellReady.filter(it => {
+    if (searchQ && !it.name.toLowerCase().includes(searchQ)) return false;
+    if (filter === 'high' && it.conf !== 'High') return false;
+    if (filter === 'hold') return false;
+    return true;
+  });
+  let holds = (filter === 'all' || filter === 'hold') ? D.sellHold.filter(it => !searchQ || it.name.toLowerCase().includes(searchQ)) : [];
+  return { ready, holds };
+}
+
+function getBuyRows() {
+  let list = D.buyFlips.filter(it => {
+    if (searchQ && !it.name.toLowerCase().includes(searchQ)) return false;
+    if (filter === 'high' && it.conf !== 'High') return false;
+    return true;
+  });
+  if (sortBy === 'profit') list = [...list].sort((a, b) => b.projectedProfit - a.projectedProfit);
+  return list;
+}
+
+function renderInspector() {
+  const atAH = envMode !== 'standalone';
+  if (page === 'sell') {
+    const it = D.sellReady.find(x => x.id === selectedId) || D.sellHold.find(x => x.id === selectedId) || D.sellReady[0];
+    const isHold = !!it.dropPct;
+    const isStaged = stagedIds.has(it.id);
+    return `
+      <div class="pd-verdict-box ${isHold ? 'hold' : 'good'}">
+        <div>
+          <div style="font-size:13.5px;font-weight:700;color:${E.qualityColor(it.quality)}">${it.icon} ${it.name} ×${it.qty}</div>
+          <div style="font-size:11.5px;color:var(--text);margin-top:2px">
+            ${isHold
+              ? `⏸ Hold: dipped ${it.dropPct}% below trend (${E.fmtMoney(it.trendUnit)})`
+              : `✓ Post at ${E.fmtMoney(it.suggestUnit)} each · ${it.conf} confidence`}
+          </div>
+        </div>
+        <button class="${isHold ? 'btn-ghost' : 'btn-wow'}" ${!atAH ? 'disabled' : ''} onclick="stageItem(${it.id})">
+          ${isStaged ? 'Staged ✓' : (atAH ? (isHold ? 'Sell anyway' : 'Stage →') : 'At AH')}
+        </button>
+      </div>
+
+      <div class="pd-kpis">
+        <div class="pd-kpi">
+          <div class="pd-kpi-lbl">${isHold ? 'Extra if Wait' : 'Projected Profit'}</div>
+          <div class="pd-kpi-val num" style="color:${isHold ? 'var(--amber)' : 'var(--green)'}">
+            ${isHold ? E.fmtSigned(it.extraIfWait, true) : E.fmtSigned(it.projectedProfit, true)}
+          </div>
+        </div>
+        <div class="pd-kpi">
+          <div class="pd-kpi-lbl">Return</div>
+          <div class="pd-kpi-val num" style="color:var(--gold)">${it.marginPct ? '+' + it.marginPct + '%' : (isHold ? '-' + it.dropPct + '%' : 'Zero basis')}</div>
+        </div>
+        <div class="pd-kpi">
+          <div class="pd-kpi-lbl">Price Days</div>
+          <div class="pd-kpi-val num">${it.days}d <span style="font-size:10.5px;color:var(--text-3);font-weight:400">/ 14d</span></div>
+        </div>
+      </div>
+
+      <div class="pd-card">
+        <div class="pd-card-head">
+          <span class="pd-card-title">Price vs. Robust Trend</span>
+          <div>
+            ${['7d','30d','90d'].map(r => `<button class="pd-range-btn ${trendRange===r?'active':''}" onclick="trendRange='${r}'; renderAll();">${r}</button>`).join('')}
+          </div>
+        </div>
+        ${E.zoneChartSVG(it.trend[trendRange], it.trendLine, 'sell')}
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-3);margin-top:4px">
+          <span><span style="color:var(--gold)">---</span> Trend ${E.fmtMoney(it.trendUnit)}</span>
+          <span><span style="color:var(--amber)">■</span> &lt;85% Hold zone</span>
+          <span>Now: <strong style="color:var(--text)">${E.fmtMoney(it.currentUnit)}</strong></span>
+        </div>
+      </div>
+
+      <div class="pd-card">
+        <div class="pd-card-head"><span class="pd-card-title">Math &amp; Own History</span><span style="font-size:10.5px;color:var(--text-3)">${it.age}</span></div>
+        ${it.basisLabel ? `<div class="pd-kv"><span>Cost basis</span><b>${it.basisLabel}</b></div>` : ''}
+        <div class="pd-kv"><span>Auction house cut</span><b>Faction house (5%)</b></div>
+        ${it.mine ? `<div class="pd-kv"><span>Your past results</span><b>${it.mine.sold}/${it.mine.posts} sold · ${it.mine.realized}</b></div>` : ''}
+        ${it.speed ? `<div class="pd-kv"><span>Sale speed</span><b>${it.speed}</b></div>` : ''}
+        <div class="pd-kv"><span>Source</span><b>${it.source || 'Auctionator'}</b></div>
+      </div>
+    `;
+  }
+
+  // Buy inspector
+  const it = D.buyFlips.find(x => x.id === selectedId) || D.buyFlips[0];
+  return `
+    <div class="pd-verdict-box good">
+      <div>
+        <div style="font-size:13.5px;font-weight:700;color:${E.qualityColor(it.quality)}">${it.icon} ${it.name} ×${it.qty}</div>
+        <div style="font-size:11.5px;color:var(--text);margin-top:2px">Buy ≤ ${E.fmtMoney(it.buyUnit)} (${it.pctOfTrend}% of trend) → Sell ~${E.fmtMoney(it.trendUnit)}</div>
+      </div>
+      <button class="btn-green" ${!atAH ? 'disabled' : ''} onclick="E.toast('Opened Auctionator Shopping for ${it.name}.')">${atAH ? 'Search →' : 'At AH'}</button>
+    </div>
+
+    <div class="pd-kpis">
+      <div class="pd-kpi"><div class="pd-kpi-lbl">Projected Profit</div><div class="pd-kpi-val num" style="color:var(--green)">${E.fmtSigned(it.projectedProfit, true)}</div></div>
+      <div class="pd-kpi"><div class="pd-kpi-lbl">Profit / 1g Risk</div><div class="pd-kpi-val num" style="color:var(--gold)">${it.riskRatio}</div></div>
+      <div class="pd-kpi"><div class="pd-kpi-lbl">Budget Cost</div><div class="pd-kpi-val num">${E.fmtMoney(it.totalCost)}</div></div>
+    </div>
+
+    <div class="pd-card">
+      <div class="pd-card-head">
+        <span class="pd-card-title">≤70% Buy Zone Chart</span>
+        <div>
+          ${['7d','30d','90d'].map(r => `<button class="pd-range-btn ${trendRange===r?'active':''}" onclick="trendRange='${r}'; renderAll();">${r}</button>`).join('')}
+        </div>
+      </div>
+      ${E.zoneChartSVG(it.trend[trendRange], it.trendLine, 'buy')}
+      <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-3);margin-top:4px">
+        <span><span style="color:var(--gold)">---</span> Trend ${E.fmtMoney(it.trendUnit)}</span>
+        <span><span style="color:var(--green)">■</span> ≤70% Buy zone</span>
+        <span>Today: <strong style="color:var(--green)">${E.fmtMoney(it.buyUnit)}</strong></span>
+      </div>
+    </div>
+
+    <div class="pd-card">
+      <div class="pd-card-head"><span class="pd-card-title">Liquidity &amp; Safety</span><span class="tag tag-green">${it.conf}</span></div>
+      <div class="pd-kv"><span>Sale speed</span><b>${it.speed}</b></div>
+      <div class="pd-kv"><span>Spread (volatility)</span><b>${it.spread} (calm ≤ 35%)</b></div>
+      <div class="pd-kv"><span>Your past results</span><b>${it.mine.sold}/${it.mine.posts} sold · ${it.mine.realized}</b></div>
+      <div class="pd-kv"><span>Source</span><b>${it.source}</b></div>
+    </div>
+  `;
+}
+
+function renderSplitContent() {
+  if (page === 'finance') {
+    const f = D.finance;
+    return `<div style="padding:14px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="pd-card">
+        <div class="pd-card-head"><span class="pd-card-title">Projected vs. Realized (7 Days)</span><span class="tag tag-green">${f.accuracyPct}% accuracy</span></div>
+        <div style="font-size:22px;font-weight:700;color:var(--green);margin:4px 0" class="num">${E.fmtSigned(f.weekRealized, false)}</div>
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:10px">Projected ${E.fmtSigned(f.weekProjected, true)} across ${f.matchedSales} matched invoices · ${f.unmatchedSales} unmatched</div>
+        <div class="pd-kv"><span>Characters included</span><b>Bankalt, Mainchar</b></div>
+        <div class="pd-kv"><span>Offline gaps</span><b>None recorded</b></div>
+      </div>
+      <div class="pd-card">
+        <div class="pd-card-head"><span class="pd-card-title">Gold by Source</span><span style="font-size:11px;color:var(--text-3)">Exact copper</span></div>
+        ${f.sources.map(s => `<div class="pd-kv"><span>${s.name}</span><b class="num" style="color:${s.copper>=0?'var(--green)':'var(--coral)'}">${E.fmtSigned(s.copper, false)}</b></div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  let listHtml = '';
+  if (page === 'sell') {
+    const { ready, holds } = getSellRows();
+    listHtml += `<div class="pd-group-hdr"><span>Meets profit goals</span><span>${ready.length}</span></div>`;
+    ready.forEach(it => {
+      listHtml += `<div class="pd-row ${it.id===selectedId?'selected':''} ${stagedIds.has(it.id)?'staged':''}" onclick="selectedId=${it.id}; renderAll();">
+        <div class="pd-item-cell">
+          <div class="pd-ico">${it.icon}</div>
+          <div style="min-width:0">
+            <div class="pd-name" style="color:${E.qualityColor(it.quality)}">${it.name}</div>
+            <div class="pd-sub">${stagedIds.has(it.id) ? 'Staged ✓' : it.conf + ' · Post ' + E.fmtMoney(it.suggestUnit)}</div>
+          </div>
+        </div>
+        <div class="num" style="text-align:right;font-size:12px">×${it.qty}</div>
+        <div class="num" style="text-align:right;font-size:12.5px;font-weight:600;color:var(--green)">${E.fmtSigned(it.projectedProfit, true)}</div>
+        <div style="display:flex;justify-content:flex-end">${E.sparkSVG(it.trend['30d'], '#60a5fa', 54, 16)}</div>
+      </div>`;
+    });
+
+    if (holds.length) {
+      listHtml += `<div class="pd-group-hdr" style="color:var(--amber)"><span>Hold — below 85% trend</span><span>${holds.length}</span></div>`;
+      holds.forEach(it => {
+        listHtml += `<div class="pd-row ${it.id===selectedId?'selected':''}" onclick="selectedId=${it.id}; renderAll();">
+          <div class="pd-item-cell">
+            <div class="pd-ico">${it.icon}</div>
+            <div style="min-width:0">
+              <div class="pd-name" style="color:${E.qualityColor(it.quality)}">${it.name}</div>
+              <div class="pd-sub" style="color:var(--amber)">-${it.dropPct}% dip · Hold</div>
+            </div>
+          </div>
+          <div class="num" style="text-align:right;font-size:12px">×${it.qty}</div>
+          <div class="num" style="text-align:right;font-size:12px;color:var(--amber)">+${E.fmtMoney(it.extraIfWait, true)}</div>
+          <div style="display:flex;justify-content:flex-end">${E.sparkSVG(it.trend['30d'], '#fbbf24', 54, 16)}</div>
+        </div>`;
+      });
+    }
+
+    listHtml += `<div class="pd-group-hdr" style="cursor:pointer;color:var(--text-2)" onclick="showWaiting=!showWaiting; renderAll();">
+      <span>${showWaiting?'▾':'▸'} Better at vendor (2) · Waiting for price days (2)</span><span>4</span>
+    </div>`;
+    if (showWaiting) {
+      D.sellVendor.forEach(v => {
+        listHtml += `<div class="pd-row" style="cursor:default;opacity:0.75">
+          <div class="pd-item-cell"><div class="pd-ico">${v.icon}</div><div><div class="pd-name">${v.name}</div><div class="pd-sub" style="color:var(--sky)">Vendor pays ${E.fmtMoney(v.vendorTotal)} (beats AH)</div></div></div>
+          <div class="num" style="text-align:right;font-size:12px">×${v.qty}</div><div></div><div></div>
+        </div>`;
+      });
+      D.sellWaiting.forEach(w => {
+        listHtml += `<div class="pd-row" style="cursor:default;opacity:0.65">
+          <div class="pd-item-cell"><div class="pd-ico">${w.icon}</div><div><div class="pd-name">${w.name}</div><div class="pd-sub">${w.reason}</div></div></div>
+          <div class="num" style="text-align:right;font-size:12px">×${w.qty}</div><div></div><div></div>
+        </div>`;
+      });
+    }
+  } else {
+    const buys = getBuyRows();
+    listHtml += `<div class="pd-group-hdr"><span>Within 52g budget (38g 40s used)</span><span>${buys.length}</span></div>`;
+    buys.forEach(it => {
+      listHtml += `<div class="pd-row ${it.id===selectedId?'selected':''}" onclick="selectedId=${it.id}; renderAll();">
+        <div class="pd-item-cell">
+          <div class="pd-ico">${it.icon}</div>
+          <div style="min-width:0">
+            <div class="pd-name" style="color:${E.qualityColor(it.quality)}">${it.name}</div>
+            <div class="pd-sub">${it.pctOfTrend}% of trend · ${it.riskRatio}</div>
+          </div>
+        </div>
+        <div class="num" style="text-align:right;font-size:12px">×${it.qty}</div>
+        <div class="num" style="text-align:right;font-size:12.5px;font-weight:600;color:var(--green)">${E.fmtSigned(it.projectedProfit, true)}</div>
+        <div style="display:flex;justify-content:flex-end">${E.sparkSVG(it.trend['30d'], '#4ade80', 54, 16)}</div>
+      </div>`;
+    });
+    listHtml += `<div class="pd-group-hdr" style="color:var(--text-3)"><span>▸ Outside remaining budget</span><span>${D.buyOutsideBudget.length}</span></div>`;
+  }
+
+  return `<div class="pd-split">
+    <div class="pd-list">
+      <div class="pd-list-head"><span>Item</span><span>Qty</span><span>Profit</span><span>30d</span></div>
+      <div class="pd-list-scroll">${listHtml}</div>
+    </div>
+    <div class="pd-inspector">${renderInspector()}</div>
+  </div>`;
+}
+
+function renderSellBar() {
+  const slot = document.getElementById('pd-sellbar-slot');
+  if (envMode === 'standalone') { slot.innerHTML = ''; return; }
+  const next = D.sellReady.find(x => !stagedIds.has(x.id));
+  if (!next) {
+    slot.innerHTML = `<div class="pd-sellbar">
+      <span style="font-size:12px;color:var(--green)">✓ Sell-Next Strip: All 5 ready stacks staged!</span>
+      <button class="btn-ghost" onclick="stagedIds.clear(); renderAll();">Reset Queue</button>
+    </div>`;
+    return;
+  }
+  slot.innerHTML = `<div class="pd-sellbar">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <span class="tag tag-gold">SELL NEXT</span>
+      <strong style="font-size:12.5px;color:${E.qualityColor(next.quality)}">${next.icon} ${next.name} ×${next.qty}</strong>
+      <span style="font-size:12px;color:var(--green);font-weight:600" class="num">${E.fmtSigned(next.projectedProfit, true)}</span>
+      <span style="font-size:11.5px;color:var(--text-2)">Suggest ${E.fmtMoney(next.suggestUnit)} ea · ${next.conf}</span>
+    </div>
+    <button class="btn-wow" onclick="stageNextFromBar()">Sell Next →</button>
+  </div>`;
+}
+
+function renderAll() {
+  renderStudio();
+  document.getElementById('win-title').textContent = envMode === 'standalone'
+    ? 'SellThat (/st) — Profit Desk (Read-Only Outside AH)'
+    : `Auction House (${envMode === 'era' ? 'Classic Era 804×339' : 'WoW Forever 784×502'}) — Profit Desk`;
+  document.getElementById('meta-scan').textContent = stale ? 'Scan 31h ago (Stale)' : 'Scan 18m ago';
+
+  const body = document.getElementById('ah-body');
+  if (envMode !== 'standalone' && ahTab !== 'sellthat') {
+    const it = lastStaged || D.sellReady[0];
+    body.innerHTML = `<div class="atr-sim">
+      <div class="atr-banner">
+        <span><strong>Auctionator → Selling Tab (Simulated)</strong> · Notice the Sell-Next strip below stays visible so you can stage the next stack without switching tabs!</span>
+        <button class="btn-ghost" onclick="ahTab='sellthat'; renderAll();">← Back to Profit Desk</button>
+      </div>
+      <div class="atr-staged-card">
+        <div>
+          <div style="font-size:11px;color:var(--gold);font-weight:700">STAGED IN SELLING</div>
+          <div style="font-size:16px;font-weight:700;color:${E.qualityColor(it.quality)};margin-top:2px">${it.icon} ${it.name} ×${it.qty}</div>
+          <div style="font-size:12px;color:var(--text-2);margin-top:3px">Suggested: ${E.fmtMoney(it.suggestUnit || it.currentUnit)} · Projected net ${E.fmtSigned(it.projectedProfit || 0, true)}</div>
+        </div>
+        <button class="btn-wow" onclick="E.toast('Posted ${it.name} ×${it.qty}! Click Sell Next on the bottom strip for the next item.');">Post Auction</button>
+      </div>
+    </div>`;
+  } else {
+    const atAH = envMode !== 'standalone';
+    let html = '';
+    if (stale) {
+      html += `<div class="stale-banner">
+        <span>⚠ Auctionator scan is 31h old. Run a full scan to refresh projections.</span>
+        <button class="btn-wow" onclick="stale=false; E.toast('Opened Auctionator Full Scan.'); renderAll();">Scan Now</button>
+      </div>`;
+    }
+    html += `<div class="pd-nav">
+      <div class="pd-tabs">
+        <button class="pd-tab ${page==='sell'?'active':''}" onclick="setPage('sell')">Sell Bags <span class="pd-pill-cnt">${D.sellReady.length - stagedIds.size}</span></button>
+        <button class="pd-tab ${page==='buy'?'active':''}" onclick="setPage('buy')">Buy to Resell <span class="pd-pill-cnt">${D.buyFlips.length}</span></button>
+        <button class="pd-tab ${page==='finance'?'active':''}" onclick="setPage('finance')">Results <span class="pd-pill-cnt">+118g</span></button>
+      </div>
+      <div style="display:flex;gap:6px">
+        ${page==='buy' ? `<button class="btn-green" ${!atAH?'disabled':''} onclick="E.toast('Wrote 4 flips to Auctionator list SellThat: Flips.')">Write Shopping List</button>` : ''}
+        <button class="btn-ghost" onclick="E.toast('Swept fresh prices (9 ready/flip items).')">↻ Scan</button>
+        <button class="btn-ghost" onclick="E.toast('Opens existing Settings v4 window.')">⚙ Settings</button>
+      </div>
+    </div>`;
+
+    if (page !== 'finance') {
+      html += `<div class="pd-toolbar">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <input class="pd-search" placeholder="Filter items..." value="${searchQ}" oninput="searchQ=this.value.toLowerCase(); renderAll();">
+          <button class="pd-filter ${filter==='all'?'active':''}" onclick="filter='all'; renderAll();">All</button>
+          <button class="pd-filter ${filter==='high'?'active':''}" onclick="filter='high'; renderAll();">High Confidence</button>
+          ${page==='sell' ? `<button class="pd-filter ${filter==='hold'?'active':''}" onclick="filter='hold'; renderAll();">Hold (${D.sellHold.length})</button>` : ''}
+        </div>
+        ${page==='buy' ? `<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2)">
+          <span>Sort:</span>
+          <button class="pd-filter ${sortBy==='risk'?'active':''}" onclick="sortBy='risk'; renderAll();">Profit / 1g Risk</button>
+          <button class="pd-filter ${sortBy==='profit'?'active':''}" onclick="sortBy='profit'; renderAll();">Total Gold</button>
+        </div>` : `<span style="font-size:11px;color:var(--text-3)">Preset: Balanced · 5d trust rule</span>`}
+      </div>`;
+    }
+
+    html += renderSplitContent();
+    body.innerHTML = html;
+  }
+
+  const tabsEl = document.getElementById('ah-bottom-tabs');
+  tabsEl.innerHTML = envMode === 'standalone' ? '' : `
+    <button class="ah-tab-btn" onclick="E.toast('Blizzard Browse tab')">Browse</button>
+    <button class="ah-tab-btn" onclick="E.toast('Blizzard Auctions tab')">Auctions</button>
+    <button class="ah-tab-btn" onclick="E.toast('Auctionator Shopping tab')">Shopping</button>
+    <button class="ah-tab-btn ${ahTab==='atr-selling'?'active':''}" onclick="ahTab='atr-selling'; renderAll();">Selling (Auctionator)</button>
+    <button class="ah-tab-btn sellthat-tab ${ahTab==='sellthat'?'active':''}" onclick="ahTab='sellthat'; renderAll();">★ SellThat</button>
+  `;
+  renderSellBar();
+}
+
+E.mountDecisionDrawer();
+renderAll();
+</script>
+</body>
+</html>

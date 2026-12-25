@@ -1,0 +1,14 @@
+{
+  "era": {
+    "windows": {
+      "checks": ["integration switch", "advanced excludes integration switches", "Support summary opened", "diagnostic status", "Visible events opened", "only visible events"],
+      "eventSequence": [{"event": "PLAYER_LOGIN", "source": "injected"}]
+    }
+  },
+  "forever": {
+    "windows": {
+      "checks": ["integration switch", "advanced excludes integration switches", "Support summary opened", "diagnostic status", "Visible events opened", "only visible events"],
+      "eventSequence": [{"event": "PLAYER_LOGIN", "source": "injected"}]
+    }
+  }
+}

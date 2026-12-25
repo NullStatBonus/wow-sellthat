@@ -1,0 +1,28 @@
+{
+  "era": {
+    "foundation": {
+      "checks": ["version", "bridge", "hooks", "installed", "tab", "sweep", "one-off search", "scan", "purse", "purse survived reload", "audit", "clean"],
+      "eventSequence": [
+        {"event": "ADDON_LOADED", "source": "simulator"},
+        {"event": "PLAYER_LOGIN", "source": "injected"},
+        {"event": "AUCTION_HOUSE_SHOW", "source": "injected"},
+        {"event": "AUCTION_ITEM_LIST_UPDATE", "source": "injected"},
+        {"event": "ADDON_LOADED", "source": "simulator"},
+        {"event": "PLAYER_LOGIN", "source": "injected"}
+      ]
+    }
+  },
+  "forever": {
+    "foundation": {
+      "checks": ["version", "bridge", "hooks", "installed", "tab", "sweep", "one-off search", "scan", "purse", "purse survived reload", "audit", "clean"],
+      "eventSequence": [
+        {"event": "ADDON_LOADED", "source": "simulator"},
+        {"event": "PLAYER_LOGIN", "source": "injected"},
+        {"event": "AUCTION_HOUSE_SHOW", "source": "injected"},
+        {"event": "COMMODITY_SEARCH_RESULTS_UPDATED", "source": "injected"},
+        {"event": "ADDON_LOADED", "source": "simulator"},
+        {"event": "PLAYER_LOGIN", "source": "injected"}
+      ]
+    }
+  }
+}

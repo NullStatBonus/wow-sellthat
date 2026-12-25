@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SellThat · Review 73.3 · LibThatThat 14</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffda82;--line:#ffffff26;--ice:#a2e2ff;--muted:#b8c3d0}
+body{margin:0;display:flex;flex-direction:column;min-height:100dvh;background:#0d131c;color:#f4f5f7;font:14px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit;max-width:100%;min-width:0}
+button,select,label{cursor:pointer}
+button,input,select,textarea{padding:6px 10px;border-radius:5px;background:#192432;border:1px solid #3d4a5c}
+button:hover:enabled,select:hover{background:#26364a}
+button:disabled{cursor:default;color:#b3bbc7;background:#24282e;border-color:#525b66}
+button[aria-pressed=true]{color:var(--gold);border-color:#b39760}
+input[type=checkbox]{accent-color:var(--gold);vertical-align:middle;margin:0 4px 2px 0}
+header,footer,.row,.tabs,.bar,.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:14px 3vw;gap:14px;background:#0c121b;font-size:13px}
+header{border-bottom:1px solid var(--line)}
+header strong{font:700 20px Georgia,serif;color:var(--gold)}
+header small,footer,small,.dim{color:var(--muted);font-size:12px}
+header img{height:40px;width:40px}
+footer{justify-content:center;gap:14px;border-top:1px solid var(--line)}
+footer select{padding:4px 6px}
+#stage{position:relative;isolation:isolate;flex:1;display:grid;place-items:center;gap:24px;padding:32px 8px;align-content:center;
+ background:linear-gradient(#08132166,#050a12bb),url(../images/sellthat-market-panorama.png) center/cover}
+#stage.gray{filter:grayscale(1)}
+#stage.transparent{background-image:linear-gradient(#050b12c9,#050b12ed),url(../images/sellthat-market-panorama.png)}
+#stage>aside{display:flex;gap:8px 20px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:12px;color:#dce6ef;text-shadow:0 1px 3px black}
+kbd{display:inline-block;padding:1px 5px;color:white;border-radius:4px;background:#1e2834;border:1px solid #596576;box-shadow:0 2px #0a0f14;font:12px system-ui}
+#frame,dialog{background:var(--surface,#000);border:1px solid #aa8852;color:white;box-shadow:0 0 0 3px #100f0e,0 18px 60px #0009;
+  width:min(var(--width,720px),100%);padding:12px 14px;max-width:100%;font-size:14px;line-height:1.32}
+#frame{display:flex;flex-direction:column;height:var(--height,460px);container:window / inline-size;gap:10px}
+#frame[hidden],[hidden]{display:none!important}
+.transparent #frame{background:transparent;border-color:transparent;box-shadow:none;text-shadow:1px 1px 3px black}
+#frame button,dialog button{font-size:13px;line-height:1.18;min-height:28px;background:linear-gradient(#475261,#1c242e);
+ color:#fff2db;border:1px solid #8f9ca8;border-top-color:#bbc9d8;border-radius:1px;text-shadow:0 1px 2px black;padding:5px 10px}
+#frame button:hover:enabled,dialog button:hover:enabled{background:linear-gradient(#617e93,#374b60)}
+#frame button:active:enabled,dialog button:active:enabled{background:#1b2838;border-color:#587489}
+#frame button:disabled,dialog button:disabled{color:#b3bbc7;background:#24282e;border-color:#525b66}
+:focus-visible{outline:2px solid var(--ice);outline-offset:1px;box-shadow:0 0 0 4px #080f17}
+#frame .pick{position:relative;flex:1;min-width:0;border:1px solid var(--line);background:#10151c;text-align:left;padding:8px;color:#efefee}
+#frame .pick[aria-pressed=true]{box-shadow:inset 4px 0 var(--gold);background:#332817;color:var(--gold);border-color:#b39760}
+#frame .pick:hover:enabled{background:#243747}
+.bar,.between{justify-content:space-between}
+.bar{flex-wrap:nowrap;min-height:28px}
+.bar img{width:28px;height:28px}
+h1,h2,p{margin:0}h1,h2{color:var(--gold);font:normal 19px Georgia,serif}
+h1{flex:1}.bar button{flex:none}
+#content,.column{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;min-width:0}
+.scroll{overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;flex:1;min-height:0;scrollbar-color:#555f69 transparent}
+#content input,#content select,dialog textarea{background:#11161c;border-color:#535a64;border-radius:1px}
+#q{flex:1;min-width:60px}
+#events{padding:0;line-height:1.68;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#events p{padding:1px 0}
+.time{color:#b6c6d9}
+#actions{display:flex;flex-direction:column;gap:6px}
+#actions .row{flex-wrap:nowrap;gap:6px}
+#actions button{flex:1;overflow-wrap:anywhere}
+#status{font-size:13px;flex:none;padding:5px 9px;border-left:3px solid var(--tone);line-height:1.32;overflow-wrap:anywhere}
+#status strong{color:var(--tone)}
+[data-tone=info]{--tone:#7acbff}[data-tone=success]{--tone:#82e5ac}[data-tone=warning]{--tone:#ff983e}[data-tone=error]{--tone:#ff7889}
+#frame.small{gap:5px;padding:7px 12px}
+.small .column,.small #content,.small #actions{gap:3px}
+#frame.small #actions button{padding:2px 5px;min-height:24px;font-size:12px}
+.small #status{padding:2px 6px;font-size:12px}
+.small #events{line-height:1.36;font-size:13px}
+.small #q{padding:3px 6px}
+.small .bar img{width:23px;height:23px}
+dialog{width:min(460px,92vw);max-height:85dvh;overflow:auto;padding:16px;overscroll-behavior:contain}
+dialog::backdrop{background:#01050b9e}
+dialog>*+*{margin-top:14px}
+dialog textarea{display:block;width:100%;height:195px;resize:vertical;line-height:1.42}
+dialog.gray{filter:grayscale(1)}
+.money{white-space:nowrap}
+.coin{display:inline-block;width:11px;height:11px;margin-left:2px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,transparent 55%),currentColor;border:1px solid #fff9;box-shadow:inset -2px -2px #0004}
+.gold{color:#f7bb2b}.silver{color:#adbfcc}.copper{color:#d3824c}
+.entry{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;min-height:32px;border-bottom:1px solid var(--line)}
+#frame .entry .pick{padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0}
+#frame .entry button{min-height:25px;padding:3px 6px}
+#frame .entry button:last-child{min-width:65px}
+#frame .tabs{gap:4px;flex-wrap:nowrap}
+#frame .tabs .pick{padding:6px 7px;text-align:center}
+#frame .tabs .pick[aria-pressed=true]{box-shadow:inset 0 -3px var(--gold)}
+#frame .tabs .pick span{display:block;margin-top:5px}
+#frame .entry .money,.tabs .money{font-size:13px}
+#frame .tabs .money{display:block;white-space:normal}
+#rows{max-height:160px}
+.small #rows{max-height:96px}
+#frame .ledger{display:flex;width:100%;justify-content:space-between;border:0;border-bottom:1px solid var(--line);padding:9px}
+#frame .plot{display:flex;gap:5px;align-items:end;height:100px;border-bottom:1px solid var(--line);padding:0 8px;margin:8px 0}
+#frame .plot button{flex:1;min-height:3px;padding:0;background:#7ae2c4;border:0}
+#frame .plot button:hover{background:#bdefff}
+@container window (max-width:410px){
+ #frame .tabs .pick{font-size:12px;padding:6px 4px}
+ #content .row{gap:5px}
+ .bar small{display:none}
+ h1{font-size:16px}
+ #frame .entry button:last-child{min-width:49px}
+ .entry{gap:4px}
+ #frame .tabs .money{font-size:12px}
+}
+@media(max-width:850px){header,footer{justify-content:center;gap:9px}header .tabs{justify-content:center}}
+@media(max-width:440px){#stage{padding:20px 5px}header{padding:10px}header .tabs button{padding:6px 8px}}
+</style>
+<header>
+ <div class="row"><img src="../images/sellthat-purse.png" alt=""><div><strong>SellThat</strong><br><small>Review 73.3 · LibThatThat 14</small></div></div>
+ <div class="tabs" id="views" aria-label="Review surface"></div>
+ <div class="row"><select aria-label="Scenario" id="scenario"></select><button id="reset">Restart</button></div>
+</header>
+<div id="stage">
+ <section id="frame" aria-labelledby="title">
+  <div class="bar"><img src="../images/sellthat-purse.png" alt=""><h1 id="title"></h1><small id="context"></small><button id="close" aria-label="Close SellThat">×</button></div>
+  <div id="content"></div>
+  <div id="status" role="status"></div>
+  <div id="actions"></div>
+ </section>
+ <button id="reopen" hidden>Reopen SellThat</button>
+ <aside id="keys"><span><kbd>Tab</kbd> Focus</span><span><kbd>←</kbd> <kbd>→</kbd> Move between actions</span><span><kbd>Enter</kbd> Run once</span><span><kbd>Esc</kbd> Back</span></aside>
+</div>
+<footer>
+ <label>Window <select id="width"><option>720</option><option>340</option><option>580</option><option>940</option></select></label>
+ <label><input type="checkbox" id="short">270 high</label>
+ <label>Scale <select id="scale"><option>100%</option><option>75%</option></select></label>
+ <label>Background <select id="surface"><option>Black</option><option>Charcoal</option><option>0% opacity</option></select></label>
+ <label><input type="checkbox" id="long">Long labels</label>
+ <label><input type="checkbox" id="gray">Grayscale</label>
+ <label><input type="checkbox" id="combat">Combat</label>
+ <button id="other">KeepThat export</button>
+</footer>
+<footer class="controls"><span id="hint"></span><span id="metrics"></span><span>Synthetic data · No game actions</span></footer>
+<dialog id="popup" aria-labelledby="heading"></dialog>
+<script>
+const $ = id => document.getElementById(id)
+const win = $('frame'), body = $('content'), popup = $('popup')
+const scenarios = {
+  Log: {normal:'Recent events',empty:'No events',error:'Viewer unavailable',fallback:'Older provider'},
+  Report: {stale:'Stale quote',normal:'Current quote',changed:'Price changes on click',locked:'KeepThat protection',empty:'Empty bags',error:'Scan interrupted'},
+  Finance: {normal:'Both sources',empty:'No receipts'},
+  Merchant: {normal:'17 Junk stacks',pending:'Wait for payment',changed:'Changed quantity',locked:'New lock after first sale',empty:'Empty bags'}
+}
+const action = (id,label,blocked='',pick=null) => '<button data-run="'+id+'"'+
+  (blocked?' disabled aria-describedby="status" title="'+blocked+'"':'')+
+  (pick===null?'':' class="pick" aria-pressed="'+pick+'"')+'>'+label+'</button>'
+const money = n => '<span class="money">'+(n<0?'−':'')+
+  [Math.floor(Math.abs(n)/10000),Math.floor(Math.abs(n)/100)%100,Math.abs(n)%100]
+  .map((v,i)=>v+'<i aria-label="'+['gold','silver','copper'][i]+'" role="img" class="coin '+['gold','silver','copper'][i]+'"></i>').join(' ')+'</span>'
+const focus = id => document.querySelector('[data-run="'+id+'"]')?.focus({preventScroll:true})
+const labels = {info:'Info',warning:'Warning',success:'Success',error:'Error'}
+function status(kind,text){
+  $('status').dataset.tone=kind
+  $('status').innerHTML='<strong>'+labels[kind]+'</strong> · '+text
+}
+let view,scenario,dispatches=0,sales=0,source='both',financeDay=null,returnY=0
+let query='',log=[],items=[],selected=0,side='sell',stacks=[],tab='Junk',receipt=[],pending=null
+const count=()=>{$('metrics').textContent=dispatches+' requests · '+sales+' confirmed sales'}
+const copyText=()=>log.filter(l=>l.toLowerCase().includes(query.toLowerCase()))
+const safeEvents=()=>copyText().filter(line=>/\[INFO\] (\[core\] login|\[sweep\] items=\d+ fresh=\d+|\[audit\] checks=\d+ problems=\d+)$/.test(line))
+const summary=['SellThat 0.33.1','LibThatThat-1.0 embedded=14 active=14 status=matching',
+ 'Vendors and Auction House · Run Full Scan in Auctionator.','Recording is continuous. Review the last 200 events with /st log.',
+ 'client=1.60.1 interface=16001 scope=account foundation=false','fresh=5795','auctionator=working','keepthat=working','outside=working','checkthat=working'].join('\n')
+function newEvents(){
+  return Array.from({length:12},(_,i)=>{
+    const hour=String(i+6).padStart(2,'0')
+    const line=(min,area,info)=>hour+':'+min+' [SellThat] [INFO] ['+area+'] '+info
+    return [line('02:12','core','login'),line('02:13','sweep','items=5795 fresh=5795'),
+      line('02:15','profile','login scope=Private sample'),line('10:42','audit','checks=17 problems=0')]
+  }).flat()
+}
+function dialog(title,description,buttons,text,exit){
+  popup.innerHTML='<h2 id="heading">'+title+'</h2><p>'+description+'</p>'+
+    (text===undefined?'':'<textarea aria-label="Copy preview" readonly></textarea>')+
+    '<div class="row between">'+buttons+action('dismiss',exit||(text===undefined?'Cancel':'Close'))+'</div>'
+  const edit=popup.querySelector('textarea')
+  if(edit)edit.value=text
+  popup.showModal()
+  if(edit){edit.focus();edit.select()}
+  else focus('dismiss')
+}
+function preview(name,text){
+  const hint=name==='Visible events'?'Only shareable events from this filter.':name==='Support summary'?'Client and integration status. No event history.':'KeepThat · Saved item marks'
+  dialog(name,hint+' Press Ctrl+C to copy.',action('selectCopy','Select all'),text)
+}
+function setView(name,which='normal'){
+  view=name;scenario=which;win.hidden=false;$('reopen').hidden=true
+  $('views').innerHTML=Object.keys(scenarios).map(k=>action('view:'+k,k,'',view===k)).join('')
+  $('scenario').innerHTML=Object.entries(scenarios[view]).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')
+  $('scenario').value=which
+  dispatches=sales=selected=0;pending=null;receipt=[];query='';tab='Junk';source='both';financeDay=null;side='sell'
+  if(view==='Log')log=which==='empty'?[]:newEvents()
+  if(view==='Merchant')initMerchant()
+  if(view==='Report')initReport()
+  draw()
+}
+function draw(){
+  $('title').textContent='SellThat'+({Log:' Log',Report:'',Finance:' · Finance',Merchant:' · Vendor'})[view]
+  $('actions').replaceChildren()
+  $('actions').hidden=view!=='Log'
+  $('context').textContent=({Log:'Continuous recording',Report:'Auction House',Finance:'Character · 7 days',Merchant:'General goods'})[view]
+  $('hint').textContent=({Log:'Filter for login, then compare the two copies.',Report:'Sell stages one stack. Find opens a search.',Finance:'Select a day, then go Back.',Merchant:'Auto-sell is off. Scroll to the last stack.'})[view]
+  count()
+  if(view==='Log')renderLog()
+  if(view==='Report')report()
+  if(view==='Finance')finance()
+  if(view==='Merchant')merchant()
+}
+const logButtons=[
+  ['refresh','Refresh','Aktualisieren'],['select','Select all','Alles auswählen'],
+  ['clear','Clear','Diagnoseverlauf löschen'],['summary','Support summary','Supportzusammenfassung'],
+  ['visible','Visible events','Sichtbare Ereignisse']
+]
+function renderLog(){
+  if(scenario==='error'){
+    body.innerHTML='<div class="scroll"><h2>Log unavailable</h2><p>The window could not load. Recording continues.</p></div>'+action('retry','Retry')
+    status('error','Try opening the log again.')
+    return
+  }
+  body.innerHTML='<div class="row"><input id="q" type="search" aria-label="Search log" placeholder="Search log" autocomplete="off"><span class="dim" id="matches"></span></div>'+
+    '<div class="scroll" id="events" role="region" aria-label="Diagnostic history" tabindex="0"></div>'
+  $('q').value=query
+  $('q').oninput=()=>{query=$('q').value;updateLog()}
+  updateLog()
+}
+function updateLog(keep=false){
+  const y=keep?$('events').scrollTop:0,lines=copyText()
+  $('events').textContent=lines.join('\n')||(log.length?'No matching events.':'The log is empty.')
+  $('matches').textContent=lines.length+' / '+log.length
+  const empty=!log.length,none=!lines.length,hidden=!safeEvents().length
+  const reason=empty?'The log is empty.':none?'No matches. Change the search.':hidden?'No shareable events. Change the search.':''
+  const blocked={select:none&&reason,clear:empty&&reason,visible:hidden&&reason}
+  const long=$('long').checked
+  const compact=win.clientWidth<440
+  const cols=compact?2:win.clientWidth<680?(long?2:3):long?3:5
+  const footer=$('actions')
+  footer.replaceChildren()
+  for(let i=0;i<logButtons.length;){
+    const count=compact&&long&&i>0?1:cols
+    const row=document.createElement('div')
+    row.className='row'
+    row.innerHTML=logButtons.slice(i,i+count).map(([id,en,de])=>action(id,long?de:en,blocked[id])).join('')
+    footer.append(row)
+    i+=count
+  }
+  $('events').scrollTop=y
+  status(reason?'warning':'info',reason||(scenario==='fallback'?'Older provider · Use the mouse or Tab.':'Recording continuously · Last 200 events'))
+}
+function logRun(id){
+  switch(id){
+    case 'refresh':updateLog(true);if(safeEvents().length)status('success','Log refreshed. Recording continues.');break
+    case 'select':{
+      const range=document.createRange(),selection=window.getSelection()
+      range.selectNodeContents($('events'));selection.removeAllRanges();selection.addRange(range);break
+    }
+    case 'summary':preview('Support summary',scenario==='fallback'?summary.replace('active=14 status=matching','active=12 status=older'):summary);break
+    case 'visible':if(safeEvents().length)preview('Visible events',safeEvents().join('\n'));break
+    case 'clear':
+      if(log.length)dialog('Clear diagnostic history?','This clears all '+log.length+' diagnostic events, including hidden rows. Sales, profiles and test runs stay intact. Recording continues.',action('erase','Clear'))
+      break
+    case 'erase':popup.close();log=[];updateLog();status('success','History cleared. Recording continues.');$('q').focus();break
+  }
+}
+function initReport(){
+  items=scenario==='empty'?[]:['Arcanite Bar','Silk Cloth','Large Brilliant Shard','Thorium Ore','Liferoot','Runecloth','Iron Bar','Wild Steelbloom','Gold Bar','Copper Ore'].map((name,i)=>({
+    name,qty:[20,10,3,5,20,8,3,10,5,8][i],price:[243000,243,72800,14750,103,222,1200,560,8700,132][i],
+    state:i===0?scenario:i===2?'locked':'normal'
+  }))
+}
+function report(){
+  body.innerHTML='<div class="row between"><div class="tabs">'+action('side:sell','Sell','',side==='sell')+action('side:find','Buy to Resell','',side==='find')+'</div>'+action('scan','Quick Scan')+'</div>'+
+    '<div id="list" class="scroll"></div><div id="detail"></div>'
+  drawItems()
+}
+function drawItems(){
+  const list=$('list'),y=list.scrollTop,item=items[selected]
+  if(!item){
+    list.textContent=side==='sell'?'No items in your bags.':'No matching listings.'
+    status('info','Run Quick Scan to check current prices.');return
+  }
+  list.innerHTML=items.map((r,i)=>'<div class="entry">'+action('item:'+i,r.name+' × '+r.qty,'',selected===i)+
+    money(r.price)+'<span class="dim">'+(['stale','error'].includes(r.state)?'3 days':'Today')+'</span></div>').join('')
+  list.scrollTop=y
+  const sell=side==='sell',state=item.state
+  const reasons={stale:'Price is 3 days old. Run Quick Scan.',locked:'KeepThat protects this item. Review its mark in KeepThat.',
+    error:'Scan interrupted. Run Quick Scan again.',staged:'Already staged. Review the stack in Selling.'}
+  const blocked=reasons[state],old=state==='stale'||state==='error'
+  $('detail').innerHTML='<div class="row between"><div><b>'+item.name+'</b> × '+item.qty+'<br><small>'+
+    (old?'Last price':'Unit price')+' · '+money(item.price)+' · '+(old?'3 days ago':'6 min ago')+'</small></div><div class="row">'+
+    action('inspect','Details')+action('trade',sell?'Sell':'Find',blocked)+'</div></div>'
+  status(state==='error'?'error':state==='staged'?'success':blocked?'warning':'info',blocked||
+    (sell?'Sell stages one stack. Review the price before posting.':'Find opens Auctionator search. Review the listings before buying.'))
+}
+function reportRun(id,n){
+  const r=items[selected]
+  if(id==='side'){side=n;report();focus('side:'+n)}
+  if(id==='scan'){
+    if(!r){status('info','No items to check.');return}
+    if(r.state==='error'){r.state='stale';drawItems();status('error','Scan interrupted. Run Quick Scan again.');return}
+    if(['stale','changed'].includes(r.state)){r.state='normal';r.price+=25}
+    drawItems()
+    if(r.state==='normal')status('success','Quote updated. Review the new price.')
+  }
+  if(id==='item'){selected=+n;drawItems();focus('item:'+n)}
+  if(id==='inspect')dialog(r.name+' × '+r.qty,'Auctionator · '+money(r.price)+' per item. '+$('status').textContent,'',undefined,'Back')
+  if(id==='trade'){
+    if(r.state==='changed'){r.state='stale';drawItems();status('warning','The quote changed. Run Quick Scan.');return}
+    if(r.state!=='normal')return
+    dispatches++
+    if(side==='sell'){r.state='staged';drawItems()}
+    else status('success','Search opened. Review the listings in Auctionator.')
+  }
+}
+const days=['Dec 13','Dec 14','Dec 15','Dec 16','Dec 17','Dec 18','Dec 19']
+const ledger=[[18526,4500,1200],[9200,13457,7700],[1560,15990,8217],[15370,6700,1970],[5255,5590,3800],[9600,28500,14000],[13827,21990,8500]]
+function finance(){
+  const empty=scenario==='empty',names={both:'Both',vendor:'Vendors',ah:'Auction House'}
+  const values=ledger.map(([vendor,ah,paid])=>empty?[0,0,0]:[source==='ah'?0:vendor,source==='vendor'?0:ah,source==='vendor'?0:paid])
+  const total=key=>empty?0:ledger.reduce((n,[v,a,p])=>n+(key==='ah'?0:v)+(key==='vendor'?0:a-p),0)
+  if(financeDay!==null){
+    const [v,a,p]=values[financeDay]
+    body.innerHTML='<div class="row between"><h2>'+days[financeDay]+' · '+names[source]+'</h2>'+action('back','Back')+'</div>'+
+      '<div class="scroll">'+[['Received',v+a],['Paid',p],['Net',v+a-p]].map(([k,n])=>'<p class="entry">'+k+money(n)+'</p>').join('')+'</div>'
+    status('info','Recorded payments · Character · '+days[financeDay]);focus('back');return
+  }
+  body.innerHTML='<div class="tabs">'+Object.entries(names).map(([k,v])=>action('source:'+k,v+money(total(k)),'',k===source)).join('')+'</div>'+
+    '<div class="scroll" id="daily">'+(empty?'No payments recorded.':'<div class="plot">'+values.map(([v,a,p],i)=>'<button data-run="day:'+i+'" aria-label="'+days[i]+'" style="height:'+Math.round((v+a-p)/300)+'%"></button>').join('')+'</div>'+
+    days.map((day,i)=>'<button class="pick ledger" data-run="day:'+i+'">'+day+money(values[i][0]+values[i][1]-values[i][2])+'</button>').join(''))+'</div>'
+  status('info',empty?'No receipts in the last 7 days.':'Net gold · '+names[source]+' · Select a day to review payments.')
+}
+function initMerchant(){
+  const junk=['Large Bat Fang','Bear Flank','Savage Bear Claw','Broken Fang','Chipped Bear Tooth','Bent Staff','Frayed Cloak','Worn Axe','Ragged Leather']
+  stacks=scenario==='empty'?[]:Array.from({length:20},(_,i)=>({
+    name:i<17?junk[i%9]:['Silk Cloth','Arcanite Bar','Burnt Cloak'][i-17],
+    id:i,qty:[2,2,4][i]||i+1,price:81+i*29,tab:i<17?'Junk':i===17?'Profitable':'Held',locked:i===18
+  }))
+}
+const current=()=>tab==='Sold'?receipt:stacks.filter(r=>r.tab===tab)
+function merchant(reset=false){
+  const y=reset?0:$('rows')?.scrollTop||0
+  const rows=current(),sold=tab==='Sold',valid=rows.filter(r=>!r.locked)
+  const payout=valid.reduce((n,r)=>n+r.price,0)
+  if(!rows.some(r=>r.id===selected))selected=rows[0]?.id
+  const r=rows.find(x=>x.id===selected)
+  body.innerHTML='<div class="row between"><div class="tabs">'+['Junk','Profitable','Held','Sold'].map(k=>action('tab:'+k,k,pending?'Waiting for payment.':'',k===tab)).join('')+'</div>'+
+    action('check','Recheck',pending?'Waiting for payment.':'')+'</div>'+
+    '<div id="rows" class="scroll">'+(rows.map(x=>'<div class="entry">'+action('slot:'+x.id,x.name+' × '+x.qty,'',x.id===selected)+money(x.price)+
+    (sold?'<small>Sold</small>':action('vend:'+x.id,x.locked?'Locked':'Sell',x.locked?'KeepThat protects this item.':pending?'Waiting for payment.':''))+'</div>').join('')||'No items.')+'</div>'+
+    '<div class="row between"><span>'+valid.length+' stacks · '+money(payout)+'</span>'+
+    (sold?'':pending?action('paid','Observe payment'):action('batch','Sell All',!valid.length?'No eligible stacks.':''))+'</div>'
+  $('rows').scrollTop=y
+  if(pending)status('info','Waiting for payment. No sale recorded yet.')
+  else if(r?.locked)status('warning','KeepThat protects '+r.name+'. Check its mark in KeepThat.')
+  else if(!r)status('info','No items on this tab.')
+  else status(tab==='Held'?'warning':'info',r.name+' × '+r.qty+' · '+(sold?'Confirmed sale':tab==='Held'?'Review the auction price before selling.':'Vendor payout '+money(r.price)))
+}
+function sell(batch,paid=false){
+  for(const x of batch){
+    const r=stacks.find(a=>a.id===x.id)
+    if(!r||r.locked||r.qty!==x.qty||r.price!==x.price||r.tab!==tab){
+      merchant();status('warning',r?.locked?'KeepThat protected the next stack. Sale stopped.':'Stack changed. Recheck before selling.');return
+    }
+    if(!paid)dispatches++
+    if(scenario==='pending'&&!paid){pending=batch;merchant();return}
+    stacks=stacks.filter(a=>a!==r);receipt.unshift(r);sales++
+    if(scenario==='locked'&&sales===1&&batch.length>1)stacks.find(a=>a.id===batch[1].id).locked=true
+  }
+  merchant();status('success',batch.length+' sold · Received '+money(batch.reduce((n,r)=>n+r.price,0)))
+}
+let offer=[]
+function merchantRun(id,n){
+  if(id==='slot'){selected=+n;merchant();focus('slot:'+n)}
+  if(id==='paid'&&pending){
+    const batch=pending;pending=null;sell(batch.slice(0,1),true);if(batch.length>1)sell(batch.slice(1));return
+  }
+  if(pending)return
+  if(id==='tab'){tab=n;merchant(true);focus('tab:'+n)}
+  if(id==='check')merchant()
+  if(id==='vend'){const r=current().find(x=>x.id===+n);if(r&&!r.locked&&tab!=='Sold')sell([{...r}])}
+  if(id==='batch'){
+    offer=current().filter(x=>!x.locked).map(x=>({...x}))
+    if(!offer.length)return
+    dialog('Sell All','Sell '+offer.length+' '+tab+' stacks for '+money(offer.reduce((n,x)=>n+x.price,0))+'? Locked stacks stay in your bags.'+
+      '<div class="scroll" style="max-height:140px">'+offer.map(x=>'<div class="row between">'+x.name+' × '+x.qty+money(x.price)+'</div>').join('')+'</div>',action('confirm','Confirm sale'))
+  }
+  if(id==='confirm'){
+    popup.close()
+    if(scenario==='changed'){stacks.find(x=>x.id===offer[0].id).qty++;scenario='normal';$('scenario').value='normal'}
+    sell(offer);offer=[]
+  }
+}
+function run(key){
+  const [id,n]=key.split(':')
+  if(id==='dismiss'){popup.close();return}
+  if(id==='selectCopy'){popup.querySelector('textarea').select();return}
+  if(id==='view'){setView(n,Object.keys(scenarios[n])[0]);return}
+  if(id==='retry'){setView('Log');return}
+  if(view==='Log')logRun(id)
+  if(view==='Report')reportRun(id,n)
+  if(view==='Merchant')merchantRun(id,n)
+  if(view==='Finance'){
+    if(id==='source'){source=source===n?'both':n;finance();focus('source:'+n)}
+    if(id==='day'){returnY=$('daily').scrollTop;financeDay=+n;finance()}
+    if(id==='back'){
+      const day=financeDay;financeDay=null;finance();$('daily').scrollTop=returnY
+      const buttons=document.querySelectorAll('[data-run="day:'+day+'"]')
+      buttons[returnY>0?1:0]?.focus({preventScroll:true})
+    }
+  }
+  count()
+}
+function resize(){
+  win.style.setProperty('--width',$('width').value+'px')
+  win.classList.toggle('small',$('short').checked)
+  win.style.setProperty('--height',$('short').checked?'270px':'460px')
+  win.style.zoom=popup.style.zoom=parseInt($('scale').value)/100
+  $('stage').classList.toggle('transparent',$('surface').selectedIndex===2)
+  for(const el of [$('stage'),popup]){
+    el.classList.toggle('gray',$('gray').checked)
+    el.style.setProperty('--surface',$('surface').selectedIndex===1?'#1b2027':'#000')
+  }
+  if(view==='Log'&&$('events'))updateLog(true)
+}
+function closeWindow(){
+  win.hidden=true;$('reopen').hidden=false;$('reopen').focus()
+}
+$('close').onclick=closeWindow
+$('reopen').onclick=()=>{win.hidden=false;$('reopen').hidden=true;resize()}
+$('reset').onclick=()=>setView(view,Object.keys(scenarios[view])[0])
+$('scenario').onchange=e=>setView(view,e.target.value)
+$('other').onclick=()=>preview('KeepThat export','Arcanite Bar × 20\nLarge Brilliant Shard × 3')
+for(const id of ['scale','width','short','long','surface','gray'])$(id).onchange=resize
+$('combat').onchange=()=>{
+  if($('actions').contains(document.activeElement))document.activeElement.blur()
+  $('keys').hidden=$('combat').checked
+  $('hint').textContent=$('combat').checked?'Combat · Action shortcuts suspended.':'Action shortcuts available.'
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button[data-run]')
+  if(!button||button.disabled||popup.open&&!popup.contains(button))return
+  run(button.dataset.run)
+})
+document.addEventListener('keydown',e=>{
+  if(popup.open||win.hidden)return
+  const active=document.activeElement,footer=$('actions').contains(active)
+  if(e.key==='Escape'){
+    e.preventDefault()
+    if(footer||active===$('q')){active.blur();return}
+    if(view==='Finance'&&financeDay!==null){run('back');return}
+    closeWindow();return
+  }
+  if(!footer)return
+  const submit=e.key==='Enter'||e.key===' '
+  if($('combat').checked||e.repeat&&submit){e.preventDefault();return}
+  const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key]
+  if(!step||scenario==='fallback')return
+  e.preventDefault()
+  const buttons=[...$('actions').querySelectorAll('button:enabled')]
+  buttons[(buttons.indexOf(active)+step+buttons.length)%buttons.length].focus()
+})
+window.addEventListener('resize',resize)
+setView('Log')
+</script>
+</html>

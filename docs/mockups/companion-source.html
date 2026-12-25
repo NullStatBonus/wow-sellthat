@@ -1,0 +1,58 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SellThat Companion · Data source mock</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#2a2d34;color:#c8c8c8;font:13px/1.45 -apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+#ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:center;padding:10px;background:#17191e}
+#win{width:var(--w,700px);max-width:calc(100vw - 12px);height:640px;margin:16px auto;background:#0b0c0f;border:1px solid #444;border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,footer{padding:9px 12px;border-bottom:1px solid #2b2d33}footer{border:0;border-top:1px solid #2b2d33;font-size:12px}
+header{justify-content:space-between}h1{font-size:18px;color:#f0c05a;margin:0}h2{font-size:11px;color:#f0c05a;margin:0 0 7px}
+main{flex:1;overflow:auto;padding:10px 12px}
+.card{background:#13151b;border:1px solid #ffffff26;border-radius:6px;padding:12px;margin-bottom:10px}
+button,select{font:inherit;color:#ddd;background:#34363d;border:1px solid #4a4d55;border-radius:3px;padding:4px 9px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #f0c05a}
+#sync{background:#a52d24;color:#fff;font-weight:600;min-width:112px}.muted{color:#a09c94}.small{font-size:12px}
+.warn{border-left:3px solid #f0c05a;padding:2px 0 2px 10px;margin:9px 0;color:#f3dfb0}.bad{border-color:#ff8f7a;color:#ffb8a8}.ok{color:#4ade80}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:9px 0}dt{color:#a09c94}dd{margin:0;overflow-wrap:anywhere}a{color:#5aaaff}p{margin:6px 0}
+</style>
+<div id=ctl><label>State <select id=state></select></label><label>Window width <select id=width><option value=700px>700 (default)<option value=540px>540 (smallest)</select></label><span class="muted small">Mock only. Example names and prices.</span></div>
+<div id=win><header class=row><div class=row><h1>SellThat Companion</h1><span class="muted small">v0.5.0</span></div><div class=row><span id=why class="muted small"></span><button id=sync>Sync Now</button></div></header>
+<main><section class=card><h2>TARGET MARKET &amp; ALT PROFILES</h2><div class="row muted">WoW Forever · US · PvE · Alliance</div><p class=row><label><input type=checkbox checked> Scheduled auto-sync every</label><select id=every></select><span id=next class="small ok"></span></p></section>
+<section class=card><h2>DATA SOURCE</h2><div id=src aria-live=polite></div></section>
+<section class=card><h2>FINANCE EXPORT</h2><span class=muted>Works without a data source.</span></section>
+<section id=res></section></main><footer id=foot></footer></div>
+<script>
+const P={example:{name:'Example Prices',ver:'1.0.0',credit:'Data by Example',link:'https://example.invalid',hosts:['example.invalid'],min:60},
+ second:{name:'Second Source',ver:'2.1.0',credit:'Data by Second Source',link:'https://second.invalid',hosts:['api.second.invalid','files.second.invalid'],min:120}}
+const S={none:'No plugin installed',pick:'Plugins installed, none chosen',review:'Plugin selected, not allowed yet',ready:'Ready',syncing:'Syncing',waiting:'Waiting for the next allowed sync',failed:'Last sync failed',changed:'Plugin now uses other web hosts',broken:'Plugin cannot be read',era:'Plugin has no Classic Era data'}
+const $=i=>document.getElementById(i);let st=location.hash.slice(1)||'none',id='example'
+for(const k in S)$('state').add(new Option(S[k],k))
+const btn=(t,a)=>'<button onclick="'+a+'">'+t+'</button>'
+function go(s,i){st=s;if(i)id=i;draw()}
+function pick(v){v?go('review',v):go('pick')}
+function draw(){const p=P[id],use=['ready','syncing','waiting','failed','era'].includes(st)
+ $('state').value=st;history.replaceState(0,'','#'+st)
+ const folder=btn('Open plugins folder','')+btn('Look again',st=='none'?"go('pick')":'')
+ const combo='<select aria-label="Data source plugin" onchange="pick(this.value)"><option value="">Choose a plugin...</option>'+Object.keys(P).map(k=>'<option value='+k+(k==id&&st!='pick'?' selected':'')+'>'+P[k].name+'</option>').join('')+'</select>'
+ const hosts=st=='changed'?['example.invalid','<b>new.example.invalid (new)</b>']:p.hosts
+ const info='<dl><dt>Version<dd>'+p.ver+'<dt>Credit<dd><a href="#'+st+'">'+p.credit+'</a><dt>Web hosts<dd>'+hosts.join('<br>')+'<dt>Syncs<dd>At most one each '+p.min+' minutes</dl>'
+ let h=''
+ if(st=='none')h='<p>No data source plugin is installed.</p><p class=muted>A plugin tells the Companion where to read auction prices. Put its folder in the plugins folder, then select Look again. Prices already in the game stay.</p><div class=row>'+folder+'</div>'
+ else{h='<div class=row>'+combo+folder+'</div>'
+  if(st=='pick')h+='<p class=muted>Choose a plugin to see its web hosts. Nothing goes online until you allow it.</p>'
+  else if(st=='broken')h+='<div class="warn bad">This plugin cannot be used. plugin.json: "hosts" is missing.</div><p class=muted>Ask the plugin author for a corrected version.</p>'
+  else h+=info
+  if(st=='review')h+='<p>This plugin can read only from the web hosts above. It cannot read your files.</p><div class=row>'+btn('Allow and use',"go('ready')")+btn('Cancel',"go('pick')")+'</div>'
+  if(st=='changed')h+='<div class=warn>This plugin changed its web hosts. Syncs are off until you allow them.</div><div class=row>'+btn('Allow new hosts',"go('ready')")+'</div>'
+  if(st=='failed')h+='<div class="warn bad">The last sync failed: the web host did not answer. Your earlier prices are still in the game.</div>'
+  if(st=='era')h+='<div class=warn>'+p.name+' has no Classic Era data. Choose WoW Forever or another plugin.</div>'}
+ $('src').innerHTML=h
+ $('sync').disabled=st!='ready';$('sync').textContent=st=='syncing'?'Syncing...':'Sync Now'
+ $('why').textContent={none:'No data source',pick:'Choose a data source',review:'Allow the plugin first',waiting:'Next sync in 42 min',failed:'Next sync in 58 min',changed:'Allow the new hosts first',broken:'Plugin cannot be used',era:'No Classic Era data'}[st]||''
+ $('every').innerHTML=[15,30,60,120].map(m=>'<option'+(use&&m<p.min?' disabled':'')+(m==Math.max(60,use?p.min:0)?' selected':'')+'>'+m+' min</option>').join('')
+ $('next').textContent=st=='ready'||st=='waiting'||st=='failed'?'Next sync in '+({ready:'0m 20s',waiting:'42m 10s',failed:'58m 05s'}[st]):''
+ $('res').innerHTML=st=='waiting'?'<p class=ok><b>Synced 5,120 items for 1 market.</b></p>':''
+ $('foot').innerHTML=use?'Attribution: <a href="#'+st+'">'+p.credit+'</a>':'<span class=muted>No data source in use</span>'}
+$('state').onchange=e=>go(e.target.value);$('width').onchange=e=>$('win').style.setProperty('--w',e.target.value)
+$('sync').onclick=()=>{go('syncing');setTimeout(()=>st=='syncing'&&go('waiting'),1200)}
+draw()
+</script></html>

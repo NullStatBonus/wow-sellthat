@@ -1,0 +1,349 @@
+ct: 1
+needs: 5
+kind: plan
+purpose: feature
+addon: SellThat
+title: SellThat live probes
+preamble: >-
+  Use one character after SellThat foundation plan. Keep Build and settings selected.
+  Stay on the Settings card during normal play for auction, merchant, repair, quest and loot checks.
+  Clear Forever multisell unless posting two items. Keep Seller payment selected for multisell.
+handoff: Type |cff99ccff/reload|r to save the completed run.
+commands:
+- /st
+- /sellthat
+logs:
+  debug:
+    global: SellThatDB
+    path: log
+    format: strings
+    cap: 200
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+  errors:
+    global: CheckThatDB
+    path: global.errors
+    format: strings
+    quiet: true
+    cap: 100
+requirements:
+  loaded:
+    text: SellThat is loaded
+    probe: addon-loaded
+    name: SellThat
+  auctionator:
+    text: Auctionator is installed
+    probe: addon-loaded
+    name: Auctionator
+categories:
+- id: p1
+  title: Build and settings
+- id: p2
+  title: Auctionator
+- id: multi
+  title: Forever multisell (optional)
+- id: p3
+  title: Sell, buy, repair, quest and loot coins
+- id: p4
+  title: Seller payment
+- id: p5
+  title: Finish
+sections:
+- id: p1
+  title: Build and settings
+  requires:
+  - loaded
+  steps:
+  - id: st.p1.1
+    title: SellThat version
+    auto: true
+    action:
+      kind: manual
+      text: CheckThat reads the SellThat version.
+    expect: The SellThat version is 0.41.0 or newer.
+    verify:
+    - assertions
+    call:
+      addon: SellThat
+      entry: version
+    timeout: 10
+    assertions:
+    - kind: fact
+      source: facts
+      addon: SellThat
+      key: entry.version
+      op: ge
+      value: 4100
+      label: SellThat is 0.41.0 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.41.0 is 4100.
+  - id: st.p1.2
+    title: SellThat Settings
+    setup: Open the auction house. Run an Auctionator full scan if the update stays pending.
+      Sell, buy, repair, turn in a coin quest and loot coins in any order. Only spend gold on actions you need.
+    action:
+      kind: manual
+      text:
+      - Press Run to open SellThat Settings.
+      commands:
+      - /st settings
+    expect:
+    - The navigation and page controls are readable in the settings window.
+    - Close the window without changing settings.
+    - Stay on this card while playing, then press |cffffd100Pass|r when you finish the checks you want.
+    notes: The player checks the layout. A window-open event cannot prove readability.
+    verify:
+    - player
+  category: p1
+- id: p2
+  title: Auctionator and posting
+  requires:
+  - loaded
+  steps:
+  - id: st.p2.1
+    title: Open the auction house and check for an Auctionator update
+    background: true
+    action:
+      kind: wait-event
+      text:
+      - Open the auction house.
+      - If the update is pending after the sweep, start an Auctionator full scan.
+    expect:
+    - SellThat detects a database update or completes the opening sweep without callback support.
+    auto: true
+    verify:
+    - assertions
+    assertions:
+    - kind: log
+      source: debug
+      pattern: '^%d%d:%d%d:%d%d %[SellThat%] %[INFO%] %[probe%] scan [%d.]+ %a+$'
+      label: Review callback or fallback in the observation
+    requires:
+    - auctionator
+  - id: st.p2.2
+    title: Post two individual auctions
+    action:
+      kind: wait-event
+      text:
+      - Select both copies in the Blizzard item sale panel.
+      - Write down the buyout per item and check the deposit.
+      - Post both copies together at that price.
+    expect:
+    - Two individual auctions appear in your auctions.
+    setup: Open the auction house. Use two identical non-commodity items with no other listings of your own for that item.
+      Skip unaffordable deposits. Never repeat a successful post after a timeout.
+    clients:
+    - forever-camelot
+    auto: true
+    verify:
+    - assertions
+    timeout: 120
+    assertions:
+    - kind: log
+      source: debug
+      pattern: '^%d%d:%d%d:%d%d %[SellThat%] %[INFO%] %[probe%] PostItem [%d.]+ 2 ([1-9]%d* %d+),%d+$'
+      label: Two confirmed posting IDs with the requested buyout
+      capture: posting
+    category: multi
+  category: p2
+- id: p3
+  title: Money changes
+  requires:
+  - loaded
+  steps:
+  - id: st.p3.1
+    title: Sell an unwanted item to a merchant
+    auto: true
+    background: true
+    action:
+      kind: wait-event
+      text:
+      - Sell an unwanted item to a merchant.
+    expect:
+    - Your money increases.
+    verify: [assertions]
+    assertions:
+    - kind: log
+      source: facts
+      scope: run
+      equals: '[SellThat] money.source=vendorSale'
+      label: SellThat classified this money change as vendorSale
+  - id: st.p3.2
+    title: Buy an item you need from a merchant
+    auto: true
+    background: true
+    action:
+      kind: wait-event
+      text:
+      - Buy an item you need from a merchant.
+    expect:
+    - Your money decreases.
+    verify: [assertions]
+    assertions:
+    - kind: log
+      source: facts
+      scope: run
+      equals: '[SellThat] money.source=vendorBuy'
+      label: SellThat classified this money change as vendorBuy
+  - id: st.p3.3
+    title: Pay for a repair with your own gold
+    auto: true
+    background: true
+    action:
+      kind: wait-event
+      text:
+      - Pay for a repair with your own gold.
+    expect:
+    - The cost leaves your purse.
+    verify: [assertions]
+    assertions:
+    - kind: log
+      source: facts
+      scope: run
+      equals: '[SellThat] money.source=repair'
+      label: SellThat classified this money change as repair
+  - id: st.p3.4
+    title: Turn in a quest that awards coins
+    auto: true
+    background: true
+    action:
+      kind: wait-event
+      text:
+      - Turn in a quest that awards coins.
+    expect:
+    - Your money increases.
+    verify: [assertions]
+    assertions:
+    - kind: log
+      source: facts
+      scope: run
+      equals: '[SellThat] money.source=quest'
+      label: SellThat classified this money change as quest
+  - id: st.p3.5
+    title: Loot coins from a defeated enemy
+    notes: For delayed loot, compare LOOT_CLOSED, CHAT_MSG_MONEY and PLAYER_MONEY timestamps in the debug log.
+    auto: true
+    background: true
+    action:
+      kind: wait-event
+      text:
+      - Loot coins from a defeated enemy.
+    expect:
+    - Your money increases.
+    verify: [assertions]
+    assertions:
+    - kind: log
+      source: facts
+      scope: run
+      equals: '[SellThat] money.source=loot'
+      label: SellThat classified this money change as loot
+  category: p3
+- id: p4
+  title: Seller invoice
+  requires:
+  - loaded
+  steps:
+  - id: st.p4.1
+    title: Find the seller invoice
+    action:
+      kind: manual
+      text:
+      - Open your mailbox.
+      - Select one paid auction sale without taking the money.
+    expect:
+    - The message has money attached.
+    - For a test posting, the gross price matches your written per-item price.
+    - Press |cffffd100Pass|r.
+    notes: The player checks the displayed price before collection.
+    verify:
+    - player
+    setup: Any paid sale works for timing. If you posted two test items, wait here for the first test payment. Skip
+      the mail cards if no payment arrives.
+  - id: st.p4.2
+    title: Collect one payment
+    action:
+      kind: wait-event
+      text:
+      - Take the money from that invoice only.
+    expect:
+    - The payment reaches your purse.
+    notes: This measures invoice timing even when the sale has no matching posting.
+    auto: true
+    verify:
+    - assertions
+    timeout: 120
+    assertions:
+    - kind: log
+      source: debug
+      pattern: '^%d%d:%d%d:%d%d %[SellThat%] %[INFO%] %[probe%] invoice [%d.]+$'
+      label: Seller invoice read
+    - kind: log
+      source: facts
+      scope: attempt
+      equals: '[SellThat] money.source=ahSale'
+      label: SellThat reconciled this payment with a seller invoice
+    - kind: log
+      source: debug
+      pattern: '^%d%d:%d%d:%d%d %[SellThat%] %[INFO%] %[probe%] sale [%d.]+ %w+ %w+ %w+$'
+      label: Confirmed seller payment, including unmatched sales
+    setup: Skip if you have no paid invoice. After collection, never take a second payment to retry.
+  - id: st.p4.3
+    title: Compare the first test payment
+    action:
+      kind: manual
+      text:
+      - Keep the mailbox open while CheckThat compares the recorded sale.
+    expect:
+    - The first test payment matches the posting ID and buyout.
+    notes: Read the payment already collected. Never ask the tester to collect it twice.
+    auto: true
+    verify:
+    - assertions
+    timeout: 30
+    assertions:
+    - kind: log
+      source: debug
+      # CheckThat reserves 160 of 200 characters for the escaped capture. Match the complete event suffix.
+      pattern: '%[probe%] sale [%d.]+ {posting} %w+$'
+      label: Oldest posting and captured buyout match the invoice
+      scope: run
+    clients:
+    - forever-camelot
+    category: multi
+    setup: Press Skip if you skipped posting or Seller payment, have no test payment or collected a different sale.
+  category: p4
+- id: p5
+  title: Finish
+  requires:
+  - loaded
+  steps:
+  - id: st.p5.1
+    title: No Lua errors in this run
+    auto: true
+    action:
+      kind: manual
+      text: CheckThat checks that SellThat raised no Lua error during the run.
+    expect: SellThat raised no Lua error during the run.
+    verify:
+    - assertions
+    timeout: 5
+    call:
+      addon: SellThat
+      entry: failures
+    assertions:
+    - kind: log
+      source: errors
+      scope: run
+      contains: '[SellThat]'
+      absent: true
+      label: CheckThat recorded no Lua error from SellThat in this run
+    - kind: fact
+      source: facts
+      addon: SellThat
+      key: entry.failures
+      op: eq
+      value: none
+      label: No SellThat hook or integration failed
+  category: p5

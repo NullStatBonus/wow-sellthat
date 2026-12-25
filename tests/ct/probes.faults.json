@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "faults": {
+    "sale-observation": {
+      "scenario": "probes",
+      "check": "sale",
+      "file": "Core/Core.lua",
+      "source": "if ns.CheckThat then ns.CheckThat.ProbeSale(id, m) end",
+      "operator": "if-false",
+      "diagnostic": "sale: expected true, got false"
+    }
+  }
+}

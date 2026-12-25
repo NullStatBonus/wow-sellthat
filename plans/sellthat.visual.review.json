@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "cards": {
+    "st.v1.1": {"place": "here", "window": "settings", "scenario": "windows", "check": "integration switch", "live": "Check the enabled switch under Integrations."},
+    "st.v1.2": {"place": "here", "window": "settings", "scenario": "windows", "check": "advanced excludes integration switches", "after": ["st.v1.1"], "live": "Check the Advanced fields and absence of both integration switches."},
+    "st.v2.1": {"place": "here", "window": "log", "scenario": "windows", "check": "Support summary opened", "after": ["st.v1.2"], "live": "Check that the preview opens over both windows."},
+    "st.v2.2": {"place": "here", "window": "log", "scenario": "windows", "check": "diagnostic status", "after": ["st.v2.1"], "live": "Read the summary without interference from other windows."},
+    "st.v2.3": {"place": "here", "window": "log", "scenario": "windows", "check": "Visible events opened", "after": ["st.v2.2"], "live": "Check the filter after closing the summary."},
+    "st.v2.4": {"place": "here", "window": "log", "scenario": "windows", "check": "only visible events", "after": ["st.v2.3"], "live": "Compare events with the filtered Log and return with Escape."}
+  }
+}

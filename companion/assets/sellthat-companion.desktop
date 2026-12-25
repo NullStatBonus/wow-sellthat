@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SellThat Companion
+Comment=Auction prices for the SellThat addon
+Exec=sellthat-companion
+Icon=sellthat-companion
+Terminal=false
+Categories=Utility;
+StartupWMClass=sellthat-companion

@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "cards": {
+    "st.p1.1": {"place": "here", "scenario": "probes", "check": "version", "action": false},
+    "st.p1.2": {
+      "place": "here", "window": "settings", "after": ["st.p1.1"],
+      "live": "Confirm the settings navigation and controls are readable. Close the window without changing settings."
+    },
+    "st.p2.1": {
+      "place": "auctioneer", "window": "auction house", "scenario": "probes", "check": "scan",
+      "live": "Check whether the installed Auctionator sends a database update or SellThat records the fallback sweep."
+    },
+    "st.p2.2": {
+      "place": "auctioneer", "window": "auction house", "scenario": "probes", "check": "postings",
+      "after": ["st.p1.2"],
+      "live": "Only for an intended posting, compare two confirmed individual auctions with the recorded price. Never retry a successful post."
+    },
+    "st.p3.1": {"place": "merchant", "window": "merchant", "scenario": "probes", "check": "vendorSale"},
+    "st.p3.2": {"place": "merchant", "window": "merchant", "scenario": "probes", "check": "vendorBuy"},
+    "st.p3.3": {"place": "merchant", "window": "merchant", "scenario": "probes", "check": "repair"},
+    "st.p3.4": {"place": "quest giver", "scenario": "probes", "check": "quest"},
+    "st.p3.5": {"place": "loot source", "scenario": "probes", "check": "loot"},
+    "st.p4.1": {
+      "place": "mailbox", "window": "mailbox", "after": ["st.p1.2"],
+      "live": "Before collection, confirm the attached payment and compare the gross price with the recorded buyout when applicable."
+    },
+    "st.p4.2": {
+      "place": "mailbox", "window": "mailbox", "scenario": "probes", "check": "sale", "after": ["st.p4.1"],
+      "live": "Compare the invoice and purse update for one payment. Skip if unpaid. Never collect a second payment to retry."
+    },
+    "st.p4.3": {
+      "place": "mailbox", "window": "mailbox", "scenario": "probes", "check": "oldest",
+      "after": ["st.p2.2", "st.p4.2"], "action": false
+    },
+    "st.p5.1": {"place": "here", "scenario": "probes", "check": "clean", "action": false}
+  }
+}

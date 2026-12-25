@@ -1,0 +1,309 @@
+ct: 1
+needs: 5
+kind: plan
+purpose: foundation
+addon: SellThat
+title: SellThat foundation plan
+preamble: >-
+  Use one character at an auctioneer out of combat. Load Auctionator and CheckThat.
+  Enable the SellThat tab. Start with the auction house closed. No spending or watchlist changes.
+  Follow the cards for a price check, reload and audit. Run SellThat live probes separately.
+handoff: Type |cff99ccff/reload|r to save the completed run.
+commands:
+- /st
+- /sellthat
+logs:
+  debug:
+    global: SellThatDB
+    path: log
+    format: strings
+    cap: 200
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+  errors:
+    global: CheckThatDB
+    path: global.errors
+    format: strings
+    quiet: true
+    cap: 100
+requirements:
+  loaded:
+    text: SellThat is loaded
+    probe: addon-loaded
+    name: SellThat
+  auctionator:
+    text: Auctionator is installed
+    probe: addon-loaded
+    name: Auctionator
+offline:
+  level: 9
+  hooks: plans/sellthat.hooks.lua
+  toc: SellThat/SellThat_Vanilla.toc
+  tocs:
+    era: SellThat/SellThat_Vanilla.toc
+    forever: SellThat/SellThat_Camelot.toc
+  steps:
+  - event:
+      name: ADDON_LOADED
+      args:
+      - SellThat
+      - false
+  - event:
+      name: PLAYER_LOGIN
+  - label: SellThat is 0.41.0 or newer
+    hook: versionAtLeast
+    args: [4100]
+    returns: [true]
+  - label: No SellThat hook or integration failed at login
+    call:
+      addon: SellThat
+      entry: failures
+    returns:
+    - none
+sections:
+- id: s1
+  title: The build under test
+  requires:
+  - loaded
+  steps:
+  - id: st.f1.1
+    title: SellThat version
+    auto: true
+    action:
+      kind: manual
+      text: CheckThat reads the SellThat version.
+    expect: The SellThat version is 0.41.0 or newer.
+    verify:
+    - assertions
+    call:
+      addon: SellThat
+      entry: version
+    timeout: 10
+    assertions:
+    - kind: fact
+      source: facts
+      addon: SellThat
+      key: entry.version
+      op: ge
+      value: 4100
+      label: SellThat is 0.41.0 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.41.0 is 4100.
+  - id: st.f1.3
+    title: Auctionator bridge
+    auto: true
+    requires:
+    - auctionator
+    action:
+      kind: manual
+      text: CheckThat asks SellThat whether its Auctionator bridge works.
+    expect: SellThat found Auctionator and started its bridge.
+    verify:
+    - assertions
+    call:
+      addon: SellThat
+      entry: integration
+      args:
+      - auctionator
+    timeout: 10
+    assertions:
+    - kind: fact
+      source: facts
+      addon: SellThat
+      key: entry.integration
+      op: eq
+      value: working
+      label: The Auctionator bridge works
+  - id: st.f1.4
+    title: Auction and mail hooks
+    auto: true
+    action:
+      kind: manual
+      text: CheckThat reads the installed auction and mail hooks.
+    expect: SellThat can observe postings and mail collection.
+    verify:
+    - assertions
+    call:
+      addon: SellThat
+      entry: hooks
+    timeout: 10
+    assertions:
+    - kind: log
+      source: facts
+      scope: attempt
+      pattern: '^%[SellThat%] entry%.hooks=posts:[^;]+;mail:[1-9]%d*;'
+      label: Posting and mail hooks are installed
+- id: s2
+  title: Auction house integration
+  requires:
+  - loaded
+  - auctionator
+  steps:
+  - id: st.f2.1
+    title: The SellThat tab installs
+    auto: true
+    action:
+      kind: wait-event
+      text: Talk to the auctioneer to open the auction house.
+    setup: Close the auction house if it is open.
+    expect: A SellThat tab appears after the other auction house tabs. The card records the result by itself.
+    verify:
+    - assertions
+    timeout: 60
+    assertions:
+    - kind: log
+      source: debug
+      scope: attempt
+      contains: '[ah-tab] installed '
+      label: SellThat registered with the auction house window
+  - id: st.f2.2
+    title: The tab has a unique registration
+    auto: true
+    action:
+      kind: manual
+      text: CheckThat reads the auction house tab registration.
+    expect: SellThat has its own tab with no conflicts.
+    verify:
+    - assertions
+    timeout: 10
+    call:
+      addon: SellThat
+      entry: ahtab
+    assertions:
+    - kind: log
+      source: facts
+      scope: attempt
+      pattern: '^%[SellThat%] entry%.ahtab=%a*tab%a*;conflicts=0$'
+      label: SellThat is a real auction house tab with its own number
+- id: s3
+  title: Price sweep and live Quick Scan
+  requires:
+  - loaded
+  - auctionator
+  steps:
+  - id: st.f3.1
+    title: Automatic price sweep
+    background: true
+    auto: true
+    action:
+      kind: wait-event
+      text: Keep the auction house open while SellThat reads prices.
+    expect: SellThat completes the sweep started by opening the auction house.
+    verify:
+    - assertions
+    assertions:
+    - kind: fact
+      source: facts
+      scope: run
+      addon: SellThat
+      key: ah.swept
+      op: ge
+      value: 0
+      label: The auction house sweep completed, even with an empty price cache
+  - id: st.f3.2
+    title: Live Quick Scan at the auction house
+    auto: true
+    action:
+      kind: manual
+      text: Press Run to check Silk Cloth once.
+      commands:
+      - /st qs 4306
+    setup: Keep the auction house open until the automatic price sweep completes.
+    expect: Chat shows one reply for one item, even if no auctions are available.
+    verify:
+    - assertions
+    timeout: 60
+    assertions:
+    - kind: log
+      source: debug
+      scope: attempt
+      pattern: '^%d%d:%d%d:%d%d %[SellThat%] %[INFO%] %[quickscan%] done scanned=1/1 updated=%d+ gone=%d+ deals=%d+ elapsed='
+      label: The server answered the single live query
+- id: s4
+  title: Saved state and audit survive reload
+  requires:
+  - loaded
+  steps:
+  - id: st.f4.2
+    title: Record purse state and reload
+    auto: true
+    action:
+      kind: manual
+      text: Press Run to reload the game after recording your purse state.
+      commands:
+      - /reload
+    expect: The game reloads cleanly. The card records the result by itself.
+    reload: after_action
+    verify:
+    - assertions
+    timeout: 60
+    call:
+      addon: SellThat
+      entry: money
+    assertions:
+    - kind: log
+      source: facts
+      scope: attempt
+      pattern: '^%[SellThat%] entry%.money=(days:[1-9]%d*;raw:%d+)$'
+      capture: rec
+      label: SellThat holds a purse coverage record for this character
+  - id: st.f4.3
+    title: Purse state after reload and audit
+    auto: true
+    action:
+      kind: manual
+      text: Press Run to audit saved data after the reload.
+      commands:
+      - /st audit
+    expect: Chat reports zero audit problems and your purse state matches before the reload. The card records the result by itself.
+    verify:
+    - assertions
+    call:
+      addon: SellThat
+      entry: money
+    timeout: 60
+    assertions:
+    - kind: log
+      source: facts
+      scope: attempt
+      equals: '[SellThat] entry.money={rec}'
+      label: The purse record survived the reload unchanged
+    - kind: fact
+      source: facts
+      addon: SellThat
+      key: audit.problems
+      op: eq
+      value: 0
+      label: The saved-data audit found zero problems
+- id: s5
+  title: Finish
+  steps:
+  - id: st.f5.1
+    title: No Lua errors in this run
+    auto: true
+    action:
+      kind: manual
+      text: CheckThat checks that SellThat raised no Lua error during the run.
+    expect: SellThat raised no Lua error during the run.
+    verify:
+    - assertions
+    timeout: 5
+    call:
+      addon: SellThat
+      entry: failures
+    assertions:
+    - kind: log
+      source: errors
+      scope: run
+      contains: '[SellThat]'
+      absent: true
+      label: CheckThat recorded no Lua error from SellThat in this run
+    - kind: fact
+      source: facts
+      addon: SellThat
+      key: entry.failures
+      op: eq
+      value: none
+      label: No SellThat hook or integration failed

@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 700" width="1280" height="700" role="img" aria-label="SellThat visual guide showing two independent feature modes Vendors and Auction House with shared Auctionator, SellThat Companion, and KeepThat support">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0D141B"/>
+      <stop offset="55%" stop-color="#111C24"/>
+      <stop offset="100%" stop-color="#0B1218"/>
+    </linearGradient>
+    <linearGradient id="goldBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9A7028"/>
+      <stop offset="50%" stop-color="#F2CA6B"/>
+      <stop offset="100%" stop-color="#9A7028"/>
+    </linearGradient>
+    <linearGradient id="tealCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#142930"/>
+      <stop offset="100%" stop-color="#0E1C22"/>
+    </linearGradient>
+    <linearGradient id="goldCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#221E16"/>
+      <stop offset="100%" stop-color="#161410"/>
+    </linearGradient>
+    <linearGradient id="sharedCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#152028"/>
+      <stop offset="100%" stop-color="#0E161C"/>
+    </linearGradient>
+    <linearGradient id="toggleOn" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2A8A78"/>
+      <stop offset="100%" stop-color="#45B89B"/>
+    </linearGradient>
+    <linearGradient id="purseFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#359467"/>
+      <stop offset="100%" stop-color="#134C32"/>
+    </linearGradient>
+    <linearGradient id="coinGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF0A6"/>
+      <stop offset="100%" stop-color="#C88E2B"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="112%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#04080C" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect width="1280" height="700" fill="url(#bgGrad)"/>
+  <rect x="14" y="14" width="1252" height="672" rx="14" fill="none" stroke="url(#goldBar)" stroke-width="2" opacity="0.75"/>
+
+  <!-- Header -->
+  <g text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <text x="640" y="64" fill="#F2CA6B" font-size="30" font-weight="700" letter-spacing="1.2">SELLTHAT — TWO INDEPENDENT MODES</text>
+    <text x="640" y="96" fill="#C4D0D8" font-size="16" font-weight="400">Both modes start on. Toggle either one anytime in /st settings without losing saved preferences.</text>
+    <line x1="340" y1="114" x2="940" y2="114" stroke="url(#goldBar)" stroke-width="1.5" opacity="0.5"/>
+  </g>
+
+  <!-- ================= LEFT MODE CARD: VENDORS ================= -->
+  <g transform="translate(56, 138)" filter="url(#cardShadow)">
+    <rect width="560" height="304" rx="14" fill="url(#tealCard)" stroke="#2E9E95" stroke-width="2"/>
+    <!-- Top accent bar -->
+    <rect x="0" y="0" width="560" height="8" rx="4" fill="#2E9E95"/>
+
+    <!-- Green Purse Icon Badge -->
+    <g transform="translate(26, 28)">
+      <circle cx="30" cy="30" r="28" fill="#0F302D" stroke="#45B89B" stroke-width="1.8"/>
+      <ellipse cx="30" cy="18" rx="10" ry="4" fill="url(#coinGold)"/>
+      <path d="M 18 24 C 10 30, 12 45, 22 47 L 38 47 C 48 45, 50 30, 42 24 Z" fill="url(#purseFill)" stroke="#62D0A0" stroke-width="1.2"/>
+      <rect x="20" y="21" width="20" height="4" rx="2" fill="url(#coinGold)"/>
+    </g>
+
+    <!-- Title & Default ON Pill -->
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+      <text x="102" y="54" fill="#F3F7F8" font-size="24" font-weight="700">Vendors</text>
+      <text x="102" y="76" fill="#8CCAC2" font-size="14">Merchant review, optional Junk sales, and receipts</text>
+
+      <!-- ON pill -->
+      <rect x="444" y="34" width="90" height="30" rx="15" fill="url(#toggleOn)"/>
+      <circle cx="518" cy="49" r="10" fill="#F4F9F8"/>
+      <text x="462" y="54" fill="#0A1D1B" font-size="13" font-weight="700">ON</text>
+
+      <line x1="28" y1="100" x2="532" y2="100" stroke="#2E9E95" stroke-width="1" opacity="0.35"/>
+
+      <!-- Bullet list -->
+      <g font-size="15" fill="#DFE9EC">
+        <circle cx="38" cy="128" r="4" fill="#45B89B"/>
+        <text x="54" y="133">Junk, Profitable, Held, and Sold tabs beside merchants</text>
+
+        <circle cx="38" cy="162" r="4" fill="#45B89B"/>
+        <text x="54" y="167">Automatic Junk sales start off and work without a window</text>
+
+        <circle cx="38" cy="196" r="4" fill="#45B89B"/>
+        <text x="54" y="201">Current Companion price fallback for non-Junk checks</text>
+
+        <circle cx="38" cy="230" r="4" fill="#45B89B"/>
+        <text x="54" y="235">Verified stack receipts in Sold tab and chat totals</text>
+      </g>
+
+      <!-- Footer note inside card -->
+      <rect x="26" y="254" width="508" height="34" rx="7" fill="#0B181D" stroke="#266D69" stroke-width="1"/>
+      <text x="42" y="276" fill="#A2C9C4" font-size="13">Works standalone even when Auction House mode is turned off.</text>
+    </g>
+  </g>
+
+  <!-- ================= RIGHT MODE CARD: AUCTION HOUSE ================= -->
+  <g transform="translate(664, 138)" filter="url(#cardShadow)">
+    <rect width="560" height="304" rx="14" fill="url(#goldCard)" stroke="#E5B85C" stroke-width="2"/>
+    <!-- Top accent bar -->
+    <rect x="0" y="0" width="560" height="8" rx="4" fill="#E5B85C"/>
+
+    <!-- Gavel and Chart Icon Badge -->
+    <g transform="translate(26, 28)">
+      <circle cx="30" cy="30" r="28" fill="#2B2214" stroke="#E5B85C" stroke-width="1.8"/>
+      <polyline points="14,42 24,34 32,38 45,20" fill="none" stroke="#F2CA6B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="45" cy="20" r="3" fill="#FFF0A6"/>
+      <line x1="14" y1="46" x2="46" y2="46" stroke="#A67A34" stroke-width="2"/>
+    </g>
+
+    <!-- Title & Default ON Pill -->
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+      <text x="102" y="54" fill="#F8F5EE" font-size="24" font-weight="700">Auction House</text>
+      <text x="102" y="76" fill="#E4C684" font-size="14">Trading reports, live tools, and realized gold tracking</text>
+
+      <!-- ON pill -->
+      <rect x="444" y="34" width="90" height="30" rx="15" fill="#D5A03B"/>
+      <circle cx="518" cy="49" r="10" fill="#FFF8E6"/>
+      <text x="462" y="54" fill="#23190B" font-size="13" font-weight="700">ON</text>
+
+      <line x1="28" y1="100" x2="532" y2="100" stroke="#E5B85C" stroke-width="1" opacity="0.35"/>
+
+      <!-- Bullet list -->
+      <g font-size="15" fill="#EFEAE0">
+        <circle cx="38" cy="128" r="4" fill="#E5B85C"/>
+        <text x="54" y="133">Today plan, Sell, Buy to Resell, and Buy to Vendor pages</text>
+
+        <circle cx="38" cy="162" r="4" fill="#E5B85C"/>
+        <text x="54" y="167">Check fees, lost deposits, and price outliers</text>
+
+        <circle cx="38" cy="196" r="4" fill="#E5B85C"/>
+        <text x="54" y="201">Quick Scan, Live Changes, and one-button Action Queue</text>
+
+        <circle cx="38" cy="230" r="4" fill="#E5B85C"/>
+        <text x="54" y="235">Finance ledger, strategy scorecard, and realm net worth</text>
+      </g>
+
+      <!-- Footer note inside card -->
+      <rect x="26" y="254" width="508" height="34" rx="7" fill="#1D170F" stroke="#7A5D28" stroke-width="1"/>
+      <text x="42" y="276" fill="#D9C395" font-size="13">When turned off, /st opens Settings and trading UI stays hidden.</text>
+    </g>
+  </g>
+
+  <!-- ================= CONNECTING LINES FROM SHARED SUPPORT ================= -->
+  <g fill="none" stroke-width="2.5">
+    <!-- Left connectors (teal) -->
+    <path d="M 260 510 L 260 476 L 336 476 L 336 444" stroke="#39A59B"/>
+    <path d="M 640 510 L 640 476 L 336 476" stroke="#39A59B" opacity="0.7"/>
+    <!-- Right connectors (gold) -->
+    <path d="M 1020 510 L 1020 476 L 944 476 L 944 444" stroke="#E5B85C"/>
+    <path d="M 640 510 L 640 476 L 944 476" stroke="#E5B85C" opacity="0.7"/>
+    <!-- Arrowheads pointing up into cards -->
+    <polygon points="336,442 329,454 343,454" fill="#39A59B"/>
+    <polygon points="944,442 937,454 951,454" fill="#E5B85C"/>
+  </g>
+
+  <!-- ================= BOTTOM BAR: SHARED OPTIONAL SUPPORT ================= -->
+  <g transform="translate(56, 510)" filter="url(#cardShadow)">
+    <rect width="1168" height="148" rx="14" fill="url(#sharedCard)" stroke="#486372" stroke-width="1.8"/>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+      <text x="584" y="34" text-anchor="middle" fill="#E5B85C" font-size="16" font-weight="700" letter-spacing="1.4">SHARED OPTIONAL SUPPORT — ACTIVE FOR EITHER OR BOTH MODES</text>
+
+      <!-- Sub-card 1: Auctionator -->
+      <g transform="translate(24, 50)">
+        <rect width="356" height="80" rx="10" fill="#101920" stroke="#39A59B" stroke-width="1.4"/>
+        <circle cx="34" cy="40" r="18" fill="#153238" stroke="#45B89B" stroke-width="1.5"/>
+        <text x="34" y="45" text-anchor="middle" fill="#F2CA6B" font-size="16" font-weight="700">A</text>
+        <text x="66" y="34" fill="#F2F6F8" font-size="17" font-weight="700">Auctionator</text>
+        <text x="66" y="56" fill="#A9BFC7" font-size="13.5">Live scans, vendor price evidence, staging</text>
+      </g>
+
+      <!-- Sub-card 2: SellThat Companion -->
+      <g transform="translate(406, 50)">
+        <rect width="356" height="80" rx="10" fill="#101920" stroke="#E5B85C" stroke-width="1.4"/>
+        <circle cx="34" cy="40" r="18" fill="#2A2215" stroke="#E5B85C" stroke-width="1.5"/>
+        <text x="34" y="45" text-anchor="middle" fill="#F2CA6B" font-size="16" font-weight="700">C</text>
+        <text x="66" y="34" fill="#F2F6F8" font-size="17" font-weight="700">SellThat Companion</text>
+        <text x="66" y="56" fill="#C7BEAA" font-size="13.5">Price history and current quotes</text>
+      </g>
+
+      <!-- Sub-card 3: KeepThat -->
+      <g transform="translate(788, 50)">
+        <rect width="356" height="80" rx="10" fill="#101920" stroke="#45B89B" stroke-width="1.4"/>
+        <circle cx="34" cy="40" r="18" fill="#14322B" stroke="#45B89B" stroke-width="1.5"/>
+        <text x="34" y="45" text-anchor="middle" fill="#68DDB6" font-size="16" font-weight="700">K</text>
+        <text x="66" y="34" fill="#F2F6F8" font-size="17" font-weight="700">KeepThat</text>
+        <text x="66" y="56" fill="#A8C7BE" font-size="13.5">Flags items you want to keep</text>
+      </g>
+    </g>
+  </g>
+</svg>
