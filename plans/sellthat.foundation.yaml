@@ -53,9 +53,9 @@ offline:
       - false
   - event:
       name: PLAYER_LOGIN
-  - label: SellThat is 0.41.0 or newer
+  - label: SellThat is 1.0.0 or newer
     hook: versionAtLeast
-    args: [4100]
+    args: [10000]
     returns: [true]
   - label: No SellThat hook or integration failed at login
     call:
@@ -75,7 +75,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the SellThat version.
-    expect: The SellThat version is 0.41.0 or newer.
+    expect: The SellThat version is 1.0.0 or newer.
     verify:
     - assertions
     call:
@@ -88,9 +88,9 @@ sections:
       addon: SellThat
       key: entry.version
       op: ge
-      value: 4100
-      label: SellThat is 0.41.0 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.41.0 is 4100.
+      value: 10000
+      label: SellThat is 1.0.0 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.0 is 10000.
   - id: st.f1.3
     title: Auctionator bridge
     auto: true
