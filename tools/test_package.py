@@ -108,6 +108,8 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn('tags: ["v*"]', text)
         self.assertNotIn('continue-on-error', text)
         self.assertNotIn('tags: ["v*"', self.read('companion-release.yml'))
+        self.assertIn('--notes-file companion/RELEASE_NOTES.md', self.read('companion-release.yml'))
+        self.assertTrue((ROOT / 'companion/RELEASE_NOTES.md').is_file())
 
 
 if __name__ == '__main__':
