@@ -24,7 +24,7 @@ sections:
     notes: The version cannot confirm the visible switch.
     verify: [player, assertions]
     assertions:
-    - {kind: fact, source: facts, addon: SellThat, key: entry.version, op: ge, value: 4100, label: SellThat 0.41.0 or newer}
+    - {kind: fact, source: facts, addon: SellThat, key: entry.version, op: ge, value: 10000, label: SellThat 1.0.0 or newer}
     visual:
       target: IntegrationSwitch
       at: after

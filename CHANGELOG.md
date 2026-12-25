@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+- New: **First stable release.** It has the same features as 0.41.0.
+
 ## 0.41.0
 
 - New: **Background refresh.** The Companion can refresh prices with its window closed. You turn it on and choose how often.

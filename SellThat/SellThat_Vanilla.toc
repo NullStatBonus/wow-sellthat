@@ -2,7 +2,7 @@
 ## Title: SellThat
 ## IconTexture: Interface\AddOns\SellThat\Media\icon.tga
 ## Notes: Find the items in your bags and in Auctionator scans that sell for a high profit after auction house fees, flip them within a budget, and see where your gold comes from.
-## Version: 0.41.0
+## Version: 1.0.0
 ## Author: NullStatBonus
 ## X-Curse-Project-ID: 1894829
 ## X-Wago-ID: nGv0pe6x
