@@ -1,6 +1,6 @@
 -- Host bindings preserve SellThat IDs and trading callbacks. LTT owns input, pooling and paint.
 local _, ns = ...
-local A, Lay = ns.Adapter, ns.Layout
+local A, Lay, T = ns.Adapter, ns.Layout, ns.Theme
 local W = {}
 local menus = setmetatable({}, {__mode="k"})
 local controls = setmetatable({}, {__mode="k"})
@@ -13,16 +13,17 @@ W.icons = setmetatable({}, { __mode = "k" })
 -- LTT exposes the surface separately from selection, focus and content.
 function W.Surface(surface, color, outlined)
     local s = ns.Core.Settings()
-    local c = color or s.surface
-    if c then surface.fill:SetColorTexture(c.r, c.g, c.b, 1) end
+    local c = color or T.Surface()
+    surface.fill:SetColorTexture(c.r, c.g, c.b, 1)
     local bg = s.bgAlpha/100
     return ns.Libraries.Call("ApplySurface",surface,bg,s.textAlpha/100,s.iconAlpha/100,outlined == false and 0 or bg)
 end
 
 -- The library reads a popup's color once, when it creates the popup. A new window color reaches popups made later.
+-- Without a color of the player, popups follow the theme.
 function W.PopupColor()
     local c = ns.Core.Settings().surface
-    return c and { c.r, c.g, c.b } or { 0, 0, 0 }
+    return c and { c.r, c.g, c.b } or nil
 end
 
 function W.Opacity(view)
@@ -45,8 +46,10 @@ function W.ApplyAppearance(textAlpha, iconAlpha)
     end
 end
 
-function W.Text(parent, font, justify)
+-- group names a theme color (Theme.COLORS) for text that no draw colors.
+function W.Text(parent, font, justify, group)
     local fs = parent:CreateFontString(nil, "ARTWORK", font or "GameFontHighlightSmall")
+    T.Text(fs, font or "GameFontHighlightSmall", group)
     fs:SetJustifyH(justify or "LEFT")
     if W._lastTA and type(fs.SetAlpha) == "function" then fs:SetAlpha(W._lastTA) end
     W.texts[fs] = true

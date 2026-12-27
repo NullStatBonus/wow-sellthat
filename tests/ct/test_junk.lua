@@ -328,7 +328,8 @@ ct.test("junk118 judged stacks sell last and at most twelve", function(ctx)
     local row = u.rows[1]
     ctx.eq(row.values[2]:GetText(), "Check")
     local r, g, b = row.name:GetTextColor()
-    ctx.eq(math.floor(r*100), 100); ctx.eq(math.floor(g*100), 50); ctx.eq(math.floor(b*100), 0)
+    local amber = w.ns.Theme.COLORS.warning
+    ctx.ok(math.abs(r-amber.r)<.01 and math.abs(g-amber.g)<.01 and math.abs(b-amber.b)<.01, "warning color")
     ctx.eq(w.said("Sold because the game could not confirm this appearance."), 12)
     ctx.eq(w.said("Check 12 sales. Use Buyback to undo a sale."), 1)
     ctx.eq(w.said("|cffff8000"), 13, "color and words")

@@ -84,7 +84,7 @@ nil. Native return types still need confirmation on both clients.
 | Event pair | Classic Era (11509) | WoW Forever (16001) | Notes |
 | --- | --- | --- | --- |
 | Merchant sell/buy vs `PLAYER_MONEY` | _pending probe_ | Window open for sale and buyback | Confirm `MERCHANT_SHOW` is still open when `PLAYER_MONEY` fires |
-| Repair action vs `PLAYER_MONEY` | _pending probe_ | 122 ms after repair | Measure delta from `RepairAllItems`/`RepairItem` to `PLAYER_MONEY` |
+| Repair action vs `PLAYER_MONEY` | _pending probe_ | 122 ms after repair | Measure delta from `RepairAllItems` to `PLAYER_MONEY` |
 | Loot coin vs `PLAYER_MONEY` | _pending probe_ | Gains 114 and 144 ms after close | Confirm money-loot notification order |
 | Mail invoice (`TakeInboxMoney`) vs `PLAYER_MONEY` | _pending probe_ | 234 ms and 206 ms after invoice read | Confirm invoice readable before money event |
 | `QUEST_TURNED_IN` vs `PLAYER_MONEY` | _pending probe_ | Gains 453 and 61 ms after turn-in | Both credited to quests |

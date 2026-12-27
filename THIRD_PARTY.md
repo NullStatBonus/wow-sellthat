@@ -15,6 +15,8 @@ SellThat includes no market data source. Each data source plugin names its own c
 
 The package does not include Ace3 or CallbackHandler.
 
+The themes of LibThatThat use the colors of [Gruvbox](https://github.com/morhetz/gruvbox), [Nord](https://www.nordtheme.com), [Everforest](https://github.com/sainnhe/everforest), [Catppuccin](https://github.com/catppuccin/catppuccin) and [Solarized](https://github.com/altercation/solarized). All are MIT. The Companion has a copy of these colors in `companion/src/gui/theme.rs`.
+
 | File | SHA-256 |
 | --- | --- |
 | LibStub.lua | `26401bc42c26d1d1b6f7ad9410aa464edcbe4d32d74ebadeeecd8c0110236f7d` |

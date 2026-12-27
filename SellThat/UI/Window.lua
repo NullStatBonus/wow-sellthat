@@ -33,7 +33,7 @@ end
 local function build()
     local dw,dh=defaultSize()
     local v=assert(ns.Libraries.Widget("NewWindow","Open Close Refresh",{
-        title=L["SellThat"],width=dw,height=dh,
+        title=L["SellThat"],width=dw,height=dh,style=ns.Theme.Style(),
         render=function(body,w,view,h)
             W.Surface(view.surface)
             -- Do not steal the single report back from the native AH host.

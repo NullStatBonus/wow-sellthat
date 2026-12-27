@@ -25,7 +25,7 @@ Use [Settings.lua](../SellThat/UI/Settings.lua) for the reference hierarchy, [La
 3. Assign each fact a role. Use a normal heading for the task, a readable body font for the answer and secondary text for source or age. Reserve gold for selection and headings in SellThat. Add words to every warning and outcome. Supply a text fallback when an icon or font is missing.
 4. Group related settings under established landmarks such as Home, Appearance, Advanced and About. Keep feature labels specific. Show the active scope and the effect of changes. Keep disabled values. Preserve existing profiles, defaults, command aliases and storage boundaries.
 5. Measure the translated labels at the available width. Collapse navigation before shortening the answer. Keep the selected object, focus and scroll position when changing layout. If the object disappears, clear its action and explain why.
-6. Start persistent surfaces on configurable black. At zero background opacity hide the fill and border. Verify independent text and icon opacity, readable focus and selection and matching previews.
+6. Start persistent surfaces on the LTT default colors, with a theme picker and a player color. At zero background opacity hide the fill and border. Verify independent text and icon opacity, readable focus and selection and matching previews.
 7. Keep the original route when a capability is missing. Show one recovery step. Never convert missing data to zero. Never let a preview send requests, change a ledger or commit a gameplay action.
 
 ## Adoption map

@@ -87,14 +87,13 @@ local function lockedReason(v, r)
     end
     return reason(r)
 end
-local AMBER = {1, 0.5, 0}
-local function tint(fs, color)
-    if not fs.sellThatColor then fs.sellThatColor = {fs:GetTextColor()} end
-    fs:SetTextColor(unpack(color or fs.sellThatColor))
+local T = ns.Theme
+local function tint(fs, group)
+    if group then T.Set(fs, group) else T.Reset(fs) end
 end
 local function money(n) return n and F.Coins(n) or "—" end
-local function text(parent, x, y, width, font)
-    local fs = W.Text(parent, font)
+local function text(parent, x, y, width, font, group)
+    local fs = W.Text(parent, font, nil, group)
     W.Rect(fs, parent, x, y, width, 18)
     if fs.SetWordWrap then fs:SetWordWrap(false) end
     return fs
@@ -118,8 +117,7 @@ local function buildRow(row)
     row.icon = icon
     row.name = text(hit, 32, 7, 99)
     row.values = {}
-    for j = 1, 4 do row.values[j] = text(hit, 134 + (j-1)*67, 7, 65) end
-    row.values[3]:SetTextColor(0.5, 0.9, 0.65)
+    for j = 1, 4 do row.values[j] = text(hit, 134 + (j-1)*67, 7, 65, nil, j == 3 and "success" or nil) end
     row.reason = text(hit, 134, 7, 198, "GameFontNormalSmall")
     hit:SetScript("OnEnter", function()
         local r = row.data
@@ -150,8 +148,7 @@ local function bindRow(row,entry)
     row.icon:SetAlpha(ns.Core.Settings().iconAlpha/100)
     row.name:SetWidth(ledger and 111 or 99)
     row.name:SetText(ledger and r.name or L["%s x%d"]:format(r.name or ns.View.ItemLabel(r.itemID),r.count))
-    local q=r.quality==0 and 0.68 or 1
-    if r.judged then row.name:SetTextColor(unpack(AMBER)) else row.name:SetTextColor(q,q,q) end
+    T.Set(row.name, r.judged and "warning" or r.quality==0 and "muted" or "text")
     row.reason:SetShown(held)
     row.reason:SetText(reason(r))
     local values={money(r.net),money(r.payout),money(r.profit),money(held and r.payout or r.high)}
@@ -167,7 +164,7 @@ local function bindRow(row,entry)
         cell:SetShown(not held or j==4)
         cell:SetText(values[j])
         column(cell,row,j,ledger,7)
-        tint(cell, mark==j and AMBER or nil)
+        tint(cell, mark==j and "warning" or nil)
     end
     row.sell:SetShown(not ledger)
     W.SetText(row.sell,r.lock and L["Locked"] or L["Sell"])
@@ -230,8 +227,7 @@ local function mount(panel)
         v.kept[id] = not v.kept[id]
         M.Refresh()
     end)
-    U.check = text(body, 0, 0, 508, "GameFontNormalSmall")
-    U.check:SetTextColor(unpack(AMBER))
+    U.check = text(body, 0, 0, 508, "GameFontNormalSmall", "warning")
     U.bagNote = A.CreateFrame("Frame", nil, body)
     text(U.bagNote, 0, 0, 508, "GameFontNormalSmall"):SetText(L["Locks apply only to SellThat. Quest items are not listed and never sell."])
     text(U.bagNote, 0, 15, 508):SetText(L["You can still sell held and protected items directly from your bags."])
@@ -258,7 +254,7 @@ end
 
 local function build(host)
     local panel = ns.Libraries.Companion(host, {
-        title=L["SellThat · Vendor"], width=WIDTH, height=64+HEADER+FOOTER+VISIBLE*ROW,
+        title=L["SellThat · Vendor"], style=T.Style(), width=WIDTH, height=64+HEADER+FOOTER+VISIBLE*ROW,
         background=0, headerHeight=HEADER, detailHeight=FOOTER, onClose=M.Close,
         settings={title=L["Settings"],run=settings},
     })
@@ -294,7 +290,7 @@ local function drawDetail(v, r, y, s)
     W.SetText(U.keep,v.kept[r.itemID] and L["Undo keep"] or L["Keep this visit"])
     local pts = {}
     for i, p in ipairs(r.points) do pts[i] = {day=-p.age, value=p.net} end
-    U.chart:Draw(ns.Plot.Layout(pts, 360, height, false, {trend=r.payout}), ns.Report.COLORS.high, s.iconAlpha/100)
+    U.chart:Draw(ns.Plot.Layout(pts, 360, height, false, {trend=r.payout}), ns.Report.COLORS.series, s.iconAlpha/100)
 end
 
 -- The request owns this exact visit and selection. Dispatch still checks each live slot.
@@ -308,13 +304,13 @@ local function confirmBatch(v,summary)
         if r.judged then judged=judged+1 end
         if i<=5 then
             local parts={r.name,L["x%d"]:format(r.count)}
-            if r.judged then parts[3]=table.concat({"|cffff8000",L["Check"],"|r"}) end
+            if r.judged then parts[3]=table.concat({T.Hex("warning"),L["Check"],"|r"}) end
             lines[i]=table.concat(parts,"  ")
         end
     end
     if #batch>5 then lines[#lines+1]="…" end
     -- Judged stacks sort last and can fall below the list, so the count always shows.
-    if judged>0 then lines[#lines+1]=table.concat({"|cffff8000",M.CheckText(judged),"|r"}) end
+    if judged>0 then lines[#lines+1]=table.concat({T.Hex("warning"),M.CheckText(judged),"|r"}) end
     lines[#lines+1]=F.ItemCount(units)
     local function current() return M.visit==v and v.pending==batch and not v.job end
     local active

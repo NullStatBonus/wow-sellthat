@@ -23,6 +23,7 @@ cargo build --release
 
 ### Visual Interface (Default)
 
+- **Theme** — Choose LTT Classic or one of the five themes of the addon at the bottom of the window. The Companion saves the choice.
 - **Windows** — Release builds hide the console window automatically (`windows_subsystem = "windows"`). Pass `--debug` to open a diagnostic console that closes when the GUI exits.
 - **Linux** — To add the Companion with its icon to your application menu, run this in the folder of the unpacked archive:
   ```bash

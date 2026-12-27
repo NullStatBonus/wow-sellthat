@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+
+- New: **Themes.** Choose one of five color themes in Settings > Appearance. Open windows change at once.
+- Changed: **Default colors.** All windows now use the dark gray LibThatThat colors in place of black.
+- Changed: **Surface color.** Your own color stays. Pure black changes to the theme color once.
+
 ## 1.0.1
 
 - Changed: **Trade goods.** White trade goods are no longer Junk, even when auctions pay less than a merchant.

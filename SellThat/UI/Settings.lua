@@ -13,6 +13,8 @@ local function presetOf(s)
     return Dr.PresetOf(s, mode)
 end
 
+local T = ns.Theme
+
 local function paintLiveSurfaces()
     if ns.Window and ns.Window.IsShown() then W.Surface(ns.Window.shared.surface) end
     if ns.LogWindow and ns.LogWindow.shared and ns.LogWindow.frame:IsShown() then ns.LogWindow.Refresh() end
@@ -24,13 +26,23 @@ end
 -- Applies one changed setting key: Core.SettingChanged runs Core.Refresh() (updating Report, SellBar, Overlay);
 -- here we only refresh surfaces that are not Core.OnRefresh listeners.
 function S.Changed(key)
+    if key == "theme" then T.Refresh() end
     ns.Core.SettingChanged(key)
     if ns.Window and (key == "windowX" or key == "windowY" or key == "reportScale") then ns.Window.Position() end
     paintLiveSurfaces()
     if ns.Minimap then ns.Minimap.Refresh() end
 end
 
+-- LTT recolored its windows. Paint what SellThat draws on them.
+function S.Repaint()
+    paintLiveSurfaces()
+    if ns.View then ns.View.Redraw() end
+    if ns.Merchant and ns.Merchant.visit then ns.Merchant.Refresh() end
+    S.Redraw()
+end
+
 function S.ProfileChanged(pageRefreshes)
+    T.Refresh()
     if ns.Merchant then ns.Merchant.SettingsChanged() end
     if ns.Window then ns.Window.Position() end
     S.undo = nil
@@ -458,7 +470,7 @@ end
 local function addIntro(body, y, w, text)
     local sub = acquireText(body, "GameFontHighlightSmall")
     W.Rect(sub,body,12,y,w-24)
-    sub:SetTextColor(0.65, 0.63, 0.59)
+    T.Set(sub, "muted")
     sub:SetText(text)
     local _, height = W.Measure(text, "GameFontHighlightSmall", w - 24)
     return y + math.max(16, math.ceil(height or 16)) + 10
@@ -545,7 +557,7 @@ local function addRow(body, y, w, opts)
     for i,text in ipairs({opts.label,opts.help or opts.value}) do
         local font = i==1 and "GameFontHighlight" or "GameFontHighlightSmall"
         local label = acquireText(body,font)
-        label:SetTextColor(i==1 and 1 or .74,i==1 and 1 or .74,i==1 and 1 or .74)
+        T.Set(label, i==1 and "text" or "muted")
         label:SetText(text)
         W.Rect(label,body,12,y,textWidth)
         y = y + math.max(16,label:GetStringHeight())+4
@@ -661,7 +673,7 @@ local function renderHome(body, w)
         txt:ClearAllPoints()
         txt:SetPoint("LEFT", banner, "LEFT", 10, 0)
         txt:SetWidth(w - 44)
-        txt:SetTextColor(0.98, 0.78, 0.25)
+        T.Set(txt, "warning")
         txt:SetText(L["You changed a number in Advanced. Your strategy is Custom."])
         txt:Show()
         y = y + 38
@@ -710,7 +722,7 @@ local function renderHome(body, w)
     resLine:ClearAllPoints()
     resLine:SetPoint("TOPLEFT", strip, "TOPLEFT", 12, -10)
     resLine:SetWidth(textW)
-    resLine:SetTextColor(1, 1, 1)
+    T.Set(resLine, "text")
     resLine:SetText(resText)
     resLine:Show()
 
@@ -718,7 +730,7 @@ local function renderHome(body, w)
     budLine:ClearAllPoints()
     budLine:SetPoint("TOPLEFT", strip, "TOPLEFT", 12, -(10 + resH + 6))
     budLine:SetWidth(textW)
-    budLine:SetTextColor(0.68, 0.66, 0.62)
+    T.Set(budLine, "muted")
     budLine:SetText(budText)
     budLine:Show()
 
@@ -1068,7 +1080,7 @@ local function appearanceEditor(body)
             icon=L["Icon and chart opacity"],scale=L["Scale"],locked=L["Lock report position"],
             move=L["Move preview"],resetPosition=L["Reset position"],done=L["Done"],cancel=L["Cancel"]},
         get=function(k)
-            local c=db().surface
+            local c=T.Surface()
             if k=="color" then return {c.r,c.g,c.b} end
             return db()[keys[k]]
         end,
@@ -1086,9 +1098,28 @@ local function appearanceEditor(body)
     })
 end
 
+local function themeChoices()
+    local out = {}
+    for i, c in ipairs(T.Choices()) do out[i] = { c.id, c.title } end
+    return out
+end
+
 local function renderAppearance(body, w)
     local s = db()
-    local y = addIntro(body, 10, w, L["Pure black by default. At 0% opacity, SellThat draws no fill or border."])
+    local y = addIntro(body, 10, w, L["Choose a theme for SellThat windows. At 0% opacity, SellThat draws no fill or border."])
+    if T.Choices() then
+        y = addRow(body, y, w, {
+            key = "theme", kind = "select", label = L["Theme"], help = L["Changes the colors of all SellThat windows at once."],
+            choices = themeChoices(), value = T.Selected(), onChange = function(id) S.SetValue("theme", id) end,
+        })
+    end
+    if s.surface then
+        y = addRow(body, y, w, {
+            key = "themeColor", kind = "button", label = L["Surface color"],
+            help = L["Your own surface color replaces the theme color."], buttonText = L["Use theme color"], inputW = 140,
+            onClick = function() S.SetValue("surface", nil) end,
+        })
+    end
 
     y = check(body, y, w, "minimap", L["Show minimap button"], L["Show a minimap button to open the report or settings."])
     y = check(body, y, w, "mask", L["Show bag marks"], L["Mark bag stacks that qualify for sale."])
@@ -1365,7 +1396,7 @@ local function sharedWindow()
     local v = B.Widget("NewSettingsWindow","Open Refresh Close Select",{
         formLayout={headings="rule",actions="flow",maxWidth=600},
         personalProfiles=true,
-        native=true, app=S.APP, rgb={0,0,0}, popupRgb={0,0,0}, title=L["SellThat"], addonTitle=L["Addon"], pages=pages,
+        native=true, app=S.APP, style=T.Style(), title=L["SellThat"], addonTitle=L["Addon"], pages=pages,
         icon="Interface\\AddOns\\SellThat\\Media\\icon.tga",
         scope=scope,
         undo={title=L["Undo last change"],enabled=S.CanUndo,run=S.Undo},

@@ -132,7 +132,7 @@ function LW.Copy(scope)
     -- LibStub can replace the constructor in place between two previews.
     closeCopy()
     local copy=ns.Libraries.Provider(17,"NewCopyWindow") and ns.Libraries.Call("NewCopyWindow",nil,{
-        native=true,compactActions=true,selectTitle=L["Select all"],rgb=ns.Widgets.PopupColor(),
+        native=true,compactActions=true,selectTitle=L["Select all"],rgb=ns.Widgets.PopupColor(),style=ns.Theme.Style(),
     })
     if type(copy) == "table" and type(copy.Close) == "function" then
         LW.copy = copy
@@ -233,7 +233,7 @@ local function sharedLog()
         return top+assert(LW.history.Refresh(w,nil,math.max(0,available-top)))
     end
     local v=B.Widget("NewWindow","Open Close Refresh",{
-        title=L["SellThat Log"],width=LW.W,height=LW.H,render=render,status=logStatus,compactActions=true,
+        title=L["SellThat Log"],width=LW.W,height=LW.H,style=ns.Theme.Style(),render=render,status=logStatus,compactActions=true,
         actions={
             {title=L["Refresh"],run=function() LW.unavailable=nil; LW.Refresh() end},
             {title=L["Select all"],disabled=function() return (LW.unavailable or #LW.visible==0) and logStatus() end,

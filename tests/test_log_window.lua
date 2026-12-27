@@ -7,6 +7,7 @@ local available, search, lines, room = 240, 28, 26
 local function widget(name, _, options)
     if name == "NewWindow" then
         H.eq(options.compactActions, true, "compact log commands")
+        H.eq(options.style, "theme", "the log follows the theme")
         return { frame=frame, Open=function() return true end, render=options.render }
     elseif name == "NewControl" then
         return { frame=frame, Refresh=function() return search end }
@@ -19,7 +20,7 @@ local function widget(name, _, options)
     end }
 end
 local log = H.load("UI/LogWindow.lua", {
-    L={}, Log={Lines=function() return {} end},
+    L={}, Theme={Style=function() return "theme" end}, Log={Lines=function() return {} end},
     Libraries={Provider=function() return {} end, Widget=widget, Call=function(name, _, options)
         H.eq(name, "NewCopyWindow", "shared snapshot")
         H.eq(options.compactActions, true, "compact copy commands")

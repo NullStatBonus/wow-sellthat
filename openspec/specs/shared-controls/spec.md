@@ -205,11 +205,26 @@ SellThat SHALL present Recording, Debug report and Clear with separate instructi
 - **AND** choosing CLI and returning to About retains the active profile
 
 ### Requirement: Opaque Settings background
-The Settings window SHALL use opaque black independently of appearance preferences for other windows.
+The Settings window SHALL use the color of the active theme at full opacity, independently of the player's window color and opacity.
 
 #### Scenario: Refresh Settings
 - **WHEN** a player opens Settings or changes pages
-- **THEN** the window background remains RGB (0, 0, 0) at full opacity and other windows retain their configured appearance.
+- **THEN** the window background keeps the theme color at full opacity and other windows retain their configured appearance.
+
+### Requirement: Themes
+Every SellThat window SHALL start with the default colors of LibThatThat (LTT Classic). Settings > Appearance SHALL offer LTT Classic and the built-in LibThatThat themes and save the choice in the profile. A window color that the player picked SHALL win over the theme, and one action SHALL return to the theme color. Text, fills and edges that SellThat paints SHALL use the colors of the active theme, with a contrast of at least 4.5 between text and the row color. Chart lines and item quality keep their own colors. Every amount SHALL keep its sign.
+
+#### Scenario: Choose a theme with open windows
+- **WHEN** the player chooses a theme, undoes the choice or changes the profile
+- **THEN** open windows change color without a reload
+
+#### Scenario: Old profile with the black default
+- **WHEN** a profile from before 1.0.2 has pure black as its window color
+- **THEN** it follows the theme once, and black that the player picks later stays
+
+#### Scenario: Unknown saved theme
+- **WHEN** the saved theme does not exist
+- **THEN** SellThat shows LTT Classic and keeps the saved choice
 
 ### Requirement: True status reply
 `/st status` SHALL give a next step that helps: no full scan request when prices are from today, a held merchant sales notice for vendors only when a loaded KeepThat cannot answer, and a missing Auctionator notice when it is not active.
@@ -233,15 +248,15 @@ When no price source is active, the Settings item summary SHALL say that Auction
 - **THEN** the summary says that SellThat cannot find Auctionator
 
 ### Requirement: Popup color
-Menus and confirmations that Settings opens SHALL use opaque black, like the Settings window. Report menus, copy windows, the clear confirmation and the merchant sale confirmation SHALL use the player's window color. The color SHALL be read when the popup is created. Opening the report for the first time during combat SHALL call no protected function.
+Menus and confirmations that Settings opens SHALL use the theme color, like the Settings window. Report menus, copy windows, the clear confirmation and the merchant sale confirmation SHALL use the player's window color, or the theme color without one. The color SHALL be read when the popup is created. Opening the report for the first time during combat SHALL call no protected function.
 
 #### Scenario: Default color
 - **WHEN** the player has not changed the window color
-- **THEN** every SellThat menu and confirmation is black
+- **THEN** every SellThat menu and confirmation has the theme color
 
 #### Scenario: Player color
 - **WHEN** the player chose another window color before a report menu is created
-- **THEN** the menu uses that color and the Settings menus stay black
+- **THEN** the menu uses that color and the Settings menus keep the theme color
 
 #### Scenario: First opening in combat
 - **WHEN** the player opens the report for the first time during combat

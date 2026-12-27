@@ -1,14 +1,12 @@
 //! The Background Refresh card.
-use super::CompanionApp;
+use super::{theme::Theme, CompanionApp};
 use crate::model::now_unix;
 use crate::plugins::{Status, Store};
 use crate::refresh::{Refresh, State};
 use crate::schedule;
-use eframe::egui::{self, Color32, RichText, Ui};
+use eframe::egui::{self, RichText, Ui};
 use std::time::{Duration, Instant};
 
-const MUTED: Color32 = Color32::from_rgb(160, 156, 148);
-const BAD: Color32 = Color32::from_rgb(255, 184, 168);
 const CHOICES: [(u64, &str); 6] = [(15, "15 min"), (30, "30 min"), (60, "1 hour"), (120, "2 hours"), (240, "4 hours"), (720, "12 hours")];
 /// Three missed checks.
 const SILENT: Duration = Duration::from_secs(30 * 60);
@@ -58,10 +56,11 @@ impl CompanionApp {
     }
 
     pub(super) fn background_card(&mut self, ui: &mut Ui) {
+        let theme = Theme::of(&self.cfg.theme);
         let state = match &self.refresh {
             Ok(s) => s.clone(),
             Err(e) => {
-                ui.label(RichText::new(e).color(BAD));
+                ui.label(RichText::new(e).color(theme.error));
                 return;
             }
         };
@@ -91,17 +90,18 @@ impl CompanionApp {
         if state.on {
             self.refresh_facts(ui, &state, every);
         } else if source.is_none() {
-            ui.label(RichText::new("Choose a data source first.").color(MUTED));
+            ui.label(RichText::new("Choose a data source first.").color(theme.muted));
         } else {
-            ui.label(RichText::new("Works with this window closed and after a restart. Nothing else keeps running: your computer starts a short check every 10 minutes.").color(MUTED));
+            ui.label(RichText::new("Works with this window closed and after a restart. Nothing else keeps running: your computer starts a short check every 10 minutes.").color(theme.muted));
         }
         if let Some(e) = &self.refresh_error {
-            ui.label(RichText::new(e).color(BAD));
+            ui.label(RichText::new(e).color(theme.error));
         }
-        ui.label(RichText::new("New prices load in the game at login or after /reload.").small().color(MUTED));
+        ui.label(RichText::new("New prices load in the game at login or after /reload.").small().color(theme.muted));
     }
 
     fn refresh_facts(&mut self, ui: &mut Ui, state: &State, every: u64) {
+        let theme = Theme::of(&self.cfg.theme);
         let now = now_unix();
         let silent = self.seen_check.1.elapsed() > SILENT;
         let next = match (self.status(), self.in_use()) {
@@ -117,16 +117,16 @@ impl CompanionApp {
         let last = state.last_good.as_ref().map_or("None yet".into(), |g| format!("{} ago · {} items", duration(now.saturating_sub(g.at) / 60), g.items));
         egui::Grid::new("refresh_info").num_columns(2).spacing([12.0, 3.0]).show(ui, |ui| {
             for (name, text) in [("Last refresh", last), ("Next refresh", next)] {
-                ui.label(RichText::new(name).color(MUTED));
+                ui.label(RichText::new(name).color(theme.muted));
                 ui.label(text);
                 ui.end_row();
             }
         });
         if let Some(p) = &state.problem {
-            ui.label(RichText::new(format!("The refresh {} ago failed: {}", duration(now.saturating_sub(p.at) / 60), p.text)).color(BAD));
+            ui.label(RichText::new(format!("The refresh {} ago failed: {}", duration(now.saturating_sub(p.at) / 60), p.text)).color(theme.error));
         }
         if silent {
-            ui.label(RichText::new(format!("Your computer does not run the refresh. Check that SellThat Companion is allowed: {}.", settings_place())).color(BAD));
+            ui.label(RichText::new(format!("Your computer does not run the refresh. Check that SellThat Companion is allowed: {}.", settings_place())).color(theme.error));
             if ui.button("Set up again").clicked() {
                 self.set_refresh(true);
             }

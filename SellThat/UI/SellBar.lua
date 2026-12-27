@@ -10,7 +10,7 @@ local Bar = { MAIN_H = 40, BAND_H = 28 }
 ns.SellBar = Bar
 
 local function build(host)
-    local f,surface=ns.Libraries.Call("NewPanel",host)
+    local f,surface=ns.Libraries.Call("NewPanel",host,nil,ns.Theme.Style())
     if not f or not surface then return end
     f:Hide()
     Bar.surface=surface
@@ -88,7 +88,6 @@ local function envelope(host)
     end
     for _, t in ipairs(ns.AHTab.List()) do take(t.button) end
     take(ns.AHTab.button)
-    take(A.Resolve("SellThatAHButton"))
     return eb, et, hb, ht
 end
 

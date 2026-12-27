@@ -8,10 +8,12 @@ local A, L, Fmt, W, Lay = ns.Adapter, ns.L, ns.Format, ns.Widgets, ns.Layout
 local Report = {}
 ns.Report = Report
 
-local SKY, AMBER, GRAY, CORAL, LIGHT = { r = 0.40, g = 0.78, b = 0.96 }, { r = 0.91, g = 0.71, b = 0.36 },
-    { r = 0.67, g = 0.67, b = 0.67 }, { r = 0.91, g = 0.57, b = 0.50 }, { r = 1, g = .94, b = .81 }
-local GOLD, GREEN = { r = 0.94, g = 0.75, b = 0.35 }, { r = 0.29, g = 0.87, b = 0.50 }
-Report.COLORS = { high = SKY, medium = AMBER, low = GRAY, loss = CORAL, text = LIGHT, gold = GOLD, gain = GREEN }
+local T = ns.Theme
+local C = T.COLORS
+local SKY, AMBER, GRAY, CORAL, LIGHT, GOLD, GREEN = C.info, C.warning, C.muted, C.error, C.text, C.heading, C.success
+-- Chart lines keep one color in every theme, like LTT's own charts.
+Report.COLORS = { high = SKY, medium = AMBER, low = GRAY, loss = CORAL, text = LIGHT, gold = GOLD, gain = GREEN,
+    series = { r = 0.40, g = 0.78, b = 0.96 } }
 
 local function settings() return ns.Core.Settings() end
 local function alpha(key) return (settings()[key] or 100) / 100 end
@@ -341,7 +343,7 @@ local function bindOpp(row, e)
         local pts = ns.Plot.Spark(obs, ns.Core.Today() or 0, settings().windowDays)
         local layout = ns.Plot.Layout(pts, 64, 18)
         local key = e.itemID .. ":" .. #pts .. ":" .. #layout.gaps .. ":" .. (pts[#pts] and pts[#pts].day .. ":" .. pts[#pts].value or "")
-        row.spark:Draw(layout, SKY, alpha("iconAlpha"), key)
+        row.spark:Draw(layout, Report.COLORS.series, alpha("iconAlpha"), key)
     end
     if e.action then
         W.SetText(row.action,e.action == "sell" and L["Sell"] or L["Find"])
@@ -441,8 +443,8 @@ end
 local View = {}
 View.__index = View
 
-local function inset(parent)
-    local frame,surface=ns.Libraries.Call("NewPanel",parent)
+local function inset(parent,style)
+    local frame,surface=ns.Libraries.Call("NewPanel",parent,nil,style)
     assert(frame and surface,"panel")
     frame.surface=surface
     return frame
@@ -460,7 +462,7 @@ end
 function Report.New()
     local v = setmetatable({ page = "today", open = {}, sels = {}, scrolls = {}, width = 604, height = 356, scope = nil, range = "d7", mode = "chart", C = 568,
         cells = Lay.Cells(568, false), wide = false }, View)
-    local f = inset(A.Resolve("UIParent"))
+    local f = inset(A.Resolve("UIParent"),T.Style())
     f:Hide()
     v.frame,v.surface=f,f.surface
     v.quickScanButton = W.Button(f, L["Quick Scan"], 90, function()
@@ -728,9 +730,7 @@ function Report.New()
     v.detailGone = itemButton(L["Gone"], View.MarkGoneItem)
     v.detailFeedback = W.Text(v.detailChild, "GameFontNormal")
     local function bodyText()
-        local fs = W.Text(v.detailChild, "GameFontHighlight")
-        fs:SetTextColor(1, .94, .81)
-        return fs
+        return W.Text(v.detailChild, "GameFontHighlight", nil, "text")
     end
     v.detailPrices, v.detailBody = bodyText(), bodyText()
     v.detailMarket = W.Text(v.detailChild, "GameFontNormal")
@@ -1041,7 +1041,7 @@ function View:FitDetail(width,height)
             end
             row.label:SetText(pair[1])
             row.value:SetText(pair[2])
-            row.label:SetTextColor(.8, .8, .8)
+            T.Set(row.label, "muted")
             local c = pair[3] and (pair[3] < 0 and CORAL or pair[3] > 0 and GREEN) or LIGHT
             row.value:SetTextColor(c.r, c.g, c.b)
             row.label:Show()
@@ -1620,7 +1620,7 @@ function View:DrawScanBanner()
     W.Rect(self.scanBannerText, self.scanBanner, 8, 4, w - (action and 140 or 16), 20)
     self.scanBannerBtn:SetShown(action)
     if action then W.Rect(self.scanBannerBtn, self.scanBanner, w - 124, 3, 120, 22) end
-    W.Surface(self.scanBanner.surface,{r=done and .05 or .24,g=.18,b=.05})
+    W.Surface(self.scanBanner.surface,T.Tint(done and "success" or "warning"))
     local text
     if job then
         text = done and L["Auctionator full scan complete · 100%"] or L["Auctionator full scan · %d%%"]:format(job.percent)
@@ -1733,27 +1733,27 @@ function View:DrawToday()
     h.status:SetText(ns.Rows.Notice(ctx) or ns.Rows.Status(ctx))
     local first = sell or vendor or buy
 
-    -- Lift the three choices slightly above the player's report color.
+    -- Cards use the theme's row color. On the player's own report color, lift them slightly instead.
     local surface = settings().surface
     local function matte(r, g, b)
         return { r=surface.r+(1-surface.r)*r/255, g=surface.g+(1-surface.g)*g/255, b=surface.b+(1-surface.b)*b/255 }
     end
-    local active, empty = matte(19,20,24), matte(13,14,17)
+    local active, empty = T.COLORS.row, T.COLORS.surface
+    if surface then active, empty = matte(19,20,24), matte(13,14,17) end
+    W.Surface(h.fundsRule.surface,T.COLORS.edge,false)
     local function show(i, r, summary)
         local row = h.cards[i]
         local priority = r and r == first
         row.priority=priority
         local rim = row.surface.SetEdgeColor
         if rim then
-            if priority then rim(200/255,162/255,75/255)
-            elseif r then rim(38/255,41/255,50/255)
-            else rim(29/255,32/255,40/255) end
+            local edge = priority and T.COLORS.selection or T.COLORS.edge
+            rim(edge.r, edge.g, edge.b)
         end
         W.Surface(row.surface,r and active or empty,rim~=nil or priority==true)
         row.total:SetText(L["Queue: %s"]:format(summary.plainDetail))
         row.total:SetTextColor(GRAY.r, GRAY.g, GRAY.b)
-        local tone = r and 1 or 0.72
-        row.item:SetTextColor(tone, tone, tone)
+        T.Set(row.item, r and "text" or "muted")
         row.label:SetTextColor(r and GOLD.r or GRAY.r, r and GOLD.g or GRAY.g, r and GOLD.b or GRAY.b)
         row.reason:SetTextColor(GRAY.r, GRAY.g, GRAY.b)
         row.reason:SetText(i == 1 and not r and C.NextSell() and L["All ready stacks are staged."] or r and (i == 1 and L["Meets your profit goals"] or i == 3 and L["Check the live stack before buying."]
@@ -1832,7 +1832,6 @@ function View:FitToday()
     end
     local top = (cardH + 8) * (stacked and 3 or 1)
     W.Rect(h.fundsRule, h.body, 0, top, w, 1)
-    W.Surface(h.fundsRule.surface,{r=43/255,g=48/255,b=58/255},false)
     top = top + 8
     local cols = stacked and 2 or 4
     local fw = math.floor((w + 8) / cols) - 8

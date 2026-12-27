@@ -22,7 +22,7 @@ Use **Home** to switch features on or off, choose a strategy and preview your re
 |---|---|
 | `/st settings vendors` | Merchant window, automatic Junk sales, receipts, tabs and sale confirmation. Under **Sale protection**, expand **Junk protection** to adjust the thresholds. |
 | `/st settings auctions` | Sell bar, Auction House tab, scan reminders, staging and shopping lists |
-| `/st settings appearance` | Minimap button, bag marks, tooltip, colors and opacity |
+| `/st settings appearance` | Theme, minimap button, bag marks, tooltip, colors and opacity |
 | `/st settings advanced` | Buying rules and scan options |
 | `/st settings ignored` | Restore one item or confirm the account-wide count before restoring all. No items are sold. |
 | `/st settings integrations` | Open Auctionator. Choose any provider under **Integrations** to see its status and settings. |
@@ -198,7 +198,7 @@ Open **Finance** in `/st` to compare **Both** sources. Open it in the SellThat a
   - `/st set maxcancelsperday 2`, `/st set minundercutbp 100`, `/st set mincanceldepth 2` (tune anti-churn cancel guards).
   - `/st set requiresupply off` (show Buy items with an unknown listed count while Companion data is current).
 - **Advanced** — Use **Scan options** for price history, scan size and auction fees. Under **Buying rules**, edit gold, silver and copper together. Press Enter to save the whole amount or Escape to discard your edit. Use **Undo** to reverse a change before closing Settings. The price reference changes the comparison in item details. It leaves buying rules and vendor protections unchanged.
-- **Appearance and Report position** — Change report scale from 75% to 125%. Move the preview and select **Done** to save its position. Use **Reset position** to center the report for the active profile. New profiles start at 80% pure black background, and background, text, and icon or chart opacity adjust independently.
+- **Appearance and Report position** — Change report scale from 75% to 125%. Move the preview and select **Done** to save its position. Use **Reset position** to center the report for the active profile. Choose a **Theme** to change the colors of all SellThat windows at once. Your own surface color wins over the theme. Select **Use theme color** to go back. New profiles start with the LTT Classic colors at 80% background opacity, and background, text, and icon or chart opacity adjust independently.
 - **SellThat Companion** — Launch **SellThat Companion**, pick your `Interface/AddOns` folder, choose your market, choose a data source plugin under **Data Source**, and click **Sync Now**. The Companion has no data source of its own. Without a plugin, prices already in the game stay. The plugin sets the shortest time between syncs, and the wait grows after failed syncs. Companion atomically writes the sibling `SellThat_Data` addon so SellThat updates never erase your history. Type `/reload` in game to load updated prices. See [companion/README.md](../companion/README.md) for `watch`, `export`, and offline analytics CLI commands.
 - **Background refresh** — In the Companion, turn on **Refresh prices in the background** and choose how often. It works with the window closed and after a restart. Type `/reload` or log in to load the new prices. Turn it off before you delete the Companion. See the [Companion README](../companion/README.md#background-refresh).
 

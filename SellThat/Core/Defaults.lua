@@ -60,7 +60,7 @@ D.settings = {
     sellBar = true,
     minimap = true,
     minimapAngle = 220,
-    surface = { r = 0, g = 0, b = 0 }, -- pure black surfaces (presentation contract v1), player-selectable
+    theme = "classic",     -- LTT theme id. "surface" is the player's own window color; nil follows the theme.
     windowLocked = false,
     reportScale = 100,
     priceReference = "auction",
@@ -432,6 +432,14 @@ function D.Apply(db, marketKey, charKey)
             if type(settings) == "table" and settings.remindHours == 24 then settings.remindHours = 4 end
         end
         db.reminderIntervalMigrated = true
+    end
+    -- Before 1.0.2 every profile stored black as its window color. Black now means "follow the theme" once.
+    if not db.themeColorMigrated then
+        for _, settings in pairs(db.profiles) do
+            local c = type(settings) == "table" and settings.surface
+            if type(c) == "table" and c.r == 0 and c.g == 0 and c.b == 0 then settings.surface = nil end
+        end
+        db.themeColorMigrated = true
     end
     for _, key in ipairs({ "names", "ledger", "money", "flipPlan", "trades", "log", "buys", "ignored", "watchlist", "vendorSell", "gone", "inventory" }) do db[key] = db[key] or {} end
     D.MigrateGold(db)

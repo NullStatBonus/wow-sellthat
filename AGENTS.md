@@ -84,7 +84,7 @@ CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 - **Generated data is never edited by hand.** Files in `Data/` come from `tools/`; change the inputs or the generator and regenerate. Credit every data source in `THIRD_PARTY.md`.
 - **Chat text** never contains a raw `|`; double it.
 - Choose game API code paths by checking whether the function exists, never by the client's name.
-- Persistent visuals default to a pure black background, with a user-selectable color. Draw no fill, border, or texture at zero opacity. Keep text and icons dimmable and avoid bright fixed-position fills.
+- Persistent visuals default to the LibThatThat default colors (LTT Classic), with LTT themes and a user-selectable color. Paint SellThat's own text and fills from `ns.Theme.COLORS`, never with a fixed color. Draw no fill, border, or texture at zero opacity. Keep text and icons dimmable and avoid bright fixed-position fills.
 - Compose addon-owned screens, controls and recovery with LibThatThat. Request a shared capability upstream when missing. Keep gameplay commands and documented native game anchors in SellThat. Do not render Ace widgets, patch shared children or add parallel fallbacks.
 
 ## OpenSpec, Git, and releases

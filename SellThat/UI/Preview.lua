@@ -32,7 +32,7 @@ function P.Build()
     if P.frame then return P.frame end
     P.view=stand()
     P.window=assert(ns.Libraries.Widget("NewWindow","Open Close Refresh",{
-        title=L["Preview shows sample data."],width=P.W,height=270,
+        title=L["Preview shows sample data."],width=P.W,height=270,style=ns.Theme.Style(),
         render=function(body,w,v,h)
             if not P.list then
                 P.list=W.List.New(body,ns.Report.BuildOpp,ns.Report.BindOpp)

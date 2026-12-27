@@ -250,7 +250,7 @@ function F.Draw(t,data,keys)
     y=y+tallest
     W.Rect(t.net,body,0,y,width-150,39)
     t.net:SetText(net(total))
-    if total.net<0 then t.net:SetTextColor(1,.58,.48) else t.net:SetTextColor(1,.83,.5) end
+    ns.Theme.Set(t.net, total.net<0 and "error" or "heading")
     W.Rect(t.received,body,width-150,y,150,18)
     W.Rect(t.paid,body,width-150,y+19,150,18)
     t.received:SetText(L["Received %s"]:format(money(total.received)))
