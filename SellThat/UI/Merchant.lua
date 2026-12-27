@@ -252,14 +252,25 @@ local function mount(panel)
     U.panel,U.frame=panel,f
 end
 
+-- LTT gives this window a fixed blue-black fill. Put a panel behind it that follows the theme and the player's color.
+local function backdrop(panel)
+    local back,surface=ns.Libraries.Call("NewPanel",panel.frame,nil,T.Style())
+    assert(back and surface,"merchant panel")
+    back:SetAllPoints(panel.frame)
+    back:SetFrameLevel(math.max(0,panel.frame:GetFrameLevel()-1))
+    back:Show()
+    U.surface=surface
+end
+
 local function build(host)
+    U.surface=nil
     local panel = ns.Libraries.Companion(host, {
         title=L["SellThat · Vendor"], style=T.Style(), width=WIDTH, height=64+HEADER+FOOTER+VISIBLE*ROW,
         background=0, headerHeight=HEADER, detailHeight=FOOTER, onClose=M.Close,
         settings={title=L["Settings"],run=settings},
     })
     if not panel then return end
-    if not pcall(mount,panel) then
+    if not pcall(function() backdrop(panel); mount(panel) end) then
         pcall(panel.Close)
         U.body,U.progress,U.list,U.confirmation=nil,nil,nil,nil
         U.strip,U.tabs,U.rows=nil,{},{}
@@ -338,7 +349,7 @@ function U.Draw(v)
     U.failed=nil
     if U.confirmation and not v.pending then U.confirmation.Close() end
     if not U.open then panel.Open(); U.open=true end
-    panel.SetBackground(s.bgAlpha/100)
+    W.Surface(U.surface)
     W.ApplyAppearance(s.textAlpha/100,s.iconAlpha/100)
     panel.detail:SetShown(not v.job)
     U.body:SetShown(not v.job)

@@ -165,6 +165,42 @@ ct.test("theme: profit and loss stay readable and different in every theme", fun
     end
 end)
 
+-- The large fills that show behind the vendor window.
+local function vendor(ctx, painted, want, label)
+    local U, seen = ctx.ns.MerchantUI, 0
+    for region, c in pairs(painted) do
+        local owner = region:GetParent()
+        local behind = owner == U.frame or U.surface and region == U.surface.fill
+        if behind and region:GetWidth() > 300 and region:GetHeight() > 300 and region:IsShown() and region:GetAlpha() > 0 then
+            seen = seen + 1
+            near(ctx, c, want, label)
+        end
+    end
+    ctx.eq(seen, 1, label .. ": one fill")
+end
+
+ct.test("theme: the vendor window follows the theme and the player's color", function(ctx)
+    local painted, restore = record()
+    ctx.fire("PLAYER_LOGIN")
+    local ns = ctx.ns
+    H.world(ctx, { { quality = 0 } })
+    ctx.fire("MERCHANT_SHOW")
+    wait(ctx)
+    ctx.ok(ns.MerchantUI.frame and ns.MerchantUI.frame:IsVisible(), "vendor window open")
+    vendor(ctx, painted, CLASSIC, "default")
+    ns.Settings.SetValue("theme", "frostguard")
+    wait(ctx)
+    vendor(ctx, painted, FROST, "theme")
+    ns.Settings.SetValue("surface", { r = .2, g = .1, b = .3 })
+    wait(ctx)
+    vendor(ctx, painted, { .2, .1, .3 }, "own color")
+    ns.Settings.SetValue("bgAlpha", 0)
+    wait(ctx)
+    ctx.eq(ns.MerchantUI.surface.fill:IsShown(), false, "no fill at zero opacity")
+    ctx.eq(ctx.entry("failures"), "none", "no failure")
+    restore()
+end)
+
 local function old(surface)
     return { SellThatDB = { v = 1, reminderIntervalMigrated = true, profileKeys = {},
         profiles = { Default = { minProfit = 1, surface = surface }, Other = { minProfit = 2, surface = { r = 0, g = 0, b = 0 } } } } }
