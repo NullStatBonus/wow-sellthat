@@ -438,6 +438,7 @@ ct.test("shared controls Ignored items tracker releases keys to chat and movemen
         ctx.key(tracker.frame,letter)
         ctx.ok(tracker.frame:GetPropagateKeyboardInput())
     end
+    chat:Show() -- Blizzard's code hides the box when it loses focus
     ctx.type(chat,"!")
     ctx.key(tracker.frame,"ENTER")
     ctx.ok(chat:HasFocus())
