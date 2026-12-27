@@ -55,7 +55,7 @@ SellThat SHALL recheck the open merchant, stack identity, count, value and prote
 
 #### Scenario: Bulk selection
 - **WHEN** a player clicks Sell All
-- **THEN** include only unlocked stacks from that tab and confirm count and payout unless confirmation was disabled. Leave out uncollected or unconfirmed appearances, tools and equipment set items: each needs its own Sell click
+- **THEN** include only unlocked stacks from that tab and confirm count and payout unless confirmation was disabled. Leave out uncollected or unconfirmed appearances, tools, supplies and equipment set items: each needs its own Sell click
 
 #### Scenario: Scrolling selection
 - **WHEN** a tab contains multiple stacks of one item or locked rows
@@ -103,7 +103,7 @@ Every SellThat vendor action SHALL report each confirmed stack once with its ite
 - **THEN** count the confirmed proceeds once, label the source Player, label addon sales SellThat and keep the method available on hover
 
 ### Requirement: Junk eligibility
-Gray (quality 0) items SHALL be Junk. Gray weapons, armor and wearables SHALL follow `junkGreyGear` (default on, also for existing profiles): when off they are held with a warning. White weapons and armor SHALL need `junkGear` (default off) and an appearance that is collected or does not exist. `junkWhites` (default on for new profiles; an existing profile keeps its value, or off when it stored none) SHALL admit only white Miscellaneous Junk without an equip slot, and white trade goods without an equip slot that have proof of no auction value and no recorded purchase. Other white items SHALL NOT be Junk. A quality 1 Junk item other than a trade good with a clear auction value SHALL be held with a warning; a failed price source holds it.
+Gray (quality 0) items SHALL be Junk. Gray weapons, armor and wearables SHALL follow `junkGreyGear` (default on, also for existing profiles): when off they are held with a warning. White weapons and armor SHALL need `junkGear` (default off) and an appearance that is collected or does not exist. `junkWhites` (default on for new profiles; an existing profile keeps its value, or off when it stored none) SHALL admit only white Miscellaneous Junk without an equip slot, and nothing else white. A quality 1 Junk item with a clear auction value SHALL be held with a warning; a failed price source holds it.
 
 #### Scenario: Gray gear appearance
 - **WHEN** the appearance is collected, or there is none to collect
@@ -113,15 +113,29 @@ Gray (quality 0) items SHALL be Junk. Gray weapons, armor and wearables SHALL fo
 - **WHEN** the lookup fails
 - **THEN** it is Junk and judged
 
-#### Scenario: Trade goods
-- **WHEN** `Rules.NoAuctionValue` is true for a white trade good with no recorded purchase
-- **THEN** it is Junk and judged
-- **AND** a Companion bucket chosen by faction fallback gives no quote
-
 #### Scenario: Valuable white item
 - **WHEN** `Rules.ClearAuctionValue` is true for a white Junk item or opted-in white gear
 - **THEN** hold it with the sustained market warning; manual Sell works and it never sells automatically
-- **AND** gray items and trade goods are not tested this way
+- **AND** gray items are not tested this way, and a Companion bucket chosen by faction fallback gives no quote
+
+### Requirement: Supplies are kept
+Ammo of any quality, and thrown weapons, reagents, trade goods, recipes and profession equipment above gray quality, SHALL never be Junk, whatever the Junk options and auction prices say. This check SHALL come before the gear rules, because ammo has an equip slot. SellThat SHALL hold these stacks with a warning and leave them out of automatic sales, Profitable, the vendor shortcut and every Sell All. A manual Sell on the row SHALL work. Only a stack whose units are all covered by lots bought to sell to a vendor SHALL follow the normal price checks instead.
+
+#### Scenario: Ammo with white gear on
+- **WHEN** white arrows have no appearance to collect and `junkGear` and auto-sell are on
+- **THEN** hold them; they do not sell automatically
+
+#### Scenario: Worthless material
+- **WHEN** auctions pay less than the merchant for a white trade good
+- **THEN** hold it
+
+#### Scenario: Material bought for a profession
+- **WHEN** a trade good was bought under the vendor price without the vendor route
+- **THEN** hold it and do not offer it in Profitable
+
+#### Scenario: Material bought to sell to a vendor
+- **WHEN** vendor-route lots cover all units in the bags
+- **THEN** apply the normal price checks, so it can enter Profitable
 
 ### Requirement: Tools and equipment sets
 A white tool SHALL never be Junk: weapons of subclass 14 or 20, items with an on-use spell, and the listed tool item IDs. An unknown answer SHALL hold the item. A gray or white item in an equipment set SHALL be held with a warning. A set lookup that fails SHALL hold the item.
@@ -139,10 +153,10 @@ A rebound hint SHALL NOT affect a Junk item. For other items it SHALL be a warni
 
 #### Scenario: Bulk sale from Held
 - **WHEN** a player clicks Sell All on Held
-- **THEN** leave out uncollected or unconfirmed appearances, tools and equipment set items: each needs its own Sell click
+- **THEN** leave out uncollected or unconfirmed appearances, tools, supplies and equipment set items: each needs its own Sell click
 
 ### Requirement: Judged sales
-A sale that rests on a judgment (no auction value, or an unconfirmed appearance) SHALL be judged. Judged stacks SHALL sort last in every batch. At most 12 SHALL sell automatically per visit, and none when both merchant chat and the Sold tab are off; the rest stay on the Junk tab. The Junk tab and the Sell All confirmation SHALL mark them before the sale. The Sold tab SHALL show an amber name and the word Check as the source, the reason in the tooltip and an amber summary that names Buyback. After an automatic batch with judged sales the window SHALL open on Sold when enabled. Chat SHALL print the reason after each judged receipt and one summary after the batch.
+A sale that rests on a judgment (an unconfirmed appearance) SHALL be judged. Judged stacks SHALL sort last in every batch. At most 12 SHALL sell automatically per visit, and none when both merchant chat and the Sold tab are off; the rest stay on the Junk tab. The Junk tab and the Sell All confirmation SHALL mark them before the sale. The Sold tab SHALL show an amber name and the word Check as the source, the reason in the tooltip and an amber summary that names Buyback. After an automatic batch with judged sales the window SHALL open on Sold when enabled. Chat SHALL print the reason after each judged receipt and one summary after the batch.
 
 #### Scenario: Buyback limit
 - **WHEN** fourteen judged stacks are eligible on opening

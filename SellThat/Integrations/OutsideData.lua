@@ -198,7 +198,7 @@ function OD.GreyQuote(itemID)
     return true
 end
 
--- The exact market's daily prices for the no-auction-value proof: observations, false when a read failed,
+-- The exact market's daily prices for the auction value tests: observations, false when a read failed,
 -- or nil when this source has nothing to say (off, no data, or a faction fallback bucket).
 function OD.ProofObs(itemID)
     if ns.Integrations.Status("outside"):sub(1,6) == "failed" then return false end

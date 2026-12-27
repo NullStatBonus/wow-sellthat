@@ -129,7 +129,7 @@ end
 
 -- A merchant visit over synthetic bags: one stack per item, in one backpack or spread over opts.bags = { slots per
 -- bag, from bag 0 }. An item is { id, quality, class, subclass, loc, vendor, count, name }. The world keeps what the
--- game answers in tables the test changes: quotes[id] = { price, age } (Auctionator), appearance[id] ("missing"),
+-- game answers in tables the test changes: quotes[id] = { price, age } (Auctionator), appearance[id] ("missing" or "error"),
 -- quest[id], kept[id] (KeepThat), cached[id] = false. world.put() fills the bags again for another visit.
 function H.world(ctx, items, opts)
     opts = opts or {}
@@ -178,7 +178,11 @@ function H.world(ctx, items, opts)
     C_EquipmentSet = nil
     if C_TooltipInfo then C_TooltipInfo.GetBagItem = function() return { lines = { { leftText = "Item" } } } end end
     C_TransmogCollection = C_TransmogCollection or {}
-    C_TransmogCollection.GetItemInfo = function(id) id = tonumber(id) or A.ItemIDFromLink(id); return id, id end
+    C_TransmogCollection.GetItemInfo = function(id)
+        id = tonumber(id) or A.ItemIDFromLink(id)
+        if world.appearance[id] == "error" then error("lookup failed") end
+        return id, id
+    end
     C_TransmogCollection.AccountCanCollectSource = function() return true, true end
     C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance = function(source)
         return world.appearance[source] ~= "missing"

@@ -136,4 +136,25 @@ eq(grey(nil,false).lock,"unknown")
 eq(grey(7,nil).lock,"unknown")
 eq(grey(7,false,true).lock,"failed")
 eq(grey(7,true).warning,"demand")
+
+-- Supplies are never Junk, whatever the options say.
+local open = {junkWhites=true, junkGear=true, junkGreyGear=true}
+local function supply(quality, class, subclass, loc)
+    local r = {quality=quality, classID=class, subclass=subclass, equipLoc=loc or ""}
+    eq(VS.JunkKind(r, open) == nil, VS.Supply(r), "a supply is never Junk " .. class .. "/" .. subclass)
+    eq(VS.Candidate(r, open), not VS.Supply(r), "a supply is no candidate " .. class .. "/" .. subclass)
+    return VS.Supply(r)
+end
+eq(supply(1, 6, 2, "INVTYPE_AMMO"), true, "arrows")
+eq(supply(0, 6, 3, "INVTYPE_AMMO"), true, "gray bullets")
+eq(supply(1, 2, 16, "INVTYPE_THROWN"), true, "thrown weapons")
+eq(supply(1, 5, 0), true, "reagents")
+eq(supply(1, 15, 1), true, "miscellaneous reagents")
+eq(supply(1, 7, 5), true, "trade goods")
+eq(supply(1, 9, 6), true, "recipes")
+eq(supply(1, 19, 0, "INVTYPE_PROFESSION_TOOL"), true, "profession equipment")
+eq(supply(0, 7, 5), false, "gray trade goods stay Junk")
+eq(supply(0, 2, 16, "INVTYPE_THROWN"), false, "gray thrown weapons stay Junk")
+eq(supply(1, 15, 0), false, "white Miscellaneous Junk")
+eq(supply(1, 4, 1, "INVTYPE_CHEST"), false, "white armor")
 H.done()

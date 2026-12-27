@@ -196,7 +196,7 @@ ct.test("sale guard: an item added to an equipment set after the review does not
 end)
 
 ct.test("sale guard: an old confirmation does not sell another batch", function(ctx)
-    local w = H.world(ctx, { gray(0), gray(1), green(ID + 2) })
+    local w = H.world(ctx, { gray(0), gray(1), { id = ID + 2, quality = 2, class = 0 } })
     local v, m = w.run(), w.ns.Merchant
     m.Select("grey")
     m.Sell()

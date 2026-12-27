@@ -3,10 +3,10 @@
 local ct = ...
 local H = require("helpers")
 
-local GRAY, WHITE, TOOL, SET_WHITE, UNCOLLECTED, QUEST, KEPT, IGNORED, UNKNOWN, WORTHLESS, SET_GRAY, VALUABLE, GEAR =
-    70001, 70002, 2901, 70004, 70005, 70006, 70007, 70008, 70009, 70010, 70011, 70012, 70013
+local GRAY, WHITE, TOOL, SET_WHITE, UNCOLLECTED, QUEST, KEPT, IGNORED, UNKNOWN, WORTHLESS, SET_GRAY, VALUABLE, GEAR, UNCONFIRMED =
+    70001, 70002, 2901, 70004, 70005, 70006, 70007, 70008, 70009, 70010, 70011, 70012, 70013, 70014
 
-local PROTECTED = { TOOL, SET_WHITE, SET_GRAY, UNCOLLECTED, QUEST, KEPT, IGNORED, UNKNOWN }
+local PROTECTED = { TOOL, SET_WHITE, SET_GRAY, UNCOLLECTED, QUEST, KEPT, IGNORED, UNKNOWN, WORTHLESS, VALUABLE }
 
 local function armor(id, quality) return { id = id, quality = quality, class = 4, subclass = 1, loc = "INVTYPE_CHEST" } end
 local function cloth(id) return { id = id, quality = 1, class = 7, subclass = 5 } end
@@ -18,10 +18,10 @@ local function mixed(ctx, settings)
     local w = H.world(ctx, { gray(GRAY), { id = WHITE, quality = 1 },
         { id = TOOL, quality = 1, class = 2, subclass = 0, loc = "INVTYPE_WEAPON" }, armor(SET_WHITE, 1),
         armor(UNCOLLECTED, 0), gray(QUEST), gray(KEPT), gray(IGNORED), gray(UNKNOWN), cloth(WORTHLESS),
-        armor(SET_GRAY, 0), cloth(VALUABLE), armor(GEAR, 1) })
+        armor(SET_GRAY, 0), cloth(VALUABLE), armor(GEAR, 1), armor(UNCONFIRMED, 0) })
     w.settings.junkGear = true -- white gear is admitted, so the tool, set and appearance checks must hold it
     for k, v in pairs(settings) do w.settings[k] = v end
-    w.appearance[UNCOLLECTED] = "missing"
+    w.appearance[UNCOLLECTED], w.appearance[UNCONFIRMED] = "missing", "error"
     w.quest[QUEST] = true
     w.kept[KEPT] = true
     w.ns.db.ignored[IGNORED] = true
@@ -66,7 +66,7 @@ for _, window in ipairs({ true, false }) do
                         if auto then
                             want = { GRAY, WHITE, GEAR }
                             -- A judged sale needs somewhere to report it.
-                            if chat or (window and ledger) then want[#want + 1] = WORTHLESS end
+                            if chat or (window and ledger) then want[#want + 1] = UNCONFIRMED end
                         end
                         ctx.eq(set(w.sold), set(want), "automatic sales")
                         protected(ctx, w)
@@ -89,7 +89,7 @@ for _, window in ipairs({ true, false }) do
                             end
                         end
                         protected(ctx, w)
-                        for _, id in ipairs({ GRAY, WHITE, GEAR, WORTHLESS }) do
+                        for _, id in ipairs({ GRAY, WHITE, GEAR, UNCONFIRMED }) do
                             local n = 0
                             for _, sold in ipairs(w.sold) do if sold == id then n = n + 1 end end
                             ctx.eq(n, 1, "Junk sold exactly once: " .. id)
@@ -101,17 +101,14 @@ for _, window in ipairs({ true, false }) do
     end
 end
 
--- Provider states. UNQUOTED is a trade good that only stale Companion data calls worthless.
-local UNQUOTED = 70014
-
+-- Provider states.
 local function providers(ctx)
-    local w = H.world(ctx, { gray(GRAY), { id = WHITE, quality = 1 }, gray(KEPT), cloth(WORTHLESS), cloth(VALUABLE),
-        cloth(UNQUOTED) })
+    local w = H.world(ctx, { gray(GRAY), { id = WHITE, quality = 1 }, gray(KEPT), cloth(WORTHLESS), cloth(VALUABLE) })
     w.settings.autoSellGreys = true
     w.kept[KEPT] = true
     w.quotes[WORTHLESS] = { 50, 0 }
     w.quotes[VALUABLE] = { 500, 0 }
-    yesterday(w, WORTHLESS, 50) -- the no-value proof needs two price days
+    yesterday(w, WORTHLESS, 50)
     yesterday(w, VALUABLE, 500)
     return w
 end
@@ -121,7 +118,7 @@ local function outcome(ctx, w, want)
     ctx.eq(set(w.sold), set(want))
 end
 
-local BASE = { GRAY, WHITE, WORTHLESS }
+local BASE = { GRAY, WHITE }
 
 ct.test("safety119 providers: Companion absent", function(ctx)
     local w = providers(ctx)
@@ -135,7 +132,7 @@ ct.test("safety119 providers: Companion stale", function(ctx)
     local key, old = ns.Core.marketKey, ns.Core.Today() - 60
     local function quote(price) return { p = ns.Prices.Encode({ { day = old, copper = price } }) } end
     ns.OutsideData.Attach({ markets = { [key] = { market = { key = key, faction = "Alliance" },
-        items = { [GRAY] = quote(999999), [UNQUOTED] = quote(50), [VALUABLE] = quote(50) } } } })
+        items = { [GRAY] = quote(999999), [VALUABLE] = quote(50) } } } })
     ns.OutsideData.SetMarket(key, "Alliance")
     ns.Integrations.Start()
     ctx.ok(ns.OutsideData.Detect(), "the data loads")
@@ -146,8 +143,7 @@ ct.test("safety119 providers: Auctionator absent", function(ctx)
     local w = providers(ctx)
     Auctionator = nil
     w.ns.Integrations.entries.auctionator.state = nil
-    -- Nothing proves a trade good worthless without a quote.
-    outcome(ctx, w, { GRAY, WHITE })
+    outcome(ctx, w, BASE)
 end)
 
 ct.test("safety119 providers: Auctionator erroring", function(ctx)
@@ -162,7 +158,7 @@ ct.test("safety119 providers: KeepThat absent", function(ctx)
     w.ns.Adapter.IsAddOnLoaded = function() return false end
     KeepThat_ShouldKeep = nil
     -- Without KeepThat there is no mark to respect.
-    outcome(ctx, w, { GRAY, WHITE, WORTHLESS, KEPT })
+    outcome(ctx, w, { GRAY, WHITE, KEPT })
 end)
 
 ct.test("safety119 providers: KeepThat erroring", function(ctx)
