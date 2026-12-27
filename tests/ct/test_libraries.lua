@@ -1,4 +1,6 @@
 local ct = ...
+-- Another addon can bring a newer LibThatThat, which then serves every addon.
+local function live(ns) return select(2, ns.Adapter.Resolve("LibStub")("LibThatThat-1.0")) end
 local function click(b) b:Click() end
 
 local function inventory(ns)
@@ -22,7 +24,7 @@ ct.test("library copy follows the current provider and expires on a profile chan
     log.Copy()
     local prior = log.copy
     ctx.ok(prior)
-    local upgraded = stub:NewLibrary(major,21)
+    local upgraded = stub:NewLibrary(major,live(ns)+1)
     local created = 0
     upgraded.NewCopyWindow = function(...)
         created=created+1
@@ -65,7 +67,7 @@ ct.test("library inventory and live log snapshot", function(ctx)
     local S, LW, B = ns.Settings, ns.LogWindow, ns.Libraries
     local rows = B.Rows()
     ctx.eq(#rows, 1, "packaged modules")
-    for _, row in ipairs(rows) do ctx.eq(row.status, "matching", row.major) end
+    ctx.eq(rows[1].status, live(ns) == 20 and "matching" or "newer", rows[1].major)
     local about=inventory(ns)
     S.Open("about")
     ctx.ok(not about().toggle and about().cells[1][1]:IsVisible(), "inventory is always visible")
@@ -204,11 +206,12 @@ ct.test("library merchant pin in About and diagnostics before and after registra
         ctx.ok(export:find("embeddedSHA256=517cb28f823a4c9cbe41143477a0baf42ac516fd7bcdf32bcf44358af1716a6d activeSource=unknown",1,true))
         S.Close()
     end
-    check(20,"matching")
-    stub:NewLibrary(major,21)
-    check(21,"newer")
+    local now = live(ns)
+    check(now,now == 20 and "matching" or "newer")
+    stub:NewLibrary(major,now + 1)
+    check(now + 1,"newer")
     ctx.eq(stub:NewLibrary(major,20),nil)
-    check(21,"newer")
+    check(now + 1,"newer")
 end)
 
 ct.test("library Log tab focus skips blocked actions and yields to the active layer", function(ctx)
@@ -287,7 +290,7 @@ ct.test("library Log survives incomplete providers and keyboard focus stays with
     log.Open()
     ctx.ok(log.unavailable and not log.search)
     local old=log.frame
-    local upgraded=ns.Adapter.Resolve("LibStub"):NewLibrary(major,21)
+    local upgraded=ns.Adapter.Resolve("LibStub"):NewLibrary(major,live(ns)+1)
     upgraded.NewControl=control
     log.shared.buttons[1]:Click()
     ctx.ok(log.frame==old and not log.unavailable)

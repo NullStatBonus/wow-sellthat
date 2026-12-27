@@ -10,7 +10,7 @@ ct test SellThat --tests tests/perf --name perf119 --client both
 ```
 
 Bags: 160 slots (16 and four times 36), one item per slot, eight item kinds, auto-sell on.
-The visit was opened 20 times. These values were the same at visit 5 and visit 20, and on both clients:
+The test opens the visit 5 times. These values are the same at visit 3 and visit 5, and on both clients:
 
 | Per visit | Value |
 | --- | --- |
@@ -18,11 +18,18 @@ The visit was opened 20 times. These values were the same at visit 5 and visit 2
 | Timers scheduled | 200, none left after the merchant closes |
 | `JunkSignal` calls | 312 |
 | Bag slot reads (`GetContainerItemInfo`) | 35,592 |
-| New frames after visit 5 | 0 |
+| New frames after visit 1 | 0 |
 | Saved data outside the log | 70 tables, 488 entries |
-| Log lines after 20 visits | 26 (limit 200) |
+| Log lines after 5 visits | 11 (limit 200) |
 
-Tables reachable from the addon namespace did not grow: 307,452 on Era and 398,221 on Forever. These include the bundled data.
+Tables reachable from the addon namespace did not grow: 799,304 on Era and 1,135,527 on Forever, at CheckThat's offline
+level 11. These include the bundled data and Blizzard's own UI code.
+
+Runs of 20 visits at level 11 gave the same values at each visit from visit 3 on. The test stops at visit 5 because
+CheckThat allows 300 seconds for one file.
+
+On Forever at level 10 and later, the test needs a CheckThat with the fix from wow-checkthat pull request 1197. Without
+it, CheckThat keeps a new placeholder frame for each call of some widget methods, and the test reads that as growth.
 
 Every sale reads all bags again to check the stack and the payout. Bag reads therefore grow with sales times slots.
 

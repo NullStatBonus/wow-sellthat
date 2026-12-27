@@ -1,4 +1,4 @@
--- Performance of merchant visits: full bags opened twenty times, and the Junk rules over thousands of
+-- Performance of merchant visits: full bags opened five times, and the Junk rules over thousands of
 -- listings. Everything here counts work or retained tables; nothing reads wall time.
 local ct = ...
 local here = debug.getinfo(1, "S").source:match("^@(.*)/[^/]+$")
@@ -6,7 +6,9 @@ local H = assert(loadfile(here .. "/../ct/helpers.lua"))()
 
 -- The backpack and four 36-slot bags: more slots than either client offers today.
 local BAGS = { 16, 36, 36, 36, 36 }
-local SLOTS, CYCLES = 160, 20
+-- Every count is the same from visit SETTLED on, so later visits only repeat it. One visit can cost 30 seconds
+-- with Blizzard's own UI code (offline level 10 and later), and CheckThat allows 300 seconds for a file.
+local SLOTS, SETTLED, CYCLES = 160, 3, 5
 
 local KINDS = {
     function() return { quality = 0 } end, -- gray: sells
@@ -36,7 +38,7 @@ local function retained(root, skip)
     return tables, entries
 end
 
-ct.test("perf119 full bags at a merchant twenty times retain nothing and leave no timer", function(ctx)
+ct.test("perf119 full bags at a merchant five times retain nothing and leave no timer", function(ctx)
     local items = {}
     for i = 1, SLOTS do items[i] = KINDS[(i - 1) % #KINDS + 1]() end
     local w = H.world(ctx, items, { bags = BAGS })
@@ -91,12 +93,12 @@ ct.test("perf119 full bags at a merchant twenty times retain nothing and leave n
             signals = signals - s0, reads = reads - r0, dbTables = dbTables, dbEntries = dbEntries,
             nsTables = nsTables, nsEntries = nsEntries }
     end
-    local a, b = cycles[5], cycles[20]
+    local a, b = cycles[SETTLED], cycles[CYCLES]
     for cycle = 1, CYCLES do ctx.eq(cycles[cycle].sold, 52, "40 Junk and 12 judged sales, cycle " .. cycle) end
     for _, key in ipairs({ "dbTables", "dbEntries", "nsTables", "nsEntries" }) do
         ctx.ok(b[key] <= a[key], ("%s grew from %d to %d"):format(key, a[key], b[key]))
     end
-    ctx.eq(b.frames, 0, "no frame is created after the fifth visit")
+    for cycle = 2, CYCLES do ctx.eq(cycles[cycle].frames, 0, "no frame is created after the first visit, cycle " .. cycle) end
     for _, key in ipairs({ "timers", "signals", "reads" }) do ctx.eq(b[key], a[key], key .. " per visit") end
     ctx.ok(#SellThatDB.log <= 200, "the log stays capped")
 end)
