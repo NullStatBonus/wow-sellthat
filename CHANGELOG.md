@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Changed: **Trade goods.** White trade goods are no longer Junk, even when auctions pay less than a merchant.
+- Changed: **Profitable.** It shows materials only when you bought them to sell to a vendor.
+- Fixed: **Ammo, reagents and profession items.** Before, SellThat could sell them at a merchant. Now they stay in Held.
+- Fixed: **Sell All.** Before, it included ammo and materials. Now you sell each stack with its own click.
+
 ## 1.0.0
 
 - New: **First stable release.** It has the same features as 0.41.0.

@@ -102,18 +102,27 @@ local function gear(r)
     return r.classID == 2 or r.classID == 4 or (r.equipLoc ~= nil and r.equipLoc ~= "")
 end
 
--- A white item without an equip slot that the white option may admit: "white" (Miscellaneous Junk) or
--- "trade" (trade goods, which also need proof of no auction value).
-local function whiteKind(r, s)
-    if r.quality ~= 1 or s.junkWhites ~= true or r.equipLoc ~= "" then return end
-    if r.classID == 15 and r.subclass == 0 then return "white" end
-    if r.classID == 7 then return "trade" end
+-- Reagent, trade goods, recipe and profession equipment item classes.
+local CRAFTING = { [5] = true, [7] = true, [9] = true, [19] = true }
+
+-- Ammo, thrown weapons, reagents and profession items (spec "Supplies are kept"). Ammo has an equip slot, so this
+-- comes before every gear rule. Gray crafting items stay Junk: no profession uses them.
+function VS.Supply(r)
+    if r.classID == 6 or (r.classID == 2 and r.subclass == 16 and r.quality ~= 0) then return true end
+    if r.quality == 0 then return false end
+    return CRAFTING[r.classID] == true or (r.classID == 15 and r.subclass == 1)
+end
+
+-- A white Miscellaneous Junk item without an equip slot, which the white option may admit.
+local function whiteJunk(r, s)
+    return r.quality == 1 and s.junkWhites == true and r.equipLoc == "" and r.classID == 15 and r.subclass == 0
 end
 
 -- Whether the settings could admit this stack as Junk, before tool and market checks.
 function VS.Candidate(r, s)
+    if VS.Supply(r) then return false end
     if r.quality == 0 then return true end
-    return r.quality == 1 and (gear(r) or whiteKind(r, s) ~= nil) or false
+    return r.quality == 1 and (gear(r) or whiteJunk(r, s)) or false
 end
 
 VS.IsGear = gear
@@ -125,22 +134,13 @@ function VS.Tool(itemID, classID, subclass, onUse)
     return onUse
 end
 
--- A recorded purchase of this item, by any character.
-function VS.Bought(lots, itemID)
-    for _, lot in ipairs(lots or {}) do
-        if lot.itemID == itemID and lot.qty > 0 then return true end
-    end
-    return false
-end
-
--- The Junk category of a stack, or nil. Equipment never inherits the white option; a tool is never Junk.
+-- The Junk category of a stack, or nil. Equipment never inherits the white option; a tool or a supply is never Junk.
 function VS.JunkKind(r, s)
-    if r.quality ~= 0 and r.quality ~= 1 then return end
+    if (r.quality ~= 0 and r.quality ~= 1) or VS.Supply(r) then return end
     if r.quality == 1 and r.tool == true then return end
     if gear(r) then return "gear" end
     if r.quality == 0 then return "gray" end
-    local kind = whiteKind(r, s)
-    if kind == "white" or (kind == "trade" and r.proof == true and r.bought == false) then return kind end
+    if whiteJunk(r, s) then return "white" end
 end
 
 -- The Junk verdict: a lock, a warning (manual sale from Held only), or the Junk queue, judged when it rests on a
@@ -158,8 +158,7 @@ local function junk(r, kind, s)
     elseif r.signal == "market" or r.value then r.warning = "sustained"
     else
         r.tab = "grey"
-        if kind == "trade" then r.judged = "value"
-        elseif kind == "gear" and r.collected == nil then r.judged = "appearance" end
+        if kind == "gear" and r.collected == nil then r.judged = "appearance" end
     end
 end
 

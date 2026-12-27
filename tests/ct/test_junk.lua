@@ -192,81 +192,44 @@ ct.test("junk118 white gear needs a confirmed or missing appearance", function(c
     ctx.eq(w.row(70004).lock, nil)
 end)
 
-ct.test("junk118 trade goods need proof of no auction value", function(ctx)
-    local w = setup(ctx, { cloth(), cloth(), cloth(), cloth(), cloth(), cloth() })
-    w.quotes[70001] = {105, 7} -- nets 99 after the cut
-    w.ns.db.prices[70001] = days(w.ns, {{6, 105}}) -- the proof needs a second price day
-    w.quotes[70002] = {105, 8}
-    w.quotes[70004] = {105, 0}
-    w.ns.db.prices[70004] = days(w.ns, {{1, 500}})
-    w.quotes[70005] = {107, 0} -- nets one copper above the merchant
-    w.ns.db.prices[70006] = days(w.ns, {{0, 100}, {1, 100}, {2, 100}, {3, 100}, {4, 999999}, {5, 100}})
-    w.run()
-    ctx.ok(has(w.sold, 70001), "a 7 day old quote counts")
-    ctx.ok(has(w.sold, 70006), "one spike four days ago does not hold junk")
-    ctx.eq(#w.sold, 2, "8 day quote, no quote, a higher second source and a higher net all stay")
-    ctx.eq(w.row(70003).judged, nil)
-end)
-
-ct.test("junk118 net equal to vendor sells and a lowball today does not", function(ctx)
-    local w = setup(ctx, { cloth({vendor=95}), cloth({vendor=94}), cloth() })
-    w.quotes[70001] = {100, 0}
-    w.quotes[70002] = {100, 0}
-    w.quotes[70003] = {50, 0}
-    w.ns.db.prices[70001] = days(w.ns, {{1, 100}})
-    w.ns.db.prices[70002] = days(w.ns, {{1, 100}})
-    w.ns.db.prices[70003] = days(w.ns, {{1, 500}, {2, 500}, {3, 500}})
-    w.run()
-    ctx.eq(#w.sold, 1)
-    ctx.eq(w.sold[1], 70001)
-end)
-
-ct.test("junk118 a failed source proves nothing", function(ctx)
-    local w = setup(ctx, { cloth() })
-    w.ns.db.prices[70001] = days(w.ns, {{0, 50}})
-    Auctionator.API.v1.GetAuctionPriceByItemID = function() error("price source unavailable") end
-    w.run()
-    ctx.eq(#w.sold, 0)
-end)
-
-ct.test("junk118 only an exact Companion market proves no value", function(ctx)
-    local w = setup(ctx, { cloth() })
+ct.test("junk118 only an exact Companion market shows a clear value", function(ctx)
+    local w = setup(ctx, { {quality=1, vendor=25} })
     local ns = w.ns
     local key = ns.Core.marketKey
-    local bucket = {market={key="Elsewhere-Alliance", faction="Alliance"},
-        items={[70001]={p=ns.Prices.Encode({{day=ns.Core.Today()-1, copper=50}, {day=ns.Core.Today(), copper=50}})}}}
-    ns.OutsideData.Attach({markets={["Elsewhere-Alliance"]=bucket}})
-    ns.OutsideData.SetMarket(key, "Alliance")
-    ns.Integrations.Start()
-    ctx.ok(ns.OutsideData.Detect(), "the faction fallback bucket loads")
-    w.run()
-    ctx.eq(#w.sold, 0)
-    ctx.eq(ns.OutsideData.ProofObs(70001), nil)
-    bucket.market.key = key
+    local bucket = {market={key=key, faction="Alliance"},
+        items={[70001]={p=ns.Prices.Encode({{day=ns.Core.Today()-1, copper=200000}, {day=ns.Core.Today(), copper=200000}})}}}
     ns.OutsideData.Attach({markets={[key]=bucket}})
     ns.OutsideData.SetMarket(key, "Alliance")
+    ns.Integrations.Start()
     ctx.eq(#ns.OutsideData.ProofObs(70001), 2, "the exact bucket is a source")
+    w.run()
+    ctx.eq(#w.sold, 0)
+    ctx.eq(w.row(70001).warning, "sustained")
+    bucket.market.key = "Elsewhere-Alliance"
+    ns.OutsideData.Attach({markets={["Elsewhere-Alliance"]=bucket}})
+    ns.OutsideData.SetMarket(key, "Alliance")
+    ctx.ok(ns.OutsideData.Detect(), "the faction fallback bucket loads")
+    ctx.eq(ns.OutsideData.ProofObs(70001), nil)
     w.again()
     ctx.eq(#w.sold, 1)
 end)
 
-ct.test("junk118 excluded white items and purchases stay out", function(ctx)
+ct.test("junk118 excluded white items stay out", function(ctx)
     local items = {}
     for _, class in ipairs({0, 1, 6, 9, 11, 12, 13}) do items[#items+1] = {quality=1, class=class} end
     items[#items+1] = {quality=1, class=15, subclass=2}
     items[#items+1] = cloth({loc="INVTYPE_BAG"})
-    items[#items+1] = cloth() -- purchased
-    items[#items+1] = {quality=1, class=15, subclass=0} -- Miscellaneous Junk, no proof needed
+    items[#items+1] = cloth()
+    items[#items+1] = {quality=1, class=15, subclass=0} -- Miscellaneous Junk
     local w = setup(ctx, items)
     for _, i in ipairs(items) do w.quotes[i.id], w.ns.db.prices[i.id] = {50, 0}, days(w.ns, {{1, 50}}) end
-    w.ns.Flips.AddLot(w.ns.db.lots, {itemID=70010, owner="Other", qty=1, unit=50, time=w.ns.Core.Now()})
     w.run()
     ctx.eq(#w.sold, 1)
     ctx.eq(w.sold[1], 70011)
 end)
 
 ct.test("junk118 a rebound hint never holds Junk and only warns elsewhere", function(ctx)
-    local w = setup(ctx, { gray(), cloth() })
+    local w = setup(ctx, { gray(), {quality=1, class=0} })
     local hint = w.ns.Rules.SuggestPrice({current=43,trend=67,basisUnit=22,vendorUnit=22,qty=1,goal=5000,cutBp=500})
     ctx.eq(hint.reason, "below 85% of trend")
     w.ns.rows = {{kind="sell", itemID=70001, suggest=hint}, {kind="sell", itemID=70002, suggest=hint}}
@@ -337,25 +300,26 @@ end)
 
 local function judgedItems(n)
     local items = {}
-    for i = 1, n do items[i] = cloth() end
+    for i = 1, n do items[i] = armor(0) end
     items[n+1] = gray()
     return items
 end
 
-local function quoteAll(w, n)
-    for i = 1, n do w.quotes[70000+i], w.ns.db.prices[70000+i] = {50, 0}, days(w.ns, {{1, 50}}) end
+-- Gray gear sells as a judged stack when the game never answers its appearance.
+local function unconfirmed(w, n)
+    for i = 1, n do w.appearance[70000+i] = "error" end
 end
 
 ct.test("junk118 judged stacks sell last and at most twelve", function(ctx)
     local w = setup(ctx, judgedItems(14))
-    quoteAll(w, 14)
+    unconfirmed(w, 14)
     local v = w.run(12)
     ctx.eq(#w.sold, 13)
     ctx.eq(w.sold[1], 70015, "ordinary Junk goes first")
     ctx.eq(v.autoJudged, 12)
     ctx.ok(v.tabs.grey, "the Junk tab keeps the rest")
     ctx.eq(#v.groups.grey, 2)
-    ctx.eq(v.groups.grey[1].judged, "value")
+    ctx.eq(v.groups.grey[1].judged, "appearance")
     ctx.eq(v.tab, "sold", "judged sales open on Sold")
     ctx.ok(v.judgedLeft)
     local u = w.ns.MerchantUI
@@ -365,7 +329,7 @@ ct.test("junk118 judged stacks sell last and at most twelve", function(ctx)
     ctx.eq(row.values[2]:GetText(), "Check")
     local r, g, b = row.name:GetTextColor()
     ctx.eq(math.floor(r*100), 100); ctx.eq(math.floor(g*100), 50); ctx.eq(math.floor(b*100), 0)
-    ctx.eq(w.said("Sold because auctions pay no more than this merchant."), 12)
+    ctx.eq(w.said("Sold because the game could not confirm this appearance."), 12)
     ctx.eq(w.said("Check 12 sales. Use Buyback to undo a sale."), 1)
     ctx.eq(w.said("|cffff8000"), 13, "color and words")
     w.ns.Merchant.Select("grey")
@@ -381,8 +345,8 @@ ct.test("junk118 judged stacks sell last and at most twelve", function(ctx)
 end)
 
 ct.test("junk118 one judged sale uses the singular", function(ctx)
-    local w = setup(ctx, { cloth() })
-    quoteAll(w, 1)
+    local w = setup(ctx, { armor(0) })
+    unconfirmed(w, 1)
     w.run()
     ctx.eq(w.said("Check 1 sale. Use Buyback to undo a sale."), 1)
     ctx.eq(w.ns.MerchantUI.check:GetText(), "Check 1 sale. Use Buyback to undo a sale.")
@@ -390,7 +354,7 @@ end)
 
 ct.test("junk118 judged stacks need chat or the Sold tab", function(ctx)
     local w = setup(ctx, judgedItems(1), {settings={merchantChat=false, merchantLedger=false}})
-    quoteAll(w, 1)
+    unconfirmed(w, 1)
     local v = w.run()
     ctx.eq(#w.sold, 1)
     ctx.eq(w.sold[1], 70002)
@@ -399,7 +363,7 @@ end)
 
 ct.test("junk118 chat alone reports judged sales", function(ctx)
     local w = setup(ctx, judgedItems(1), {settings={merchantWindow=false}})
-    quoteAll(w, 1)
+    unconfirmed(w, 1)
     w.run()
     ctx.eq(#w.sold, 2)
     ctx.eq(w.said("Check 1 sale."), 1)
@@ -422,9 +386,8 @@ ct.test("junk118 settings for existing and new profiles", function(ctx)
 end)
 
 ct.test("junk118 quest, KeepThat, ignored and demand still block", function(ctx)
-    local w = setup(ctx, { gray(), armor(0), gray(), cloth(), gray() })
+    local w = setup(ctx, { gray(), armor(0), gray(), {quality=1}, gray() })
     local ns = w.ns
-    quoteAll(w, 4)
     C_Container.GetContainerItemQuestInfo = function(_, slot)
         return {isQuestItem=false, isActive=false, questID=slot == 1 and 42 or nil}
     end
@@ -448,15 +411,13 @@ ct.test("junk118 one log line per visit counts reasons and appearances", functio
     w.appearance[70001] = "missing"
     w.appearance[70002] = "error"
     w.appearance[70003] = "nosource"
-    w.quotes[70004] = {50, 0}
-    w.ns.db.prices[70004] = days(w.ns, {{1, 50}})
     C_Container.GetContainerItemQuestInfo = function(_, slot)
         if slot == 5 then return nil end
         return {isQuestItem=false, isActive=false}
     end
     w.run()
     local line = w.ns.Merchant.lastSummary
-    ctx.eq(line, "visit held_quest=1 held_uncollected=1 none=1 collected=0 uncollected=1 unknown=1 judged=2")
+    ctx.eq(line, "visit held_quest=1 held_uncollected=1 held_supply=1 none=1 collected=0 uncollected=1 unknown=1 judged=1")
     ctx.ok(not line:find("70001", 1, true))
     local n = 0
     for _, l in ipairs(w.ns.Log.Lines()) do if l:find("[merchant] visit", 1, true) then n = n + 1 end end
@@ -535,16 +496,6 @@ ct.test("evidence119 an unknown house does not overstate the auction", function(
     ctx.eq(#w.sold, 1, "unknown house uses the neutral cut")
 end)
 
-ct.test("evidence119 one price day proves nothing about a trade good", function(ctx)
-    local w = setup(ctx, { cloth() })
-    w.quotes[70001] = {1, 0}
-    w.run()
-    ctx.eq(#w.sold, 0, "one listing on one day")
-    w.ns.db.prices[70001] = days(w.ns, {{1, 1}})
-    w.again()
-    ctx.eq(#w.sold, 1, "two price days")
-end)
-
 ct.test("evidence119 an unanswered appearance is asked once more", function(ctx)
     local w = setup(ctx, { armor(0), armor(0) })
     w.appearance[70001], w.appearance[70002] = "error", "error"
@@ -560,7 +511,7 @@ ct.test("evidence119 an unanswered appearance is asked once more", function(ctx)
 end)
 
 ct.test("evidence119 a stale price never tells Classic Era to sync the Companion", function(ctx)
-    local w = setup(ctx, { {quality=2, class=7} })
+    local w = setup(ctx, { {quality=2, class=0} })
     local v = w.run()
     ctx.eq(w.row(70001).warning, "stale")
     w.ns.Merchant.Select("held")

@@ -47,7 +47,6 @@ end
 
 local JUDGED_LIMIT = 12 -- the Buyback tab holds 12, so every judged automatic sale stays recoverable
 local REASONS = {
-    value=L["Sold because auctions pay no more than this merchant."],
     appearance=L["Sold because the game could not confirm this appearance."],
 }
 M.JudgedReasons = REASONS
@@ -73,11 +72,6 @@ local function houseCut()
     return house and ns.Rules.CutRateBp(house) or nil
 end
 
--- Whether auctions pay no more than the merchant: true, false, or nil while the evidence cannot say.
-local function proof(id, vendor, day)
-    if day then return (ns.Rules.NoAuctionValue(valueSources(id, day), day, vendor, houseCut())) end
-end
-
 local function inspect(v, spot, total)
     local r = A.MerchantSlot(spot.bag, spot.slot)
     if not r or r.itemID ~= spot.itemID or spot.count ~= r.count then return end
@@ -89,11 +83,10 @@ local function inspect(v, spot, total)
         if VS.IsGear(r) then
             r.gear = true
             r.inSet = A.InEquipmentSet(id)
-        elseif r.quality == 1 and r.classID == 7 then
-            r.bought = VS.Bought(ns.db.lots, id)
-            if not r.bought and r.tool == false and r.unit then r.proof = proof(id, r.unit, day) end
         end
     end
+    -- Only a stack bought to sell to a vendor keeps the normal price checks.
+    r.supply = VS.Supply(r) and not (v.owner and ns.Flips.VendorFlipQty(ns.db.lots, id, v.owner) >= total)
     local kind = VS.JunkKind(r,s)
     r.junk = kind ~= nil
     if not s.merchantWindow and not kind then return end
@@ -148,7 +141,11 @@ local function inspect(v, spot, total)
     -- Tools and equipment sets are never Junk. A set that cannot be read holds the stack.
     if r.gear and r.inSet == nil then r.tab = "held"; unknown(r, "set")
     elseif r.inSet then r.tab = "held"; r.warning = "set"
-    elseif r.tool and r.tab == "held" and not r.lock then r.warning = "tool" end
+    elseif r.tool and r.tab == "held" and not r.lock then r.warning = "tool"
+    elseif r.supply then
+        r.tab = "held"
+        if not r.lock then r.warning = "supply" end
+    end
     if r.tab ~= "grey" then r.judged = nil end
     local lock = ns.KeepThat.MerchantLock(id)
     if lock then
@@ -302,7 +299,7 @@ end
 
 local APPEARANCE = { none="none", [true]="collected", [false]="uncollected" }
 local HELD = {"quest","appearance","data","item","set","busy","failed","keep","offline","rebound","uncollected",
-    "equipment","demand","sustained","tool","stale","market","peak","sparse","cost","next"}
+    "equipment","demand","sustained","tool","supply","stale","market","peak","sparse","cost","next"}
 
 -- One line per visit: counts only, never an item or a character name.
 local function logVisit(results, total)
@@ -311,7 +308,7 @@ local function logVisit(results, total)
     local held, gear, judged = {}, { none=0, collected=0, uncollected=0, unknown=0 }, 0
     for i = 1, total do
         local r = results[i]
-        if r and r.candidate then
+        if r and (r.candidate or r.supply) then
             if r.judged then judged = judged + 1 end
             if r.gear then
                 local key = APPEARANCE[r.collected == nil and 0 or r.collected]
@@ -345,7 +342,7 @@ function M.Select(tab)
 end
 
 -- Sell All skips what a player could not easily replace. Each of these needs its own Sell click.
-local ONE_BY_ONE = { uncollected=true, appearance=true, tool=true, set=true }
+local ONE_BY_ONE = { uncollected=true, appearance=true, tool=true, set=true, supply=true }
 
 function M.Selection(v)
     local list, sum, profit = {}, 0, 0

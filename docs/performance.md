@@ -2,7 +2,7 @@
 
 ## Measured offline
 
-Addon code of version 0.37.0, CheckThat fake client, Classic Era 11509 and WoW Forever 16001.
+Addon code of version 1.0.1, CheckThat fake client, Classic Era 11509 and WoW Forever 16001.
 The tests are in `tests/perf/test_merchant_perf.lua`:
 
 ```sh
@@ -15,14 +15,14 @@ The visit was opened 20 times. These values were the same at visit 5 and visit 2
 | Per visit | Value |
 | --- | --- |
 | Stacks sold | 52 (40 Junk, 12 judged) |
-| Timers scheduled | 199, none left after the merchant closes |
-| `JunkSignal` calls | 292 |
-| Bag slot reads (`GetContainerItemInfo`) | 35,572 |
+| Timers scheduled | 200, none left after the merchant closes |
+| `JunkSignal` calls | 312 |
+| Bag slot reads (`GetContainerItemInfo`) | 35,592 |
 | New frames after visit 5 | 0 |
-| Saved data outside the log | 50 tables, 428 entries |
+| Saved data outside the log | 70 tables, 488 entries |
 | Log lines after 20 visits | 26 (limit 200) |
 
-Tables reachable from the addon namespace did not grow: 300,174 on Era and 381,113 on Forever. These include the bundled data.
+Tables reachable from the addon namespace did not grow: 307,452 on Era and 398,221 on Forever. These include the bundled data.
 
 Every sale reads all bags again to check the stack and the payout. Bag reads therefore grow with sales times slots.
 

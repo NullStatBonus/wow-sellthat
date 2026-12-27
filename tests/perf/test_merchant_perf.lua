@@ -15,8 +15,8 @@ local KINDS = {
     function() return { quality = 0, class = 4, subclass = 1, loc = "INVTYPE_CHEST" } end, -- uncollected: held
     function() return { quality = 0 } end, -- marked in KeepThat
     function() return { quality = 0 } end, -- ignored
-    function() return { quality = 1, class = 7, subclass = 5 } end, -- worthless trade good: judged, 12 a visit
-    function() return { quality = 1, class = 7, subclass = 5 } end, -- valuable trade good: held
+    function() return { quality = 0, class = 4, subclass = 1, loc = "INVTYPE_CHEST" } end, -- appearance unknown: judged, 12 a visit
+    function() return { quality = 1, class = 7, subclass = 5 } end, -- trade good: held
 }
 
 -- Tables and entries reachable from root. The log is a capped ring and is checked on its own.
@@ -47,7 +47,7 @@ ct.test("perf119 full bags at a merchant twenty times retain nothing and leave n
         if kind == 4 then w.appearance[item.id] = "missing"
         elseif kind == 5 then w.kept[item.id] = true
         elseif kind == 6 then ns.db.ignored[item.id] = true
-        elseif kind == 7 then w.quotes[item.id], ns.db.prices[item.id] = { 50, 0 }, { ns.Core.Today() - 1, 50 }
+        elseif kind == 7 then w.appearance[item.id] = "error"
         elseif kind == 8 then w.quotes[item.id], ns.db.prices[item.id] = { 500, 0 }, { ns.Core.Today() - 1, 500 } end
     end
 

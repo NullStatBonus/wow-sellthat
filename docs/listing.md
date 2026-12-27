@@ -19,7 +19,7 @@ Vendors reviews and sells bag stacks at merchants; Auction House finds what to l
 
 **Vendors**
 - **Tabs:** Junk, Profitable, Held, and Sold. Held says why a stack stays and what to do next.
-- **Protection:** Quest items and quest starters are never Junk. Judged sales are marked **Check**.
+- **Protection:** Quest items, quest starters, ammo, reagents and profession items are never Junk. Judged sales are marked **Check**.
 - **Optional auto-sell:** Off by default; sells cleared Junk with verified gold receipts.
 
 **Auction House**
