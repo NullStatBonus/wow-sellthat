@@ -133,6 +133,16 @@ ct.test("everything works without CheckThat", { checkThat = "missing" }, functio
     ctx.eq(ctx.ns.Integrations.Status("checkthat"), "not detected", "not detected")
 end)
 
+ct.test("an older CheckThat without Commands still gets the entries and facts", { checkThat = { api = 3 } }, function(ctx)
+    ctx.fire("PLAYER_LOGIN")
+    ctx.eq(CheckThat.Commands, nil, "no Commands function")
+    ctx.eq(ctx.ns.CheckThat.registered, #ctx.ns.CheckThat.ORDER, "every entry registered")
+    ctx.run("start", { plan = "SellThat" })
+    ctx.ns.CheckThat.Report("rows.qualifying", 2)
+    ctx.same(ctx.reports(), { "[SellThat] rows.qualifying=2" }, "fact recorded")
+    ctx.eq(ctx.entry("failures"), "none", "no failure")
+end)
+
 ct.test("settings survive a reload and bad values are refused", function(ctx)
     ctx.fire("PLAYER_LOGIN")
     ctx.slash("/st set minmargin 45")

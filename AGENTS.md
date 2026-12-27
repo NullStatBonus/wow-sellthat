@@ -38,9 +38,11 @@ Auctionator's public API is `Auctionator.API.v1` (KeepThat `docs/contracts.md`, 
 
 ## CheckThat
 
-CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
+CheckThat integration: doc 12, api 5, plan 6, offline 11, ctx 11
 
 - To update the integration, start at https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md. Follow the contract from the same release tag or review commit as the toolkit.
+- Pin CheckThat by full commit SHA in `ci.yml` and `release.yml`. Any commit merged to its `main` counts as a stable release for offline tests. Do not wait for a tag.
+- Tests run at offline level 10. Run `ct setup --ui-source` once per computer.
 - Before any change to the CheckThat integration file, a plan or a ct test, fetch that file and compare its ct-integration block with the stamp above. If any number there is higher, follow its Procedure first.
 - All CheckThat calls live in `SellThat/Integrations/CheckThat.lua` and are guarded; the addon works without CheckThat.
 - `plans/sellthat.foundation.yaml` is the plan of record. Update it in the same change as any log line, fact or entry it checks. Never rename a step id.

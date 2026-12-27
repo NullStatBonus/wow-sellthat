@@ -1,28 +1,78 @@
 {
   "era": {
     "foundation": {
-      "checks": ["version", "bridge", "hooks", "installed", "tab", "sweep", "one-off search", "scan", "purse", "purse survived reload", "audit", "clean"],
+      "checks": ["version", "bridge", "hooks", "installed", "tab", "sweep", "one-off search", "scan", "purse", "purse survived reload", "audit", "clean", "no price addon", "no companion data", "first and last bag read", "empty bag slot", "no auction tab yet", "own auction tab", "auction window kind", "old auction API hooked", "minimap button only"],
       "eventSequence": [
         {"event": "ADDON_LOADED", "source": "simulator"},
         {"event": "PLAYER_LOGIN", "source": "injected"},
-        {"event": "AUCTION_HOUSE_SHOW", "source": "injected"},
+        {"event": "AUCTION_HOUSE_SHOW", "source": "simulator"},
         {"event": "AUCTION_ITEM_LIST_UPDATE", "source": "injected"},
         {"event": "ADDON_LOADED", "source": "simulator"},
         {"event": "PLAYER_LOGIN", "source": "injected"}
-      ]
+      ],
+      "expectedAbsent": {
+        "Auctionator": "no price addon",
+        "SellThat_OutsideData": {
+          "check": "no companion data",
+          "provider": "SellThat_Data",
+          "source": "companion_sample.lua"
+        },
+        "GetContainerItemInfo": "first and last bag read",
+        "GetContainerItemID": "empty bag slot",
+        "AuctionFrameTab4": "no auction tab yet",
+        "AuctionFrameTab5": "own auction tab",
+        "AuctionFrameTab6": "own auction tab",
+        "AuctionFrameTab7": "own auction tab",
+        "AuctionFrameTab8": "own auction tab",
+        "AuctionFrameTab9": "own auction tab",
+        "AuctionFrameTab10": "own auction tab",
+        "AuctionFrameTab11": "own auction tab",
+        "AuctionFrameTab12": "own auction tab",
+        "AuctionHouseFrame": "auction window kind",
+        "C_AuctionHouse": "old auction API hooked",
+        "NUM_TOTAL_EQUIPPED_BAG_SLOTS": "first and last bag read",
+        "AddonCompartmentFrame": "minimap button only"
+      }
     }
   },
   "forever": {
     "foundation": {
-      "checks": ["version", "bridge", "hooks", "installed", "tab", "sweep", "one-off search", "scan", "purse", "purse survived reload", "audit", "clean"],
+      "checks": ["version", "bridge", "hooks", "installed", "tab", "sweep", "one-off search", "scan", "purse", "purse survived reload", "audit", "clean", "no price addon", "no companion data", "first and last bag read", "empty bag slot", "own auction tab", "no auction tab yet", "new auction API hooked", "bag frames hooked"],
       "eventSequence": [
         {"event": "ADDON_LOADED", "source": "simulator"},
         {"event": "PLAYER_LOGIN", "source": "injected"},
-        {"event": "AUCTION_HOUSE_SHOW", "source": "injected"},
+        {"event": "AUCTION_HOUSE_SHOW", "source": "simulator"},
         {"event": "COMMODITY_SEARCH_RESULTS_UPDATED", "source": "injected"},
         {"event": "ADDON_LOADED", "source": "simulator"},
         {"event": "PLAYER_LOGIN", "source": "injected"}
-      ]
+      ],
+      "expectedAbsent": {
+        "Auctionator": "no price addon",
+        "SellThat_OutsideData": {
+          "check": "no companion data",
+          "provider": "SellThat_Data",
+          "source": "companion_sample.lua"
+        },
+        "GetContainerItemInfo": "first and last bag read",
+        "GetContainerItemID": "empty bag slot",
+        "AuctionHouseFrameTab1": "own auction tab",
+        "AuctionHouseFrameTab2": "own auction tab",
+        "AuctionHouseFrameTab3": "own auction tab",
+        "AuctionHouseFrameTab4": "no auction tab yet",
+        "AuctionHouseFrameTab5": "own auction tab",
+        "AuctionHouseFrameTab6": "own auction tab",
+        "AuctionHouseFrameTab7": "own auction tab",
+        "AuctionHouseFrameTab8": "own auction tab",
+        "AuctionHouseFrameTab9": "own auction tab",
+        "AuctionHouseFrameTab10": "own auction tab",
+        "AuctionHouseFrameTab11": "own auction tab",
+        "AuctionHouseFrameTab12": "own auction tab",
+        "PostAuction": "new auction API hooked",
+        "StartAuction": "new auction API hooked",
+        "PlaceAuctionBid": "new auction API hooked",
+        "ContainerFrame_Update": "bag frames hooked",
+        "ContainerFrame_UpdateItems": "bag frames hooked"
+      }
     }
   }
 }

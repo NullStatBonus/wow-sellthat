@@ -1,10 +1,14 @@
 # SellThat plan verification
 
-## CheckThat 1.8.1 toolkit
+## CheckThat main at 42bb0b6a
 
-CI and releases use CheckThat 1.8.1 (`379e1986`). It answers a scroll range in the next frame, ignores `Click()` on a disabled button, and measures an inline icon by its declared width. No plan changed.
+CI and releases pin CheckThat to `42bb0b6a`, a commit on its `main`. Any commit merged there counts as a stable release for offline tests. Tests run at offline level 10 with Blizzard's own UI code. Run `ct setup --ui-source` once per computer.
 
-`make plan` passes. `ct check-plan` still reports `ready: false` for the foundation and probe plans on both clients. The addon checks for functions and addons that a client can lack, and the auction tab template is not in the client data. These reads limit confidence to `PARTIAL`. Keep the contract stamp and withhold the imports from testers.
+`ct check-plan` accepts the foundation plan (`53f22d61`) and the probe plan (`ed657201`) at HIGH confidence on both clients. The two tests declare `clientState` with `UserAddonsDisabled = false` (`H.CLIENT`): Blizzard's addon menu asks this rule at login, and an addon that runs proves the answer. 10 foundation cards and 13 probe cards still need a live run.
+
+The scenario files declare each name that a client can lack under `expectedAbsent`. `H.loginFallbacks` and `H.auctionFallbacks` in `tests/ct/helpers.lua` check what SellThat does without it. When the addon probes a new name, add it there with a check. `tests/ct/companion_sample.lua` shows CheckThat which global the optional SellThat_Data addon sets.
+
+The contract also asks for a test with an older CheckThat and a test with an older saved variables file. `tests/ct/test_hooks.lua` and `tests/ct/test_upgrade.lua` hold them. `tests/ct/test_foundation_guard.lua` holds the foundation tests outside the plan's scenario.
 
 ## SellThat 0.35.1 layout review
 
@@ -65,7 +69,7 @@ The relative paths matter for the TOCs, replay hooks and Auctionator fixture.
   echo "$stage/build/review.json"
   cp -R SellThat plans "$stage/"
   mkdir -p "$stage/SellThat/tests" "$stage/SellThat/fixtures" "$stage/build"
-  cp tests/ct/test_foundation.lua tests/ct/helpers.lua \
+  cp tests/ct/test_foundation.lua tests/ct/helpers.lua tests/ct/companion_sample.lua \
     tests/ct/scenarios.json tests/ct/faults.json "$stage/SellThat/tests/"
   cp tests/fixtures/auctionator.lua "$stage/SellThat/fixtures/"
   cd "$stage"
@@ -120,7 +124,7 @@ ct test SellThat --tests tests/ct --name 'probe review' \
   echo "$stage/build/review.json"
   cp -R SellThat plans "$stage/"
   mkdir -p "$stage/SellThat/tests" "$stage/SellThat/fixtures" "$stage/build"
-  cp tests/ct/test_probe_review.lua tests/ct/helpers.lua "$stage/SellThat/tests/"
+  cp tests/ct/test_probe_review.lua tests/ct/helpers.lua tests/ct/companion_sample.lua "$stage/SellThat/tests/"
   cp tests/ct/probes.scenarios.json "$stage/SellThat/tests/scenarios.json"
   cp tests/ct/probes.faults.json "$stage/SellThat/tests/faults.json"
   cp tests/fixtures/auctionator.lua "$stage/SellThat/fixtures/"
