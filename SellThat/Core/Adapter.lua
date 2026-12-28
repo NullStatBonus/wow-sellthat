@@ -54,6 +54,10 @@ function A.Method(obj, name, ...)
     return afterPcall(pcall(fn, obj, ...))
 end
 
+function A.AddOnTitle(name)
+    return A.Call("C_AddOns.GetAddOnMetadata", name, "Title") or A.Call("GetAddOnMetadata", name, "Title")
+end
+
 function A.Version()
     local v = A.Call("C_AddOns.GetAddOnMetadata", addonName, "Version") or A.Call("GetAddOnMetadata", addonName, "Version")
     return type(v) == "string" and v or nil

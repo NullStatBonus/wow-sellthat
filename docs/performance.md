@@ -3,7 +3,7 @@
 ## Measured offline
 
 Addon code of version 1.0.1, CheckThat fake client, Classic Era 11509 and WoW Forever 16001.
-The tests are in `tests/perf/test_merchant_perf.lua`:
+The tests are in `tests/perf/test_merchant_perf.lua` and `tests/perf/test_junk_rules_perf.lua`:
 
 ```sh
 ct test SellThat --tests tests/perf --name perf119 --client both

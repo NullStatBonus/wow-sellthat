@@ -9,7 +9,9 @@ local groups = {
 }
 local sources = {{id="both",title=L["Both"],color={1,.83,.5}},groups[1],groups[2]}
 F.sources=sources
+-- The shared chevron marks a row that opens a page. An older active LTT gets the game's arrow in the text.
 local function link(title)
+    if B.Glyphs() then return title end
     return title.." |TInterface\\Buttons\\UI-SpellbookIcon-NextPage-Up:16:16|t"
 end
 local titles = { daily=L["Daily values"], flow=L["Cash flow"], flips=L["Flip results"], balance=L["On hand"] }
@@ -147,7 +149,7 @@ local function construct(t)
     end
     t.open=open
     local function menu(key,list,default)
-        local opts={kind="dropdown",popupRgb=W.PopupColor(),get=function() return v[key] or default end,
+        local opts={kind="dropdown",get=function() return v[key] or default end,
             set=function(id) v[key]=id; v.selDay,t.dailyOffset=nil,nil; v:Redraw() end}
         local function sync()
             opts.choices={}
@@ -166,8 +168,10 @@ local function construct(t)
     t.caption=W.Text(body,"GameFontNormal")
     t.caption:SetText(L["Daily net gold"])
     F.Charts(t,body,body,open,true)
+    t.chevrons={}
     for key,title in pairs(titles) do
         t[key=="flips" and "flipsLink" or key]=control(body,{kind="row",title=link(title),tip=title,run=function() open(key) end})
+        t.chevrons[key]=W.Chevron(t[key=="flips" and "flipsLink" or key])
     end
     -- The detail page occupies the same content rectangle as the overview.
     t.drawer=make("NewDrawer","Open Close Refresh",t.frame,{back=L["Back"],
@@ -190,6 +194,7 @@ local function construct(t)
         if type(t.previous)=="number" then open("daily") else v:FullHistory(true) end
     end}
     t.more=control(panel,t.moreOptions)
+    t.chevrons.more=W.Chevron(t.more)
 end
 
 function F.New(v)
@@ -235,7 +240,7 @@ function F.Draw(t,data,keys)
     local top=math.max(place(t.scope,root,0,0,scope),place(t.period,root,scope+6,0,period))+4
     local body,width=t.area.body,w-28
     local total=data.flow[v.channel]
-    local opacity=(ns.Core.Settings().iconAlpha or 100)/100
+    local opacity=ns.Theme.Alpha("iconAlpha")
     F.Series(data)
     t.data,t.keys,t.days=data,keys,data.byDay
     local stacked=width<372
@@ -256,8 +261,8 @@ function F.Draw(t,data,keys)
     t.received:SetText(L["Received %s"]:format(money(total.received)))
     t.paid:SetText(L["Paid %s"]:format(money(total.paid)))
     y=y+46
-    W.Rect(t.caption,body,0,y,width-132,28)
-    y=y+place(t.daily,body,width-128,y,128)+4
+    W.Rect(t.caption,body,0,y,width-164,28)
+    y=y+place(t.daily,body,width-160,y,160)+4
     W.Rect(t.chart.frame,body,0,y)
     local chartHeight=math.max(90,math.min(320,h-top-y-112))
     assert(t.chart.Render(data.chart,width,chartHeight,opacity))

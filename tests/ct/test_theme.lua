@@ -32,7 +32,7 @@ end
 
 local function wait(ctx) for _ = 1, 12 do ctx.advance(0.1) end end
 
-ct.test("theme: every window starts with the LibThatThat colors", function(ctx)
+ct.test("theme: every window of a new player starts with the Classic colors", function(ctx)
     local painted, restore = record()
     ctx.fire("PLAYER_LOGIN")
     local ns = ctx.ns
@@ -59,10 +59,9 @@ ct.test("theme: a choice recolors open windows and text at once, and undo and re
     wait(ctx)
     ns.Settings.Open("appearance")
     local S, C = ns.Settings, ns.Theme.COLORS
-    ctx.ok(S.controls.theme, "theme picker")
     local plain = ns.Widgets.Text(ns.Window.frame, "GameFontHighlight")
     local own = { plain:GetTextColor() }
-    S.controls.theme.options.set("frostguard")
+    ns.Theme.tab.Select("frostguard")
     wait(ctx)
     ctx.eq(ns.db.settings.theme, "frostguard", "saved")
     for name, view in pairs({ report = ns.Window.shared, settings = S.shared }) do near(ctx, painted[view.surface.fill], FROST, name) end
@@ -99,11 +98,27 @@ ct.test("theme: the player's own window color wins, and one click returns to the
     wait(ctx)
     near(ctx, painted[ns.Window.shared.surface.fill], { .2, .1, .3 }, "own color")
     near(ctx, painted[ns.LogWindow.shared.surface.fill], { .2, .1, .3 }, "own color of the open log")
-    near(ctx, painted[S.shared.surface.fill], FROST, "Settings follows the theme")
+    near(ctx, painted[S.shared.surface.fill], { .2, .1, .3 }, "own color in Settings")
     S.controls.themeColor.buttons[1]:Click()
     wait(ctx)
-    ctx.eq(ns.db.settings.surface, nil, "color cleared")
+    ctx.eq(ns.Theme.Get("surface"), nil, "color cleared")
     near(ctx, painted[ns.Window.shared.surface.fill], FROST, "theme color")
+    restore()
+end)
+
+ct.test("theme: Black paints every window black and keeps the Classic text", function(ctx)
+    local painted, restore = record()
+    ctx.fire("PLAYER_LOGIN")
+    local ns = ctx.ns
+    local text = ns.Theme.COLORS.text.r
+    ns.Settings.SetValue("theme", "black")
+    ns.Slash.Handle("")
+    ns.Settings.Open("appearance")
+    wait(ctx)
+    for name, fill in pairs({ window = ns.Window.shared.surface.fill, body = ns.View.report.surface.fill, settings = ns.Settings.shared.surface.fill }) do
+        near(ctx, painted[fill], { 0, 0, 0 }, name)
+    end
+    ctx.eq(ns.Theme.COLORS.text.r, text, "text")
     restore()
 end)
 
@@ -155,7 +170,9 @@ ct.test("theme: profit and loss stay readable and different in every theme", fun
         local function linear(v) return v <= .03928 and v / 12.92 or ((v + .055) / 1.055) ^ 2.4 end
         return .2126 * linear(c.r) + .7152 * linear(c.g) + .0722 * linear(c.b)
     end
-    ctx.eq(#ns.Theme.Choices(), 6, "LTT Classic and five themes")
+    ctx.eq(#ns.Theme.Choices(), 7, "Classic, five themes and Black")
+    ctx.eq(ns.Theme.Choices()[1].title, "Classic", "first name")
+    ctx.eq(ns.Theme.Choices()[7].title, "Black", "last name")
     for _, choice in ipairs(ns.Theme.Choices()) do
         ns.Settings.SetValue("theme", choice.id)
         for _, name in ipairs({ "text", "muted", "heading", "success", "error", "warning", "info" }) do
@@ -213,7 +230,7 @@ ct.test("theme: an old profile with the black default follows the theme", { save
     ctx.ns.Settings.SetValue("surface", { r = 0, g = 0, b = 0 })
     ctx.reload()
     ctx.fire("PLAYER_LOGIN")
-    ctx.same(ctx.ns.db.settings.surface, { r = 0, g = 0, b = 0 }, "black that the player picks later stays")
+    ctx.same(ctx.ns.Theme.Get("surface"), { r = 0, g = 0, b = 0 }, "black that the player picks later stays")
 end)
 
 ct.test("theme: an old profile keeps the player's own color, and an unknown theme shows the default", { savedVariables = old({ r = .1, g = .2, b = .3 }) }, function(ctx)

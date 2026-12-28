@@ -21,7 +21,7 @@ local function clear(rec)
 end
 
 local function paint(button, rec)
-    local a = (ns.db and ns.db.settings.iconAlpha or 100) / 100
+    local a = ns.Theme.Alpha("iconAlpha")
     if a <= 0 or not wanted(rec.itemID) or A.InCombat() and A.Method(button, "IsProtected") then
         return clear(rec)
     end

@@ -226,4 +226,41 @@ function H.world(ctx, items, opts)
     return world
 end
 
+function H.near(ctx, got, want, slack, message)
+    ctx.ok(type(got) == "number" and math.abs(got - want) <= slack, ("%s: got %s, want %s"):format(message, tostring(got), want))
+end
+
+-- The visible text regions below a frame, top to bottom.
+function H.texts(frame)
+    local found = {}
+    local function scan(f)
+        for _, r in ipairs({ f:GetRegions() }) do
+            local text = r.GetText and r:IsVisible() and r:GetText()
+            if text and text ~= "" then found[#found + 1] = r end
+        end
+        for _, c in ipairs({ f:GetChildren() }) do if c:IsVisible() then scan(c) end end
+    end
+    scan(frame)
+    table.sort(found, function(a, b) return (a:GetTop() or 0) > (b:GetTop() or 0) end)
+    return found
+end
+
+function H.shows(frame, text)
+    for _, r in ipairs(H.texts(frame)) do if r:GetText() == text then return r end end
+end
+
+-- Opens the Report window tab of Settings, Appearance.
+function H.reportTab(S)
+    S.Open("appearance")
+    S.shared.tabs.buttons[2]:Click()
+end
+
+-- Clicks the visible button with this title.
+function H.press(frame, title)
+    for _, r in ipairs(H.texts(frame)) do
+        if r:GetText() == title and r:GetParent().Click then r:GetParent():Click(); return true end
+    end
+    error("no button: " .. title, 2)
+end
+
 return H

@@ -1,6 +1,6 @@
 local _, ns = ...
 ns.LibThatThatPins = {
-    {major="LibThatThat-1.0", minor=20, sha256="517cb28f823a4c9cbe41143477a0baf42ac516fd7bcdf32bcf44358af1716a6d", revision="b24279a64ba6f6690e9a47c4b396b2594da79d22"},
+    {major="LibThatThat-1.0", minor=21, sha256="dfe099cb028ce00de70d0a030cbb705d3908d2154b1603730e9826d5950b33a7", revision="2868f3500c24a45bf3325809611cee1a9c581f17"},
 }
 -- Look up the current provider at use time, including after a LibStub upgrade.
 function ns.LTTProvider(minimum, ...)

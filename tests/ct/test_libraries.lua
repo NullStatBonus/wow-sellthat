@@ -1,6 +1,7 @@
 local ct = ...
 -- Another addon can bring a newer LibThatThat, which then serves every addon.
 local function live(ns) return select(2, ns.Adapter.Resolve("LibStub")("LibThatThat-1.0")) end
+local H = require("helpers")
 local function click(b) b:Click() end
 
 local function inventory(ns)
@@ -67,7 +68,7 @@ ct.test("library inventory and live log snapshot", function(ctx)
     local S, LW, B = ns.Settings, ns.LogWindow, ns.Libraries
     local rows = B.Rows()
     ctx.eq(#rows, 1, "packaged modules")
-    ctx.eq(rows[1].status, live(ns) == 20 and "matching" or "newer", rows[1].major)
+    ctx.eq(rows[1].status, live(ns) == 21 and "matching" or "newer", rows[1].major)
     local about=inventory(ns)
     S.Open("about")
     ctx.ok(not about().toggle and about().cells[1][1]:IsVisible(), "inventory is always visible")
@@ -114,11 +115,11 @@ ct.test("library surface settings and report position", function(ctx)
     ctx.fire("PLAYER_LOGIN")
     local ns = ctx.ns
     local s, S, W = ns.db.settings, ns.Settings, ns.Window
-    ctx.eq(s.bgAlpha, 80, "fresh opacity")
+    ctx.eq(s.bgAlpha, 100, "fresh opacity")
     W.Show(true)
-    S.Open("appearance")
+    H.reportTab(S)
     s.windowX, s.windowY = 42, 16
-    click(S.body.editor.reset)
+    H.press(S.controls.report.frame,"Reset position")
     ctx.eq(s.windowX, nil, "center")
     S.Undo()
     ctx.eq(s.windowX, 42, "restore")
@@ -138,7 +139,7 @@ ct.test("library surface settings and report position", function(ctx)
     ctx.ok(not W.shared.surface.fill:IsShown(), "no fill")
     ctx.ok(S.shared.surface.fill:IsShown(), "Settings remains visible")
     ctx.eq(S.shared.surface.fill:GetAlpha(), 1, "Settings stays opaque")
-    click(S.controls.preview.buttons[1])
+    H.press(S.controls.report.frame,"Show sample")
     ctx.ok(ns.Preview.frame:IsShown(), "sample rows visible")
     ctx.eq(ctx.entry("failures"), "none", "callbacks")
 end)
@@ -159,16 +160,14 @@ end)
 
 ct.test("library profile opacity survives reload and compact labels wrap", function(ctx)
     ctx.fire("PLAYER_LOGIN")
-    local s = ctx.ns.db.settings
-    s.bgAlpha, s.textAlpha, s.iconAlpha = 90, 67, 48
+    for key, value in pairs({ bgAlpha = 90, textAlpha = 67, iconAlpha = 48 }) do ctx.ns.Settings.SetValue(key, value) end
     ctx.reload()
     ctx.fire("PLAYER_LOGIN")
     local ns = ctx.ns
     local S = ns.Settings
-    s = ns.db.settings
-    ctx.eq(s.bgAlpha, 90, "saved surface")
-    ctx.eq(s.textAlpha, 67, "saved text")
-    ctx.eq(s.iconAlpha, 48, "saved icons")
+    ctx.eq(ns.Theme.Get("bgAlpha"), 90, "saved surface")
+    ctx.eq(ns.Theme.Get("textAlpha"), 67, "saved text")
+    ctx.eq(ns.Theme.Get("iconAlpha"), 48, "saved icons")
     ns.L["Libraries"] = "Versionen der eingebetteten Bibliotheken und Komponenten"
     local about=inventory(ns)
     S.Open("about")
@@ -177,7 +176,7 @@ ct.test("library profile opacity survives reload and compact labels wrap", funct
         S.frame:SetSize(460, 380)
         S.Redraw()
         for _,cell in ipairs(about().cells[1]) do
-            ctx.ok(cell:IsVisible() and cell:GetWidth() <= S.body.inventory:GetWidth(),"compact cells fit")
+            ctx.ok(cell:IsVisible() and cell:GetWidth() <= S.controls.about.frame:GetWidth(),"compact cells fit")
         end
     end
     local layout = ns.Plot.Layout({{day=1,value=400}, {day=2,value=800}}, 120, 52, false, {trend=1000, zoneCopper=300})
@@ -196,21 +195,21 @@ ct.test("library merchant pin in About and diagnostics before and after registra
         local about = get()
         local cells=about.cells[1]
         ctx.eq(cells[1]:GetText(),major)
-        ctx.eq(cells[2]:GetText(),"20")
+        ctx.eq(cells[2]:GetText(),"21")
         ctx.eq(cells[3]:GetText(),tostring(active))
         ctx.ok(not about.copyControl)
         ns.LogWindow.Copy(false)
         local export = GetCurrentKeyBoardFocus():GetText()
-        ctx.ok(export:find("embedded=20 active="..active.." status="..status,1,true))
-        ctx.ok(export:find("embeddedRevision=b24279a64ba6f6690e9a47c4b396b2594da79d22",1,true))
-        ctx.ok(export:find("embeddedSHA256=517cb28f823a4c9cbe41143477a0baf42ac516fd7bcdf32bcf44358af1716a6d activeSource=unknown",1,true))
+        ctx.ok(export:find("embedded=21 active="..active.." status="..status,1,true))
+        ctx.ok(export:find("embeddedRevision=2868f3500c24a45bf3325809611cee1a9c581f17",1,true))
+        ctx.ok(export:find("embeddedSHA256=dfe099cb028ce00de70d0a030cbb705d3908d2154b1603730e9826d5950b33a7 activeSource=unknown",1,true))
         S.Close()
     end
     local now = live(ns)
-    check(now,now == 20 and "matching" or "newer")
+    check(now,now == 21 and "matching" or "newer")
     stub:NewLibrary(major,now + 1)
     check(now + 1,"newer")
-    ctx.eq(stub:NewLibrary(major,20),nil)
+    ctx.eq(stub:NewLibrary(major,21),nil)
     check(now + 1,"newer")
 end)
 
@@ -218,7 +217,7 @@ ct.test("library Log tab focus skips blocked actions and yields to the active la
     ctx.fire("PLAYER_LOGIN")
     local ns, log = ctx.ns, ctx.ns.LogWindow
     ns.db.log = {"[core] login", "[profile] switched=Private"}
-    ns.db.settings.bgAlpha = 0
+    ns.Settings.SetValue("bgAlpha", 0)
     log.Open()
     local window = log.shared
     local buttons = window.buttons
@@ -274,7 +273,8 @@ ct.test("library Log tab focus skips blocked actions and yields to the active la
     ctx.fire("PLAYER_REGEN_ENABLED")
     ns.db.log={}
     log.Refresh()
-    ctx.ok(not buttons[3]:IsEnabled() and not buttons[5]:IsEnabled())
+    ctx.ok(buttons[3]:IsEnabled(),"Clear asks also when the log is empty")
+    ctx.ok(not buttons[2]:IsEnabled() and not buttons[5]:IsEnabled())
     ctx.eq(window.status:GetText(),ns.L["The log is empty."])
     ctx.eq(#ctx.sent(),0)
 end)
@@ -330,12 +330,13 @@ ct.test("library selectable history keeps a selection on refresh and never expos
     local private="09:32:45 [SellThat] [INFO] [profile] switched=Secret"
     local safe="[sweep] items=75 fresh=63"
     ns.db.log={safe,private,"[core] login\nSecret","[Secret] message","[audit] checks=5 problems=0 Secret"}
-    ns.db.settings.textAlpha=55
+    ns.Settings.SetValue("textAlpha", 55)
     log.Open()
     local history=log.history
     local edit=history.edit
     ctx.ok(not history.scroll and not log.edit,"only the window scrolls")
-    ctx.ok(math.abs(edit:GetAlpha()-.55)<1/255,"history honors the text opacity within one byte")
+    local _,_,_,ink=edit:GetTextColor()
+    ctx.ok(math.abs(edit:GetAlpha()*ink-.55)<1/255,"history honors the text opacity once, within one byte")
     local displayed=edit:GetText()
     ctx.ok(displayed:find("[profile]",1,true) and not displayed:find("Secret",1,true))
     edit:SetFocus()

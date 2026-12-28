@@ -18,9 +18,9 @@ ct.test("shared controls expose one target, independent opacity and no stale cli
     ctx.eq(count,1)
     ctx.ok(c.Focus())
     local s=ctx.ns.db.settings
-    s.textAlpha=.5*100
+    ctx.ns.Settings.SetValue("textAlpha",50)
     for _,bg in ipairs({100,50,0}) do
-        s.bgAlpha=bg
+        ctx.ns.Settings.SetValue("bgAlpha",bg)
         W.ApplyAppearance(.5,1)
         ctx.ok(math.abs(action.fill:GetAlpha()-bg/100)<.01)
         ctx.ok(math.abs(action.title:GetAlpha()-.5)<.01)
@@ -51,7 +51,7 @@ ct.test("shared controls use stable quality IDs with one menu and one indicator"
     local trigger=c.buttons[1]
     ctx.ns.Widgets.ApplyAppearance(1,1)
     for _=1,5 do ctx.ns.Widgets.Sync(menu) end
-    ctx.eq(trigger.fill:GetAlpha(),ctx.ns.db.settings.bgAlpha/100)
+    ctx.eq(trigger.fill:GetAlpha(),ctx.ns.Theme.Alpha("bgAlpha"))
     ctx.eq(trigger.indicator,c.arrow)
     trigger:Click()
     ctx.ok(c.menu.frame:IsVisible())
@@ -113,9 +113,9 @@ ct.test("shared controls commit money atomically and discard stale drafts", func
     S.Open("home")
     ctx.eq(S.page,"home")
     local field=S.body.fields.vendorsEnabled
-    local _,_,_,vx,vy=field.frame:GetPoint(1)
-    local _,_,_,ax,ay=S.body.fields.auctionsEnabled.frame:GetPoint(1)
-    ctx.ok(ax>vx and ay==vy,"feature switches share one row")
+    local auctions=S.controls.auctionsEnabled.frame
+    H.near(ctx,field.frame:GetLeft(),auctions:GetLeft(),.01,"feature switches share one left edge")
+    H.near(ctx,field.frame:GetBottom()-auctions:GetTop(),8,.01,"the form sets the gap")
     field.labelButton:Click()
     ctx.eq(s.vendorsEnabled,false)
     field.control:Click()
@@ -153,7 +153,9 @@ ct.test("shared controls Finance summary, filters, drawer and exact rows", funct
     t.period.menu.buttons[3]:Click()
     ctx.eq(period.title:GetText(),"Last 30 days")
     ctx.eq(v.range,"d30")
-    ctx.ok(t.flow.buttons[1].title:GetText():find("NextPage",1,true))
+    ctx.eq(t.flow.buttons[1].title:GetText(),"Cash flow")
+    ctx.eq(t.chevrons.flow.name,"chevron-right")
+    ctx.ok(t.chevrons.flow.frame:IsVisible())
     t.flow.buttons[1]:Click()
     ctx.eq(outer:IsShown(),false)
     ctx.eq(inner:IsShown(),false)
@@ -165,7 +167,7 @@ ct.test("shared controls Finance summary, filters, drawer and exact rows", funct
     ctx.eq(t.net:GetText(),"Net +"..ctx.ns.Format.Coins(8200))
     t.cards.vendor.frame:Click()
     ctx.eq(v.channel,"vendor")
-    ns.db.settings.bgAlpha=0
+    ns.Settings.SetValue("bgAlpha", 0)
     v:Redraw()
     ctx.ok(t.cards.vendor.frame.mark:IsShown())
     ctx.eq(t.cards.vendor.frame.mark:GetAlpha(),1)
@@ -417,7 +419,7 @@ ct.test("shared controls Ignored items tracker releases keys to chat and movemen
     local S,C=ctx.ns.Settings,ctx.ns.Core
     C.Ignore(4306,"Silk Cloth")
     S.Open("ignored")
-    local tracker=S.body.tracker
+    local tracker=S.controls.tracker
     local function idle()
         ctx.eq(tracker.frame:GetScript("OnKeyDown"),nil)
         ctx.ok(not tracker.frame:IsKeyboardEnabled())
@@ -458,7 +460,7 @@ ct.test("shared controls Ignored items tracker releases keys to chat and movemen
     S.Close()
     idle()
     S.Open("ignored")
-    tracker=S.body.tracker
+    tracker=S.controls.tracker
     idle()
     focus()
     ctx.combat(true)

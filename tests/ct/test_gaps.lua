@@ -77,7 +77,7 @@ ct.test("the gold chart and the source chart break at a gap and mark it", functi
     v:Redraw()
     ctx.eq(#v.graph.layout.gaps >= 0, true, "a shorter range redraws")
     -- zero opacity draws no marker
-    ns.db.settings.iconAlpha = 0
+    ns.Settings.SetValue("iconAlpha", 0)
     v.range = "d30"
     v.graph.sig = nil
     v:Redraw()

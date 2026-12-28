@@ -93,10 +93,10 @@ See [companion/README.md](companion/README.md) for all commands and options.
 | `/st macro` | Create the `/click SellThatActionBtn` hardware-click macro |
 | `/st audit` | Verify ledger and gold-by-source consistency |
 | `/st status` | Show the active features and the next step |
-| `/st debug` | Check continuous recording |
-| `/st log` | Search the last 200 diagnostic events and preview a support summary or shareable events |
-| `/st log clear` | Ask to clear only the diagnostic history |
-| `/st help` | Print command summary and minimap shortcuts |
+| `/st debug <on/off>` | Start or stop the diagnostic recording |
+| `/st log` | Search the last 200 diagnostic events and open the debug report or the shareable events |
+| `/st log clear` | Ask to clear only the recording |
+| `/st help` | List the commands of the **CLI** tab in About |
 
 **Minimap shortcuts** — Left-click opens the report (or Settings when Auction House is off). Right-click opens Settings. Shift-click sweeps prices when Auction House is on. Drag moves the button around the minimap ring.
 

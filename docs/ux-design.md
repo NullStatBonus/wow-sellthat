@@ -182,7 +182,7 @@ Use 4-unit spacing, 8-unit compact insets, 12-unit content insets and 16 units b
 | Medium confidence, provisional or assumed cut | Amber (#E9B65C). Each condition has its own complete text badge. |
 | Low confidence label, Low trust or unavailable | Gray (#AAAAAA). A passing row with a Low label keeps its action. A Low trust row shows **Low trust**, the reason and no action. |
 | Actual loss or negative net | Muted coral (#E89180), minus sign and a Paid or Net label. Gains use light gray text with a plus sign when signed. |
-| Surfaces and ordinary text | LTT Classic by default: very dark gray (#0E0F11), warm white text (#FFF0CF), muted text (#C2BDB3). Other LTT themes replace them. Native item quality retains its own color and written quality. |
+| Surfaces and ordinary text | Classic by default: very dark gray (#0E0F11), warm white text (#FFF0CF), muted text (#C2BDB3). The color themes replace them. Black changes only the surface. Native item quality retains its own color and written quality. |
 
 Use text badges with spacing, without bright blocks. KeepThat owns purple and green category marks. Put one small sky-blue square at the bottom-left inside a qualifying bag icon, away from stack count and top marks. Use an owned texture, mouse-transparent, and remove it when the button is recycled or the opportunity expires. Exclude confirmed KeepThat hoard items from selling. If its mark API cannot answer, show “KeepThat marks are unavailable.” in integration status and never claim an item is safe to sell on that basis.
 

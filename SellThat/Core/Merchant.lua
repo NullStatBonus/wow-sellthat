@@ -72,7 +72,8 @@ local function houseCut()
     return house and ns.Rules.CutRateBp(house) or nil
 end
 
-local function inspect(v, spot, total)
+-- fresh: ask the other addons again. The list asks once for each item ID.
+local function inspect(v, spot, total, fresh)
     local r = A.MerchantSlot(spot.bag, spot.slot)
     if not r or r.itemID ~= spot.itemID or spot.count ~= r.count then return end
     local id, s, day = r.itemID, C.Settings(), C.Today()
@@ -152,6 +153,10 @@ local function inspect(v, spot, total)
         r.tab, r.lock, r.judged = "held", lock, nil
         if lock == "keep" then r.keptBy = nil end
         if lock == "offline" then v.offline = true end
+    elseif r.lock ~= "keep" then
+        v.holds = v.holds or {}
+        if fresh or v.holds[id] == nil then v.holds[id] = ns.OtherAddons.Hold(id) or false end
+        if v.holds[id] then r.tab, r.lock, r.judged, r.hold = "held", "other", nil, v.holds[id] end
     end
     if r.tab == "grey" and s.autoSellGreys and not v.opening and not r.judged then
         r.tab, r.warning = "held", "next"
@@ -182,6 +187,9 @@ local function draw(v)
     if M.visit ~= v then return end
     if v.visible then ns.MerchantUI.Draw(v) else ns.MerchantUI.Hide() end
 end
+
+-- New colors only. Refresh would stop a sale that runs.
+function M.Repaint() if M.visit then draw(M.visit) end end
 
 -- Freeze the comparison at sale time. Never use a later scan to reprice an earlier sale.
 local function comparison(row)
@@ -298,7 +306,7 @@ function M.CheckText(n)
 end
 
 local APPEARANCE = { none="none", [true]="collected", [false]="uncollected" }
-local HELD = {"quest","appearance","data","item","set","busy","failed","keep","offline","rebound","uncollected",
+local HELD = {"quest","appearance","data","item","set","busy","failed","keep","offline","other","rebound","uncollected",
     "equipment","demand","sustained","tool","supply","stale","market","peak","sparse","cost","next"}
 
 -- One line per visit: counts only, never an item or a character name.
@@ -390,7 +398,7 @@ local function dispatch(v, batch, automatic, shortcut)
                 or (expected.tab == "grey" and v.tabs.grey and s.merchantWindow))) then stop(); return end
         local _, counts, complete = snapshot(v)
         local total = counts[expected.itemID]
-        local r = complete and total and inspect(v, expected, total)
+        local r = complete and total and inspect(v, expected, total, true)
         if not same(expected, r) or r.lock or r.tab ~= expected.tab or r.warning ~= expected.warning
             or (r.quality ~= 0 and (r.net ~= expected.net or r.high ~= expected.high)) or r.profit ~= expected.profit
             or (automatic and r.tab ~= "grey") then stop(); return end

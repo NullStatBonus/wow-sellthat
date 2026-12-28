@@ -64,7 +64,7 @@ D.settings = {
     windowLocked = false,
     reportScale = 100,
     priceReference = "auction",
-    bgAlpha = 80,          -- percent; 0 hides every SellThat-owned fill
+    bgAlpha = 100,         -- percent; 0 hides every SellThat-owned fill
     textAlpha = 100,
     iconAlpha = 100,       -- icons and charts
 }
@@ -201,14 +201,15 @@ function D.FillSettings(target)
     return target
 end
 
-function D.CopySettings(src)
+local function clone(v)
+    if type(v) ~= "table" then return v end
     local out = {}
-    if type(src) == "table" then
-        for k, v in pairs(src) do
-            out[k] = type(v) == "table" and { r = v.r, g = v.g, b = v.b } or v
-        end
-    end
-    return D.FillSettings(out)
+    for k, x in pairs(v) do out[k] = clone(x) end
+    return out
+end
+
+function D.CopySettings(src)
+    return D.FillSettings(type(src) == "table" and clone(src) or {})
 end
 
 function D.ActiveProfileName(db, charKey)
@@ -423,8 +424,27 @@ function D.ResetProfile(view, db, charKey)
     return true
 end
 
+-- Before 1.1.0 the default background was 80%. Every player from then keeps it.
+local function keepOldLook(db)
+    if db.oldLookKept then return end
+    if next(db) ~= nil then
+        db.profiles = type(db.profiles) == "table" and db.profiles or {}
+        if type(db.profiles[D.DEFAULT_PROFILE]) ~= "table" then
+            db.profiles[D.DEFAULT_PROFILE] = type(db.settings) == "table" and db.settings or {}
+        end
+        for _, s in pairs(db.profiles) do
+            if type(s) == "table" then
+                local background = s.bgAlpha or 80
+                D.FillSettings(s).bgAlpha = background
+            end
+        end
+    end
+    db.oldLookKept = true
+end
+
 -- Fills in every missing key; keeps what the player set. Returns the database.
 function D.Apply(db, marketKey, charKey)
+    keepOldLook(db)
     db.v = db.v or D.DB_VERSION
     D.MigrateProfiles(db, charKey)
     if not db.reminderIntervalMigrated then
@@ -489,6 +509,21 @@ function D.Parse(key, text, settings)
         end
     end
     return true, n
+end
+
+-- The values that fit a setting, as the player types them.
+function D.Fits(key)
+    local m = D.meta[key]
+    if m.type == "bool" then return "on, off" end
+    if m.type == "money" then return m.clearable and "5g, 50s, off" or "5g, 50s" end
+    if m.type == "enum" then
+        local list = {}
+        for value in pairs(m.values) do list[#list + 1] = value end
+        table.sort(list)
+        return table.concat(list, ", ")
+    end
+    if m.type == "percent" then return ("0%% - %d%%"):format((m.max or 10000) / 100) end
+    return ("%d - %d"):format(m.min or 0, m.max or 1000000)
 end
 
 -- Sets a setting from text. Returns true, or false and the reason.

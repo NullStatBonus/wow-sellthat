@@ -16,7 +16,7 @@ Report.COLORS = { high = SKY, medium = AMBER, low = GRAY, loss = CORAL, text = L
     series = { r = 0.40, g = 0.78, b = 0.96 } }
 
 local function settings() return ns.Core.Settings() end
-local function alpha(key) return (settings()[key] or 100) / 100 end
+local alpha = ns.Theme.Alpha
 
 ---- Actions (player clicks only) ----------------------------------------------------------------------
 
@@ -48,6 +48,11 @@ function Report.Sell(row, e)
     if lock then
         ns.Core.Refresh()
         return lock == "keep" and L["SellThat excludes this item from sale."] or L["Protection unknown. Check the item before selling."]
+    end
+    local hold = ns.OtherAddons.Hold(row.itemID)
+    if hold then
+        ns.Core.Refresh()
+        return hold.text
     end
     local staged = A.StageForSale(row.itemID, spot.bag, spot.slot, spot.count)
     if staged then
@@ -215,6 +220,7 @@ local function tradeReason(e, atAH, obs)
     local r = e.row
     if e.sample then return L["Sample item"] end
     if r.hoard then return L["KeepThat protects this item. Review its mark in KeepThat."] end
+    if r.hold then return r.hold.text end
     if r.protectionUnknown then return L["Protection unknown. Check the item before selling."] end
     if r.reason == "stale" then return L["The quote changed. Run Quick Scan."] end
     if r.kind == "sell" and ns.Core.IsStaged(r.itemID) then
@@ -462,7 +468,7 @@ end
 function Report.New()
     local v = setmetatable({ page = "today", open = {}, sels = {}, scrolls = {}, width = 604, height = 356, scope = nil, range = "d7", mode = "chart", C = 568,
         cells = Lay.Cells(568, false), wide = false }, View)
-    local f = inset(A.Resolve("UIParent"),T.Style())
+    local f = inset(A.Resolve("UIParent"),T.PaintedStyle())
     f:Hide()
     v.frame,v.surface=f,f.surface
     v.quickScanButton = W.Button(f, L["Quick Scan"], 90, function()
@@ -490,11 +496,11 @@ function Report.New()
         v.radarPage = 1
         v:SetPage("today", true)
     end, 24)
-    v.settingsIcon = assert(ns.Libraries.Widget("NewControl","SetOpacity",f,{
-        kind="icon",icon="Interface\\Icons\\Trade_Engineering",title=L["Settings"],width=24,
-        run=function() ns.Settings.Open() end,
-    }))
-    v.setButton = v.settingsIcon.frame
+    -- The gear of the auction house tab, which has no title bar of its own.
+    local bar = ns.Libraries.Glyphs() and ns.Libraries.Call("NewTitleControls", f, { settings = function() ns.Settings.Open() end })
+    v.oldGear = not bar and W.Gear(f) or nil
+    v.setButton = bar and bar.buttons.settings or v.oldGear.frame
+    if bar then W.icons[v.setButton.glyph.frame] = true end
     v.message = W.Text(f, "GameFontHighlightSmall")
     local elapsed = 0
     f:SetScript("OnUpdate", function(_, dt)
@@ -857,14 +863,18 @@ function View:Layout(w, h)
     local left = side > 0 and 8 or 152
     local tight = w < 540
     W.Rect(self.pageMenu, self.frame, 8, 4, math.min(140,w-208), 24)
-    W.Rect(self.setButton, self.frame, w - 32, 2)
-    W.Opacity(self.settingsIcon)
+    -- The standalone window has the gear in its title bar (UI/Window.lua), so the other buttons use its place.
+    local titled = self.host == "window"
+    self.setButton:SetShown(not titled)
+    if self.oldGear then W.Rect(self.setButton, self.frame, w - 32, 2) end
+    local right = titled and w - 8 or self.oldGear and w - 40 or w - 32
     self.liveButton:SetShown(not tight)
-    W.Rect(self.liveButton, self.frame, w - 156, 4, 116, 24)
-    local scanX = w - (tight and 130 or 254)
+    W.Rect(self.liveButton, self.frame, right - 116, 4, 116, 24)
+    local scanX = right - (tight and 90 or 214)
     W.Rect(self.quickScanButton, self.frame, scanX, 4, 90, 24)
     local msgW = scanX - 8 - left
-    self.headerExtra=msgW<60 and 26 or 0
+    -- The second row starts at the same window width in both hosts: a progress bar does not fit in 60 to 91.
+    self.headerExtra=msgW < 60 + right - (w - 40) and 26 or 0
     if self.headerExtra>0 then left,msgW=8,w-16 end
     W.Rect(self.message,self.frame,left,4+self.headerExtra,msgW,24)
     self:LayoutBody()
@@ -1734,7 +1744,7 @@ function View:DrawToday()
     local first = sell or vendor or buy
 
     -- Cards use the theme's row color. On the player's own report color, lift them slightly instead.
-    local surface = settings().surface
+    local surface = T.Get("surface")
     local function matte(r, g, b)
         return { r=surface.r+(1-surface.r)*r/255, g=surface.g+(1-surface.g)*g/255, b=surface.b+(1-surface.b)*b/255 }
     end

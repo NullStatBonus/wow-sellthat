@@ -86,7 +86,7 @@ ct.test("shared item mark respects the icon, protection changes, recycled slots 
     local button = CreateFrame("Button", nil, UIParent)
     button.icon = button:CreateTexture(nil, "ARTWORK")
     button.icon:SetTexture(134400)
-    ns.db.settings.iconAlpha = 60
+    ns.Settings.SetValue("iconAlpha", 60)
     ns.Overlay.Apply(button, SILK, 0, 1)
     local anchor = ns.Overlay.TextureFor(button)
     local point, relative, other, x, y = anchor:GetPoint()
@@ -129,7 +129,7 @@ ct.test("shared item mark respects the icon, protection changes, recycled slots 
     KeepThat_ShouldKeep = function() return false end
     ns.Overlay.Refresh()
     ctx.eq(mark:IsShown(), true)
-    ns.db.settings.iconAlpha = 0
+    ns.Settings.SetValue("iconAlpha", 0)
     ns.Overlay.Refresh()
     ctx.eq(mark:IsShown(), false)
 end)

@@ -27,6 +27,11 @@ function B.Call(name, ...)
     end
 end
 
+-- The shared glyphs came late in minor 21. The active copy can come from another addon, so ask for the function.
+function B.Glyphs() return B.Provider(21,"NewTitleControls") ~= nil end
+-- An older copy refuses a style that it does not know.
+function B.CloseStyle() return B.Glyphs() and "glyph" or nil end
+
 -- Reserve header and footer once. The keyed NewList owns the only scrollbar.
 function B.Companion(host, options)
     if not B.Provider(17,"NewCompanionWindow") then return end

@@ -202,11 +202,11 @@ ct.test("Today cards highlight the vendor pick and retain reasons when empty", f
     ctx.eq(h.cards[2].net:GetText(), "Projected +" .. ctx.ns.Format.Coins(200,"projected"), "one pick")
     ctx.eq(ctx.ns.Widgets.Control(h.cards[1].open).GetText(), "See why", "empty route remains available")
     ctx.ok(h.cards[1].reason:GetText() ~= "", "reason retained")
-    ns.db.settings.bgAlpha = 0
+    ns.Settings.SetValue("bgAlpha", 0)
     v:Redraw()
     ctx.ok(not h.cards[2].surface.fill:IsShown() and not h.fundsRule.surface.fill:IsShown(), "no chrome")
     ctx.eq(edges[h.cards[2].surface],0)
-    ns.db.settings.bgAlpha = 80
+    ns.Settings.SetValue("bgAlpha", 80)
     ns.vendorPlan.picks = {}
     v:Redraw()
     ns.Libraries.Call=call

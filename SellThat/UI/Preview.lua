@@ -32,7 +32,7 @@ function P.Build()
     if P.frame then return P.frame end
     P.view=stand()
     P.window=assert(ns.Libraries.Widget("NewWindow","Open Close Refresh",{
-        title=L["Preview shows sample data."],width=P.W,height=270,style=ns.Theme.Style(),
+        title=L["Sample data"],width=P.W,height=270,style=ns.Theme.PaintedStyle(),closeStyle=ns.Libraries.CloseStyle(),
         render=function(body,w,v,h)
             if not P.list then
                 P.list=W.List.New(body,ns.Report.BuildOpp,ns.Report.BindOpp)
@@ -52,7 +52,7 @@ end
 
 function P.Refresh()
     if not (P.frame and P.frame:IsShown()) then return end
-    P.frame:SetScale(ns.Core.Settings().reportScale/100)
+    P.frame:SetScale(ns.Theme.Alpha("reportScale"))
     P.window.Refresh()
 end
 

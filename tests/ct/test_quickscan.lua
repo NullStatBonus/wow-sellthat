@@ -233,10 +233,10 @@ ct.test("QuickScan header reuses the meter across progress, opacity, resize and 
     ctx.eq(calls,1)
     ctx.eq(p.label:GetText(),"Checking 2/4")
     ctx.eq(p.fill:GetWidth(),width / 2)
-    ns.db.settings.bgAlpha=0
+    ns.Settings.SetValue("bgAlpha", 0)
     v:DrawProgress()
     ctx.ok(p.label:IsVisible() and not p.fill:IsShown() and not p.track:IsShown())
-    ns.db.settings.bgAlpha=50
+    ns.Settings.SetValue("bgAlpha", 50)
     v:Layout(940,500)
     ctx.eq(v.progress,p)
     ctx.eq(p.frame:GetWidth(),v.message:GetWidth())

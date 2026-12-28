@@ -278,11 +278,14 @@ ct.test("the Appearance preview draws sample rows with the production renderer a
     ctx.eq(P.window.surface.fill:IsShown(), false, "no fill at zero background opacity")
     ns.Settings.SetValue("bgAlpha", 60)
     ctx.eq(P.window.surface.fill:IsShown(), true, "a fill again")
-    -- the settings Appearance page has the Show preview button
-    ns.Settings.Open("appearance")
-    ctx.ok(ns.Settings.controls.preview ~= nil, "the Appearance page has the Show preview button")
-    ns.Settings.controls.preview.buttons[1]:Click()
-    ctx.eq(P.frame:IsShown(), false, "which toggles the preview")
+    -- the settings Appearance page has the Show sample button
+    H.reportTab(ns.Settings)
+    ctx.ok(ns.Settings.controls.report, "the Appearance page has the report window settings")
+    ctx.eq(P.frame:IsShown(), false, "a change of tab closes the sample")
+    H.press(ns.Settings.controls.report.frame, "Show sample")
+    ctx.eq(P.frame:IsShown(), true, "Show sample opens it")
+    H.press(ns.Settings.controls.report.frame, "Show sample")
+    ctx.eq(P.frame:IsShown(), false, "and closes it")
     ctx.eq(ctx.entry("failures"), "none", "nothing failed")
 end)
 

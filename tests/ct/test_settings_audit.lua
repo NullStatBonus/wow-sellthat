@@ -7,9 +7,10 @@ local function integrations(ctx)
     ctx.eq(S.page,"integrations/auctionator")
     return function(key, state, expected)
         ctx.ok(S.Open("integrations/"..key))
-        local status = S.body.providerStatus
+        local status = S.controls.providerStatus
         ctx.ok(status and status.frame:IsVisible(),key.." page status")
-        ctx.eq(status.message:GetText(),"Status: "..state.." · "..expected)
+        ctx.eq(status.message:GetText(),"Status · "..state)
+        ctx.eq(S.controls.statusDetail.text:GetText(),expected)
         ctx.eq(ns.Log.failures.settings, nil)
     end
 end
@@ -22,7 +23,7 @@ ct.test("settings audit strategies extend a short window only on approval and Un
     for i, days in ipairs({3,5,7}) do
         S.SetMode("fixed")
         local budget = s.budgetCopper
-        S.body.deck.buttons[i]:Click()
+        S.controls.deck.buttons[i]:Click()
         if days > 3 then
             ctx.eq(s.minPoints,3)
             ctx.eq(s.budgetCopper,budget)
@@ -30,7 +31,7 @@ ct.test("settings audit strategies extend a short window only on approval and Un
             S.confirmation.cancel:Click()
             ctx.eq(s.windowDays,3)
             ctx.eq(s.budgetCopper,budget)
-            S.body.deck.buttons[i]:Click()
+            S.controls.deck.buttons[i]:Click()
             S.confirmation.confirm:Click()
         end
         ctx.eq(s.windowDays,days)
@@ -82,10 +83,10 @@ ct.test("settings audit outside history reports stale age and refresh advice", f
     feed.generatedAt = now
     check("outside","Available", ("Loaded 1 item for %s."):format(ns.OutsideData.MarketLabel() or "unknown"))
     ns.Settings.SetValue("outsideData",false)
-    check("outside","Off","Outside price data is off.")
+    check("outside","Turned off","Outside price data is off.")
     ns.OutsideData.Attach(nil)
     ns.Settings.SetValue("outsideData",true)
-    check("outside","No data file loaded",ns.OutsideData.CompanionCovers()
+    check("outside","Not installed",ns.OutsideData.CompanionCovers()
         and "Run SellThat Companion and /reload to load outside price history."
         or "The SellThat Companion has no price data for Classic Era.")
 end)
@@ -107,7 +108,7 @@ ct.test("settings audit KeepThat page predicts each kind of sale hold", function
     ctx.eq(K.MerchantLock(2589),nil)
     ctx.eq(K.AuctionLock(2589),nil)
     ns.Settings.SetValue("keepThat",false)
-    check("keepthat","Off","Merchant sales are on hold while KeepThat is loaded. Auctions skip KeepThat checks.")
+    check("keepthat","Turned off","Merchant sales are on hold while KeepThat is loaded. Auctions skip KeepThat checks.")
     ctx.eq(K.MerchantLock(4306),"offline")
     ctx.eq(K.AuctionLock(4306),nil)
     ns.Settings.SetValue("keepThat",true)
@@ -131,7 +132,7 @@ ct.test("settings audit CheckThat failure and opt-out never promise active diagn
     ns.Integrations.Fail("checkthat","offline")
     check("checkthat","Failed","Diagnostic reporting is unavailable.")
     ns.Settings.SetValue("checkThat",false)
-    check("checkthat","Off","CheckThat is off. Diagnostic reporting is paused.")
+    check("checkthat","Turned off","CheckThat is off. Diagnostic reporting is paused.")
 end)
 
 ct.test("settings audit lists only integrations that SellThat can read", function(ctx)
@@ -155,11 +156,12 @@ ct.test("settings audit lists only integrations that SellThat can read", functio
         local child = target:match("^integrations/(.+)$")
         ctx.ok(not child or supported[child], alias.." leads to a page without a provider")
     end
-    -- A page name from an old release or a typing error opens Home without an error.
+    -- A page that does not exist changes nothing and names the pages.
     for _, name in ipairs({"removedprovider", "integrations removedprovider"}) do
         S.Open("about")
         ctx.slash("/st settings "..name)
-        ctx.eq(S.page, "home")
+        ctx.eq(S.page, "about")
+        ctx.ok(ctx.said()[#ctx.said()]:find("Unknown page. Pages: home, vendors", 1, true))
         ctx.eq(ns.Log.failures.settings, nil)
     end
 end)
@@ -204,7 +206,7 @@ ct.test("settings audit short Finance filters and junk disclosure stay compact",
     ctx.ok(v.summary.period.frame:GetWidth()<=156)
     local S=ctx.ns.Settings
     S.Open("vendors")
-    ctx.ok(S.controls.grayDisclosure.frame:GetWidth()<=220)
+    ctx.ok(S.controls.grayDisclosure.buttons[1]:GetWidth()<=220)
 end)
 
 ct.test("settings audit debug recording pauses and resumes without losing events",function(ctx)
