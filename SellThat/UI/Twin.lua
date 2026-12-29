@@ -92,8 +92,7 @@ local function drawShared(t,data,group,mode,opacity)
 end
 
 function Twin.Draw(t, data, group, mode)
-    local s = ns.Core.Settings()
-    local bg, opacity = (s.bgAlpha or 80) / 100, (s.iconAlpha or 100) / 100
+    local opacity = ns.Theme.Alpha("iconAlpha")
     local totals = data.flow[group]
     t.net:SetShown(group == "both")
     t.received:SetShown(group == "both")

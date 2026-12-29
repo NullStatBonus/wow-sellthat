@@ -108,7 +108,7 @@ ct.test("Settings summary names a missing price source, not a missing scan", fun
     ctx.fire("PLAYER_LOGIN")
     local ns, S = ctx.ns, ctx.ns.Settings
     ctx.ok(S.Open("home"))
-    local function summary() return S.controls.showReport:GetParent().t1:GetText() end
+    local function summary() return S.controls.bagSummary.text:GetText() end
     ctx.eq(ns.Integrations.Active("auctionator"), false, "no price source")
     ctx.eq(summary(), "SellThat cannot find Auctionator. Enable Auctionator to scan prices and trade.")
     H.market(ctx, { [SILK] = 5000 })

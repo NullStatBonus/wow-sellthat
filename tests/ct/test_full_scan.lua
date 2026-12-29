@@ -55,10 +55,10 @@ ct.test("compact full scan starts once, follows real progress and releases its r
     ctx.advance(0.2)
     ctx.ok(p.label:GetText():find("63%%"), "event drives progress")
     ctx.ok(p.fill:IsVisible() and math.abs(p.fill:GetWidth() - p.frame:GetWidth() * .63) < 0.001)
-    ns.db.settings.bgAlpha = 0
+    ns.Settings.SetValue("bgAlpha", 0)
     v:DrawScanBanner()
     ctx.ok(p.label:IsVisible() and not p.track:IsShown() and not p.fill:IsShown())
-    ns.db.settings.bgAlpha = 100
+    ns.Settings.SetValue("bgAlpha", 100)
     v:SetPage("fin")
     ctx.ok(v.scanBanner:IsVisible() and p.fill:IsVisible(), "progress follows navigation")
     frame:send("progress", 1)

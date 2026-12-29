@@ -35,8 +35,8 @@ local function showTip(btn)
         return
     end
     A.ShowTooltip(btn, {
+        { L["SellThat"] },
         { dataStatusLine(), 0.94, 0.75, 0.35, true },
-        { L["SellThat"], 0.85, 0.83, 0.79 },
         { " ", 1, 1, 1, false },
         { L["Left-click: Open report"], 1, 1, 1, false },
         { L["Right-click: Open settings"], 1, 1, 1, false },

@@ -26,7 +26,7 @@ function Core.DraftSession(notify)
         if not sess.snap then sess.snap = Core.Snapshot({}) end
         sess.snap.house = Core.House(s)
         local rows = D.EvalSell(sess.snap, s, function(r) return Core.Rate(r, s, sess.snap.prices[r.itemID]) end,
-            function(id) return ns.KeepThat.Hoard(id) end)
+            function(id) return ns.KeepThat.Hoard(id) or ns.OtherAddons.Hold(id) ~= nil end)
         for _, r in ipairs(rows) do
             if Core.IsIgnored(r.itemID) then r.shown = false end
         end

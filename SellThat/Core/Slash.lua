@@ -4,12 +4,28 @@ local A, L, D, F = ns.Adapter, ns.L, ns.Defaults, ns.Flips
 local Slash = { NAMES = { "/st", "/sellthat" } }
 ns.Slash = Slash
 
+-- The CLI tab and /st help show this list: own commands first, then the common ones in the order of the LTT standard.
+Slash.ROWS = {
+    { "/st", L["Open the trading report."] },
+    { "/st scan", L["Refresh prices from your active source."] },
+    { "/st qs", L["Start a Quick Scan at the auction house."] },
+    { "/st list", L["Export searches to Auctionator."] },
+    { "/st audit", L["Check your saved money and sales records for errors."] },
+    { "/st bought <item> <count> <total price>", L["Record the cost of items that you bought."] },
+    { "/st settings <page>", L["Open a settings page."] },
+    { "/st status", L["Show the current state."] },
+    { "/st get <key>", L["Read one setting, or list them all."] },
+    { "/st set <key> <value>", L["Change a setting."] },
+    { "/st debug <on/off>", L["Start or stop recording."] },
+    { "/st log", L["Open the debug report."] },
+    { "/st log clear", L["Ask to clear the recording."] },
+    { "/st help", L["List the commands."] },
+}
+
 local function help()
-    return {
-        L["/st opens the window. Commands: settings, audit, scan, list, bought <item> <count> <total price>, set <key> <value>, get [key], status, debug, log, log clear, help."],
-        L["Settings: minprofit and budgetcopper take money (5g, 50s); minmargin and budgetpercent take a percent."],
-        L["Quick tip: Left-click the minimap button to open SellThat, right-click for Settings, or Shift-click to scan."],
-    }
+    local out = {}
+    for i, row in ipairs(Slash.ROWS) do out[i] = row[1] .. "  " .. row[2] end
+    return out
 end
 
 local KEYS = { vendorsenabled = "vendorsEnabled", auctionsenabled = "auctionsEnabled", minprofit = "minProfit", minmargin = "minMarginBp", maxage = "maxAgeDays", window = "windowDays",
@@ -30,6 +46,17 @@ end
 local function setting(key, value)
     local meta = D.meta[KEYS[key]]
     return L["%s = %s"]:format(key, meta and meta.type == "money" and value ~= nil and ns.Format.Coins(value) or D.Text(KEYS[key], value))
+end
+
+-- The reason that a value does not fit: the values that do, or the other setting that stops it.
+local function wrong(id, value, why)
+    if D.Parse(id, value) then return L["Wrong value. %s"]:format(why) end
+    return L["Wrong value. Use %s."]:format(D.Fits(id))
+end
+
+local function saved(id)
+    if ns.Theme.LOOK[id] then return ns.Theme.Get(id) end
+    return ns.db.settings[id]
 end
 
 local trading = { scan=true, quickscan=true, qs=true, list=true, watch=true, unwatch=true,
@@ -53,6 +80,11 @@ function Slash.Run(text)
         local p1, p2 = rest:match("^(%S*)%s*(%S*)")
         p1, p2 = p1 and p1:lower() or "", p2 and p2:lower() or ""
         local page = p1 ~= "" and (p2 ~= "" and (p1 .. "/" .. p2) or p1) or nil
+        if page and not ns.Settings.HasPage(page) then
+            local ids = {}
+            for i, p in ipairs(ns.Settings.PAGES) do ids[i] = p.id end
+            return { L["Unknown page. Pages: %s"]:format(table.concat(ids, ", ")) }
+        end
         ns.Settings.Open(page)
         return {}
     elseif cmd == "profile" or cmd == "profiles" then
@@ -119,18 +151,25 @@ function Slash.Run(text)
     elseif cmd == "set" then
         local key, value = rest:match("^(%S+)%s*(.*)$")
         key = key and key:lower()
-        if not (key and KEYS[key]) then return { L["Unknown setting. Type /st help."] } end
-        local ok, why = D.Set(ns.db, KEYS[key], value)
-        if not ok then return { L["The value was not accepted: %s."]:format(tostring(why)) } end
-        ns.Core.SettingChanged(KEYS[key])
-        return { setting(key, ns.db.settings[KEYS[key]]) }
+        if not (key and KEYS[key]) then return { L["Unknown setting. Type /st get."] } end
+        local id = KEYS[key]
+        local ok, why
+        if ns.Theme.LOOK[id] then
+            ok, why = D.Parse(id, value, ns.db.settings)
+            if ok then ns.Theme.Put(id, why) end
+        else
+            ok, why = D.Set(ns.db, id, value)
+        end
+        if not ok then return { wrong(id, value, why) } end
+        ns.Core.SettingChanged(id)
+        return { setting(key, saved(id)) }
     elseif cmd == "get" then
         local out = {}
         local keys = {}
         for k in pairs(KEYS) do if rest == "" or rest:lower() == k then keys[#keys + 1] = k end end
         table.sort(keys)
-        for _, k in ipairs(keys) do out[#out + 1] = setting(k, ns.db.settings[KEYS[k]]) end
-        return #out > 0 and out or { L["Unknown setting. Type /st help."] }
+        for _, k in ipairs(keys) do out[#out + 1] = setting(k, saved(KEYS[k])) end
+        return #out > 0 and out or { L["Unknown setting. Type /st get."] }
     elseif cmd == "bought" then
         -- the whole hyperlink first (its display name may hold spaces), then the count and the total
         local item = parseItemToken(rest)
@@ -293,9 +332,7 @@ function Slash.Run(text)
         return { ns.LogWindow.Status() }
     elseif cmd == "debug" and (rest == "" or rest:lower() == "on" or rest:lower() == "off") then
         if rest ~= "" then ns.Log.SetRecording(rest:lower() == "on") end
-        return { ns.Log.Status() }
-    elseif cmd == "log" and rest:lower() == "clear" and #ns.Log.Lines() == 0 then
-        return { L["The log is empty."] }
+        return { ns.Log.Recording() and L["Debug recording is on. Type /st log to see the report."] or L["Debug recording is off."] }
     elseif cmd == "log" and (rest == "" or rest:lower() == "clear") then
         local ok, shown = pcall(ns.LogWindow.Command, rest ~= "")
         if ok and shown then return {} end

@@ -16,6 +16,7 @@ end)
 ct.test("foundation renders four settings pages without changing the profile", function(ctx)
     ctx.fire("PLAYER_LOGIN")
     local ns, settings = ctx.ns, {}
+    ns.Theme.Get("bgAlpha") -- the first use moves the look once
     for k,v in pairs(ns.db.settings) do settings[k] = v end
     for _, page in ipairs({ "home", "advanced", "appearance", "about" }) do
         ctx.slash("/st settings " .. page)

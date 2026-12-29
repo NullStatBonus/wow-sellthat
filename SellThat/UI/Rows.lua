@@ -48,6 +48,7 @@ end
 -- stale price says how old it is.
 function Rows.Reason(r, s, ctx)
     if r.hoard then return L["KeepThat keeps this item."] end
+    if r.hold then return r.hold.text end
     if r.protectionUnknown then return L["Protection unknown. Check the item before selling."] end
     if r.recovery and (not ctx or ctx.page ~= "vendor") then return Rows.Badges(r)[1] end
     if r.conf and r.conf.hide then return Rows.DaysText(r.conf.points, s.minPoints) end
@@ -315,7 +316,7 @@ local GROUP_TEXT = { meets = L["Meets your profit goals"], hold = L["Hold — Wa
 -- whatever its money says. Then kept, vendor-beats-AH, hold (price dipped <85% of trend), meets, and blocking reasons.
 function Rows.SellGroup(r)
     if r.conf and r.conf.hide then return "waiting" end
-    if r.hoard or r.protectionUnknown then return "kept" end
+    if r.hoard or r.protectionUnknown or r.hold then return "kept" end
     if r.reason == "vendor pays more" then return "vendor" end
     if r.suggest and r.suggest.action == "hold" and r.suggest.reason == "below 85% of trend" then return "hold" end
     if r.qualifies then return "meets" end

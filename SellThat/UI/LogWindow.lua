@@ -46,16 +46,14 @@ local function prepare()
     LW.visible,LW.empty=visible,#lines==0
     LW.text = LW.empty and L["The log is empty."] or #visible==0 and L["No matching events."] or table.concat(visible,"\n")
     LW.shareable = #safe>0 and table.concat(safe,"\n") or nil
-    LW.clearReason = LW.empty and L["The log is empty."] or nil
-    if not LW.clearReason and not ns.Libraries.Provider(17,"NewConfirmation") then
-        LW.clearReason = L["Clear needs confirmation. Update SellThat and reload."]
-    end
+    LW.clearReason = not ns.Libraries.Provider(17,"NewConfirmation")
+        and L["Clear needs confirmation. Update SellThat and reload."] or nil
 end
 
 local function logStatus()
     if LW.unavailable then return L["Log unavailable. Close and reopen /st log."] end
     if LW.clearReason then return LW.clearReason end
-    if #LW.visible == 0 then return L["No matching events."] end
+    if #LW.visible == 0 then return LW.empty and L["The log is empty."] or L["No matching events."] end
     if not LW.shareable then return L["No shareable events in this filter."] end
     return ns.Log.Status()
 end
@@ -128,15 +126,15 @@ function LW.Copy(scope)
     local title, text
     if scope == false then title, text = L["Library versions"], ns.Libraries.Report()
     elseif scope == "visible" then title, text = L["Visible events"], visibleEvents()
-    else title, text = L["Support summary"], summary() end
+    else title, text = L["SellThat debug report"], summary() end
     -- LibStub can replace the constructor in place between two previews.
     closeCopy()
     local copy=ns.Libraries.Provider(17,"NewCopyWindow") and ns.Libraries.Call("NewCopyWindow",nil,{
-        native=true,compactActions=true,selectTitle=L["Select all"],rgb=ns.Widgets.PopupColor(),style=ns.Theme.Style(),
+        native=true,compactActions=true,selectTitle=L["Select all"],style=ns.Theme.Style(),closeStyle=ns.Libraries.CloseStyle(),
     })
     if type(copy) == "table" and type(copy.Close) == "function" then
         LW.copy = copy
-        local ok, shown = pcall(copy.Show, "diagnostics", title, text, L["Press Ctrl+C to copy."])
+        local ok, shown = pcall(copy.Show, "diagnostics", title, text, L["Press Ctrl+A to select everything, then Ctrl+C to copy."])
         if ok and shown then return true end
         closeCopy()
     end
@@ -151,7 +149,7 @@ end
 
 local function confirmClear(accept, cancel)
     if not LW.frame or not LW.frame:IsVisible() then return false end
-    LW.confirmation = LW.confirmation or ns.Libraries.Widget("NewConfirmation","Open Close Refresh",LW.frame,{rgb=ns.Widgets.PopupColor()})
+    LW.confirmation = LW.confirmation or ns.Libraries.Widget("NewConfirmation","Open Close Refresh",LW.frame,{style=ns.Theme.Style()})
     if not LW.confirmation then return false end
     local scope, history, writer = ns.db.settings, ns.db.log, ns.Log.Logger()
     local function current()
@@ -159,11 +157,14 @@ local function confirmClear(accept, cancel)
             and LW.frame:IsVisible(), L["Unavailable"]
     end
     return LW.confirmation.Open({
-        title=L["Clear diagnostic history?"], label=L["SellThat Log"],
-        summary=L["This clears all diagnostic events, including hidden rows."],
-        reason=L["Sales, profiles and test runs stay intact."],
-        confirmTitle=L["Clear"],cancelTitle=L["Cancel"],canConfirm=current,
-        confirm=function() if current() then accept() else cancel() end end,
+        title=L["Clear the recording?"], label=L["SellThat Log"],
+        summary=L["This removes all recorded events, also the hidden ones. Sales, settings and profiles stay."],
+        confirmTitle=L["Clear recording"],cancelTitle=L["Cancel"],canConfirm=current,
+        confirm=function()
+            if not current() then return cancel() end
+            accept()
+            if #ns.Log.Lines() == 0 then A.Print(L["Recording cleared."]) end
+        end,
         cancel=cancel,
     }) == true
 end
@@ -213,7 +214,6 @@ local function sharedLog()
         if not LW.history then
             LW.history=B.Widget("NewMultiline","Refresh SelectAll",body,{
                 mode="history",get=function() return LW.text end,
-                textAlpha=function() return ns.Core.Settings().textAlpha/100 end,
                 nextField=tab,escape=v.Close,
             })
         end
@@ -225,8 +225,6 @@ local function sharedLog()
         end
         LW.search.frame:Show()
         LW.history.frame:Show()
-        W.Surface(v.surface)
-        W.Opacity(LW.history)
         W.Rect(LW.search.frame,body,0,0)
         local top=LW.search.Refresh(w)+6
         W.Rect(LW.history.frame,body,0,top)
@@ -234,6 +232,7 @@ local function sharedLog()
     end
     local v=B.Widget("NewWindow","Open Close Refresh",{
         title=L["SellThat Log"],width=LW.W,height=LW.H,style=ns.Theme.Style(),render=render,status=logStatus,compactActions=true,
+        closeStyle=B.CloseStyle(),
         actions={
             {title=L["Refresh"],run=function() LW.unavailable=nil; LW.Refresh() end},
             {title=L["Select all"],disabled=function() return (LW.unavailable or #LW.visible==0) and logStatus() end,

@@ -11,6 +11,8 @@ ns.Tooltip = Tip
 function Tip.Advice(itemID)
     if not ns.db or ns.db.settings.auctionsEnabled == false then return end
     local r = ns.byItem and ns.byItem[itemID]
+    local hold = (r or ns.Core.watch[itemID]) and ns.OtherAddons.Hold(itemID)
+    if hold then return nil, hold.text end
     if not ns.Integrations.Enabled("keepthat") then
         return r, r and L["KeepThat is off. Review Settings."]
     end

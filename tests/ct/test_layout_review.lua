@@ -29,21 +29,19 @@ ct.test("layout review keeps page labels in the shell and short fields compact",
         end
     end
     S.Open("advanced")
-    for _,key in ipairs({"minPoints","priceReference","minProfit"}) do
+    for _,key in ipairs({"priceReference","minProfit","budgetMode"}) do
         ctx.ok(S.controls[key].options.compact, key)
     end
-    local reference = S.controls.minPoints.inputs.value
     S.Open("advanced","windowDays")
-    local form = S.body.scanForm
-    ctx.ok(form and form.frame:IsVisible())
-    ctx.eq(#form.rows,4)
+    for _,key in ipairs({"windowDays","maxAgeDays","flipQty","scanMin"}) do ctx.ok(S.controls[key].frame:IsVisible(),key) end
+    local reference = S.controls.flipQty.inputs.value
     local function edge(input)
         local _,group,_,x = input:GetPoint(1)
         local _,_,_,offset = group:GetPoint(1)
         return offset+x+input:GetWidth()
     end
-    for _,row in ipairs(form.rows) do
-        local box = row.inputs.value
+    for _,key in ipairs({"flipQty","scanMin"}) do
+        local box = S.controls[key].inputs.value
         ctx.eq(box:GetWidth(),reference:GetWidth(),"scan field width")
         ctx.eq(edge(box),edge(reference),"scan field alignment")
     end
@@ -84,8 +82,8 @@ ct.test("layout review keeps About informational across resizes", function(ctx)
     for _,w in ipairs({940,340,580,940}) do
         S.frame:SetSize(w,520)
         S.Redraw()
-        ctx.ok(S.body.inventory:IsVisible())
-        ctx.ok(not S.controls.log and not S.controls.diagnostics and not S.body.about.copyControl)
+        ctx.ok(S.controls.about.frame:IsVisible())
+        ctx.ok(not S.controls.log and not S.controls.diagnostics and not S.controls.about.about.copyControl)
         ns.Slash.Handle("log")
         ctx.ok(log.frame:IsShown())
         ctx.ok(not log.text:find("Secret",1,true))

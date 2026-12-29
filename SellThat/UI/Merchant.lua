@@ -59,6 +59,7 @@ local function heldKey(r)
     return r.warning
 end
 local function nextStep(r)
+    if r and r.hold then return r.hold.text end
     local key = r and heldKey(r)
     if key == "stale" and not hasSource() then return NO_SOURCE end
     if key == "stale" and not ns.OutsideData.CompanionCovers() then return L["Run a full scan today."] end
@@ -70,6 +71,7 @@ local function keepStatus()
     return ns.KeepThat.CanCheck() and L["KeepThat active"] or reasons.offline
 end
 local function reason(r)
+    if r.hold then return r.hold.short end
     if r.lock == "offline" and not ns.Integrations.Enabled("keepthat") then return L["KeepThat off"] end
     if r.warning == "peak" and not r.lock then
         return L["AH high %s · %s"]:format(F.Coins(r.high, "compact"), F.Age(r.peakAge))
@@ -82,6 +84,7 @@ local function reason(r)
 end
 local function lockedReason(v, r)
     if not r or not r.lock then return end
+    if r.hold then return r.hold.text end
     if r.lock == "keep" and not (v.kept[r.itemID] or ns.Core.IsIgnored(r.itemID) or ns.Core.IsStaged(r.itemID)) then
         return L["KeepThat protects this item. Review its mark in KeepThat."]
     end
@@ -145,7 +148,7 @@ local function bindRow(row,entry)
     local ledger,held=v.tab=="sold",v.tab=="held"
     row.data=r
     row.icon:SetTexture(ns.View.ItemIcon(r.itemID))
-    row.icon:SetAlpha(ns.Core.Settings().iconAlpha/100)
+    row.icon:SetAlpha(T.Alpha("iconAlpha"))
     row.name:SetWidth(ledger and 111 or 99)
     row.name:SetText(ledger and r.name or L["%s x%d"]:format(r.name or ns.View.ItemLabel(r.itemID),r.count))
     T.Set(row.name, r.judged and "warning" or r.quality==0 and "muted" or "text")
@@ -241,7 +244,7 @@ local function mount(panel)
             L["Compared %d of %d stacks."]:format(self.priced,self.total)})
     end)
     U.compare:SetScript("OnLeave", A.HideTooltip)
-    U.confirmation = ns.Libraries.Widget("NewConfirmation","Open Close Refresh",f,{rgb=W.PopupColor()})
+    U.confirmation = ns.Libraries.Widget("NewConfirmation","Open Close Refresh",f,{style=T.Style()})
     U.all = W.Button(body, "", 130, function()
         if not U.confirmation or not U.confirmation.frame:IsShown() then M.Sell() end
     end)
@@ -254,7 +257,7 @@ end
 
 -- LTT gives this window a fixed blue-black fill. Put a panel behind it that follows the theme and the player's color.
 local function backdrop(panel)
-    local back,surface=ns.Libraries.Call("NewPanel",panel.frame,nil,T.Style())
+    local back,surface=ns.Libraries.Call("NewPanel",panel.frame,nil,T.PaintedStyle())
     assert(back and surface,"merchant panel")
     back:SetAllPoints(panel.frame)
     back:SetFrameLevel(math.max(0,panel.frame:GetFrameLevel()-1))
@@ -265,9 +268,10 @@ end
 local function build(host)
     U.surface=nil
     local panel = ns.Libraries.Companion(host, {
-        title=L["SellThat · Vendor"], style=T.Style(), width=WIDTH, height=64+HEADER+FOOTER+VISIBLE*ROW,
+        title=L["SellThat · Vendor"], style=T.PaintedStyle(), width=WIDTH, height=64+HEADER+FOOTER+VISIBLE*ROW,
         background=0, headerHeight=HEADER, detailHeight=FOOTER, onClose=M.Close,
         settings={title=L["Settings"],run=settings},
+        controls=ns.Libraries.Glyphs() and {settings=settings} or nil,
     })
     if not panel then return end
     if not pcall(function() backdrop(panel); mount(panel) end) then
@@ -301,7 +305,7 @@ local function drawDetail(v, r, y, s)
     W.SetText(U.keep,v.kept[r.itemID] and L["Undo keep"] or L["Keep this visit"])
     local pts = {}
     for i, p in ipairs(r.points) do pts[i] = {day=-p.age, value=p.net} end
-    U.chart:Draw(ns.Plot.Layout(pts, 360, height, false, {trend=r.payout}), ns.Report.COLORS.series, s.iconAlpha/100)
+    U.chart:Draw(ns.Plot.Layout(pts, 360, height, false, {trend=r.payout}), ns.Report.COLORS.series, T.Alpha("iconAlpha"))
 end
 
 -- The request owns this exact visit and selection. Dispatch still checks each live slot.
@@ -350,7 +354,7 @@ function U.Draw(v)
     if U.confirmation and not v.pending then U.confirmation.Close() end
     if not U.open then panel.Open(); U.open=true end
     W.Surface(U.surface)
-    W.ApplyAppearance(s.textAlpha/100,s.iconAlpha/100)
+    W.ApplyAppearance(T.Alpha("textAlpha"),T.Alpha("iconAlpha"))
     panel.detail:SetShown(not v.job)
     U.body:SetShown(not v.job)
     U.list.frame:SetShown(not v.job)
@@ -360,7 +364,7 @@ function U.Draw(v)
         local msg=v.job=="sell" and (v.progress==0 and L["Waiting for payment. No sale recorded yet."]
             or L["Selling · %d%%"]:format(pct)) or L["Checking prices and protections · %d%%"]:format(pct)
         W.Opacity(U.progress)
-        U.progress.Render(panel.content:GetWidth(),msg,pct,100,s.bgAlpha/100)
+        U.progress.Render(panel.content:GetWidth(),msg,pct,100,T.Alpha("bgAlpha"))
         return
     end
     U.progress.Clear()

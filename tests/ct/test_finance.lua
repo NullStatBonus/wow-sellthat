@@ -108,7 +108,7 @@ ct.test("settings open in native chrome, save immediately with Undo, reject inva
     ctx.ok(S.Undo(), "Undo restores the previous value")
     ctx.eq(ctx.ns.db.settings.minProfit, 10000, "previous minProfit restored")
     ctx.eq(S.CanUndo(), false, "Undo hides after use")
-    S.Open("appearance")
+    S.Open("home")
     ctx.click(S.controls.mask.control)
     ctx.eq(ctx.ns.db.settings.mask, false, "a check box on Appearance sets its setting at once")
     ctx.slash("/st set bgalpha 0")

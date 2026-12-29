@@ -63,7 +63,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the SellThat version.
-    expect: The SellThat version is 1.0.2 or newer.
+    expect: The SellThat version is 1.1.0 or newer.
     verify:
     - assertions
     call:
@@ -76,9 +76,9 @@ sections:
       addon: SellThat
       key: entry.version
       op: ge
-      value: 10002
-      label: SellThat is 1.0.2 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.2 is 10002.
+      value: 10100
+      label: SellThat is 1.1.0 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.1.0 is 10100.
   - id: st.p1.2
     title: SellThat Settings
     setup: Open the auction house. Run an Auctionator full scan if the update stays pending.

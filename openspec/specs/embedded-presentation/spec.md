@@ -21,7 +21,7 @@ Both clients SHALL load LibStub once before the pinned runtime and generated inv
 
 ### Requirement: Independent display and copy controls
 
-The report SHALL preserve saved opacity, default new surfaces to the theme color at 80 percent opacity and permit locking and resetting position. A copy snapshot SHALL remain independent of the live log.
+The report SHALL preserve saved opacity, default new surfaces to the theme color at 100 percent opacity and permit locking and resetting position. A copy snapshot SHALL remain independent of the live log.
 
 #### Scenario: The log changes
 

@@ -300,13 +300,3 @@ ct.test("status gives a true next step", function(ctx)
     ns.Integrations.SetEnabled("keepthat", false)
     ctx.eq(status(ctx), "Vendors only · Merchant sales are on hold. Turn on Enable KeepThat.")
 end)
-
-ct.test("log clear on an empty log answers in one line", function(ctx)
-    ctx.fire("PLAYER_LOGIN")
-    local ns = ctx.ns
-    ns.Log.Lines = function() return {} end
-    local out = ns.Slash.Run("log clear")
-    ctx.eq(#out, 1)
-    ctx.eq(out[1], "The log is empty.")
-    ctx.ok(not (ns.LogWindow.confirmation and ns.LogWindow.confirmation.frame:IsShown()), "no confirmation")
-end)
