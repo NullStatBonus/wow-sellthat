@@ -8,9 +8,10 @@ if ct.client == "forever" then
 end
 
 ct.test("probe review observes synthetic updates without initiating transactions", {
-    scenario = "probes", predicts = predicts, state = { money = 100000 },
+    scenario = "probes", predicts = predicts, state = { money = 100000 }, clientState = H.CLIENT,
 }, function(ctx)
     ctx.fire("PLAYER_LOGIN")
+    H.loginFallbacks(ctx)
     local ns = ctx.ns
     local function log() return table.concat(ns.db.log, "\n") end
     local function balance(copper, source)
@@ -41,8 +42,9 @@ ct.test("probe review observes synthetic updates without initiating transactions
     balance(101600, "loot")
     ctx.fire("LOOT_CLOSED")
 
-    H.ahWindow(ctx)
-    ctx.fire("AUCTION_HOUSE_SHOW")
+    H.openAH(ctx)
+    H.settle(ctx, ctx.ns)
+    H.auctionFallbacks(ctx)
     H.settle(ctx, ns)
     market.scanDone()
     ctx.ok(log():match("%[probe%] scan [%d.]+ callback"), "scan")

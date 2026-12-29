@@ -139,6 +139,24 @@ ct.test("upgrade119 a 0.32.0 profile survives the upgrade and two reloads", { sa
         ctx.eq(s.minProfit, 777)
     end)
 
+-- The file holds what 1.0.0 saved in the fake client after a few settings changes.
+ct.test("upgrade a saved variables file from 1.0.0 opens and is saved again", {
+    savedVariablesFile = "saved-1.0.0.lua", state = { money = 12345 },
+}, function(ctx)
+    for _, when in ipairs({ "first load", "after a logout" }) do
+        ctx.fire("PLAYER_LOGIN")
+        local db = ctx.ns.db
+        ctx.eq(db.settings.minMarginBp, 4500, when .. " margin")
+        ctx.eq(db.settings.budgetBp, 2500, when .. " budget share")
+        ctx.same(db.watchlist, { [14047] = true }, when .. " watchlist")
+        ctx.same(db.ignored, { [2589] = "Linen Cloth" }, when .. " ignored items")
+        ctx.eq(db.money.chars[ME].days[DAY].i.other, 12345, when .. " gold record")
+        ctx.eq(ctx.entry("failures"), "none", when .. " no failure")
+        ctx.quit()
+    end
+    ctx.ok(ctx.savedText():find('["minMarginBp"] = 4500,', 1, true), "the setting is in the saved text")
+end)
+
 ct.test("upgrade119 the other character's 0.32.0 profile is selected unchanged",
     { savedVariables = { SellThatDB = (function()
         local db = saved()
