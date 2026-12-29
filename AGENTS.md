@@ -62,8 +62,8 @@ CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 
 ## Testing policy
 
-- Run only focused local tests for the changed behavior. Run exhaustive checks only after implementation is complete. For UI changes, check the affected flow on Classic Era and WoW Forever with CheckThat `--confidence`.
-- Skip browser testing for a flow when its offline checks pass with HIGH confidence on both clients. For lower or missing confidence, inspect the gap and use a focused browser check only where it can add evidence. Keep live-only checks for playtesting. This does not replace owner approval of a new visual design.
+- For UI changes, check the affected flow on simulated Era and Forever with CheckThat `--confidence`.
+- Keep owner approval for new visual designs. Save live-only checks for the playtest. Follow Testing by development stage.
 - Select a unit test with `luajit tests/run.lua <name>` or a client flow with `ct test SellThat --tests tests/ct --name <text> --client both --confidence`.
 - Cover each new behavior with a focused test. Confirm it fails for the intended reason before the fix and passes after it. If the code already exists, temporarily break the behavior to confirm the test catches it.
 - Once behavior and output formats settle, run the affected callers together and each affected end-to-end workflow once. Reuse passing results until a relevant input changes or a failure needs investigation.
@@ -106,8 +106,16 @@ CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 ## Testing by development stage
 
 - **During development, run FOCUSED tests only.** Use `make test-fast FOCUS=...` or the smallest relevant test command. Exercise affected player flows on both simulated clients. Do not run exhaustive suites on intermediate edits, saves, pushes or playtest installs.
-- `make ci` reproduces the routine automated checks. GitHub runs these on PRs and main. Keep manual full runs for independent reproduction.
-- **Run the full suite once per piece of work.** Run `make test-full` when the code is complete and name the commit in the PR. Fix a failure and rerun only the tests that failed.
-- **Do not repeat the full suite** after a merge from the base branch, a conflict fix, a review fix or a docs edit. Run focused tests for the files that changed. Repeat it only when the owner asks.
-- Before merge, require the green required GitHub checks, the owner's approval and any required owner playtest. Do not run `make verify-release` for a merge.
-- Run `make verify-release` only before a release tag. A failure blocks the tag.
+- When the code is complete, use CT Visual in a browser to test the affected trading controls with simulated data on Era and Forever.
+  Verify the changed state, clipping, overlap and expected interaction. HIGH confidence never waives this.
+  Fix defects and recheck affected cases. Missing, failed or incomplete browser checks block playtesting.
+- After direct and visual checks pass, prepare the final build for an authorized install on both clients. Preserve SellThat_Data and saved variables.
+- PR CI adds full client and performance tests to `make ci`. Keep local mutation and Rust checks. Preserve both release size gates.
+- After owner playtest approval, open the PR and run the full suite once per piece of work alongside CI.
+  Use `make test-full`. Record the tested commit in the PR. Count equivalent required checks where permitted.
+  Do not repeat the full suite for pushes, merges or fixes. Rerun failed and affected cases. Get fresh playtest approval for player-facing fixes.
+  When the full result and required CI are green, ask for separate merge approval.
+- For work with no playable changes, keep the applicable checks and approvals. Skip the game install and playtest.
+- Before a release tag, require a passing `make verify-release` record for the exact clean commit.
+  Reuse a valid record. Join an active run. Otherwise run it once. A missing or failed result blocks the tag.
+  A playtest, PR or merge alone never requires release verification.
