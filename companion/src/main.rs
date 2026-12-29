@@ -29,7 +29,7 @@ use crate::model::{
     Faction, Flavor, MarketSelection, MultiMarketDataset, NormalizedDataset, Region, Ruleset,
 };
 use crate::paths::{
-    check_addons_folder, detect_default_output, detect_default_saved_vars, load_config, resolve_output_path,
+    check_addons_folder, detect_default_output, detect_default_saved_vars, find_game_folder, load_config, resolve_output_path,
     switch_output_flavor,
 };
 use crate::model::now_unix;
@@ -384,6 +384,8 @@ pub(crate) fn write_datasets(
     } else {
         dest.to_path_buf()
     };
+    // The drive can disappear during a sync, and the write would create the folders again.
+    find_game_folder(&dest).map_err(|e| anyhow::anyhow!("{e}. The new prices were not written"))?;
     keep_existing_prices(&datasets, &dest)?;
     let multi = MultiMarketDataset {
         generated_at: now,
@@ -889,6 +891,23 @@ mod tests {
         assert!(err.contains("Alliance") && err.contains("Error: timed out"), "{err}");
         assert_eq!(fs::read(&dest).unwrap(), good);
         assert_eq!(files(&dir), ["OutsidePrices.lua"]);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_game_folder_that_disappears_during_a_sync_is_not_created_again() {
+        let dir = temp_dir("drive-lost");
+        let addons = dir.join("AddOns");
+        let dest = addons.join("SellThat_Data").join("OutsidePrices.lua");
+        fs::create_dir_all(addons.join("SellThat")).unwrap();
+        fs::write(addons.join("SellThat").join("SellThat_Camelot.toc"), "").unwrap();
+        write(&dest, vec![dataset(Faction::Alliance, 2, "OK")]).unwrap();
+        assert!(dest.is_file());
+
+        fs::remove_dir_all(&addons).unwrap();
+        let err = write(&dest, vec![dataset(Faction::Alliance, 2, "OK")]).unwrap_err().to_string();
+        assert!(err.contains("cannot be found") && err.contains("were not written"), "{err}");
+        assert!(!addons.exists());
         fs::remove_dir_all(&dir).unwrap();
     }
 
