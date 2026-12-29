@@ -91,6 +91,9 @@ pub struct AppConfig {
     /// From the old auto-sync. Only the first value for the background refresh.
     #[serde(default = "default_auto_sync_interval_mins")]
     pub auto_sync_interval_mins: u64,
+    /// The theme of the window. Empty or unknown shows the default look.
+    #[serde(default)]
+    pub theme: String,
 }
 
 impl AppConfig {
@@ -119,6 +122,7 @@ impl Default for AppConfig {
             output_path,
             saved_vars_path,
             auto_sync_interval_mins: default_auto_sync_interval_mins(),
+            theme: String::new(),
         }
     }
 }

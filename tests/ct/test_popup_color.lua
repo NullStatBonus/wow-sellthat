@@ -1,4 +1,4 @@
--- Menus and confirmations use the window color instead of the library's gray, and building the report in combat
+-- Menus and confirmations use the window color, the theme's or the player's, and building the report in combat
 -- calls no protected function.
 -- ct.test
 local ct = ...
@@ -29,16 +29,16 @@ local function color(ctx, last, view, want, label)
     ctx.same(last[view.frame], want, label)
 end
 
-for name, rgb in pairs({ black = { 0, 0, 0 }, ["the player's color"] = { 0.2, 0.1, 0.3 } }) do
+for name, rgb in pairs({ ["the theme color"] = { .055, .059, .067 }, ["the player's color"] = { 0.2, 0.1, 0.3 } }) do
     ct.test("popup color: report menus, log and merchant popups use " .. name, function(ctx)
         local last, restore = record()
         ctx.fire("PLAYER_LOGIN")
         local ns = ctx.ns
-        ns.db.settings.surface = { r = rgb[1], g = rgb[2], b = rgb[3] }
+        if name ~= "the theme color" then ns.Settings.SetValue("surface", { r = rgb[1], g = rgb[2], b = rgb[3] }) end
         ns.db.log = { "[core] login" }
         H.world(ctx, { { quality = 0 } })
         ns.Slash.Handle("")
-        local menu = ns.Widgets.Dropdown(UIParent, 120, function() return { { 1, "One" } } end, function() return 1 end, function() end)
+        local menu = ns.Widgets.Dropdown(ns.View.report.frame, 120, function() return { { 1, "One" } } end, function() return 1 end, function() end)
         color(ctx, last, ns.Widgets.Control(menu).menu, rgb, "filter menu")
         ns.LogWindow.Open()
         ns.Slash.Run("log clear")
@@ -50,14 +50,14 @@ for name, rgb in pairs({ black = { 0, 0, 0 }, ["the player's color"] = { 0.2, 0.
     end)
 end
 
-ct.test("popup color: Settings menus and confirmations are black like the Settings window", function(ctx)
+ct.test("popup color: Settings menus and confirmations use the player's color like the Settings window", function(ctx)
     local last, restore = record()
     ctx.fire("PLAYER_LOGIN")
     local S, lib = ctx.ns.Settings, ctx.ns.Libraries.Get("LibThatThat-1.0")
-    ctx.ns.db.settings.surface = { r = 0.2, g = 0.1, b = 0.3 }
+    ctx.ns.Settings.SetValue("surface", { r = 0.2, g = 0.1, b = 0.3 })
     S.Open("home")
-    color(ctx, last, lib.NewConfirmation(S.frame), { 0, 0, 0 }, "settings confirmation")
-    color(ctx, last, lib.NewActionMenu(S.frame), { 0, 0, 0 }, "settings menu")
+    color(ctx, last, lib.NewConfirmation(S.frame), { .2, .1, .3 }, "settings confirmation")
+    color(ctx, last, lib.NewActionMenu(S.frame), { .2, .1, .3 }, "settings menu")
     restore()
 end)
 

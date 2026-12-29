@@ -1,7 +1,7 @@
 -- SellThat supplies page content and actions. LTT owns every control and recovery.
 local _, ns = ...
 local A, L, D, Dr, Fmt, W = ns.Adapter, ns.L, ns.Defaults, ns.Draft, ns.Format, ns.Widgets
-local S = { APP = "SellThat", W = 720, H = 540, SIDEBAR = 180, COMPACT_W = 520 }
+local S = { APP = "SellThat", controls = {} }
 ns.Settings = S
 
 local NIL = {} -- sentinel for nil values in undo snapshots
@@ -12,6 +12,8 @@ local function presetOf(s)
     local mode = s.budgetCopper ~= nil and "fixed" or "share"
     return Dr.PresetOf(s, mode)
 end
+
+local T = ns.Theme
 
 local function paintLiveSurfaces()
     if ns.Window and ns.Window.IsShown() then W.Surface(ns.Window.shared.surface) end
@@ -24,30 +26,49 @@ end
 -- Applies one changed setting key: Core.SettingChanged runs Core.Refresh() (updating Report, SellBar, Overlay);
 -- here we only refresh surfaces that are not Core.OnRefresh listeners.
 function S.Changed(key)
+    if key == "theme" then T.Refresh() end
     ns.Core.SettingChanged(key)
     if ns.Window and (key == "windowX" or key == "windowY" or key == "reportScale") then ns.Window.Position() end
     paintLiveSurfaces()
     if ns.Minimap then ns.Minimap.Refresh() end
 end
 
+-- LTT recolored its windows. Paint what SellThat draws on them.
+function S.Repaint()
+    paintLiveSurfaces()
+    if ns.View then ns.View.Redraw() end
+    if ns.Merchant then ns.Merchant.Repaint() end
+    S.Redraw()
+end
+
 function S.ProfileChanged(pageRefreshes)
+    T.Refresh()
     if ns.Merchant then ns.Merchant.SettingsChanged() end
     if ns.Window then ns.Window.Position() end
-    S.undo = nil
+    S.undo, S.drag = nil, nil
     S.errors = {}
     paintLiveSurfaces()
     if ns.Minimap then ns.Minimap.Refresh() end
     if not pageRefreshes then S.Redraw() end
 end
 
+-- LTT keeps the look of the windows. All other settings are in the profile.
+local function read(key)
+    if T.LOOK[key] then return T.Get(key) end
+    return db()[key]
+end
+
+local function write(key, value)
+    if T.LOOK[key] then T.Put(key, value) else db()[key] = value end
+end
+
 -- Commits a map of { key = newValue } (use NIL to clear a key like budgetCopper) as one undoable edit.
 local function commit(changes, focusKey)
-    local s = db()
     local prev, keys, changed = {}, {}, false
     for k, v in pairs(changes) do
         local nextVal = v
         if v == NIL then nextVal = nil end
-        local curVal = s[k]
+        local curVal = read(k)
         local same = curVal == nextVal
         if type(curVal) == "table" and type(nextVal) == "table" then
             same = curVal.r == nextVal.r and curVal.g == nextVal.g and curVal.b == nextVal.b
@@ -61,17 +82,22 @@ local function commit(changes, focusKey)
             else
                 prev[k] = curVal
             end
-            s[k] = nextVal
+            write(k, nextVal)
             keys[#keys + 1] = k
         end
     end
     if not changed then return false end
+    local drag = S.drag
+    if drag then
+        drag.prev = drag.prev or prev
+        prev = drag.prev
+    end
     S.undo = { prev = prev, keys = keys }
     S.errors = {}
     if focusKey then S.focus = focusKey end
     local pick = keys[1]
     for _, k in ipairs(keys) do if ns.Core.FLIP_SETTINGS[k] then pick = k; break end end
-    S.Changed(pick)
+    if drag then drag.key = pick else S.Changed(pick) end
     S.Redraw()
     return true
 end
@@ -87,9 +113,8 @@ end
 function S.Undo()
     local u = S.undo
     if not S.CanUndo() then return false end
-    local s = db()
     for k, v in pairs(u.prev) do
-        if v == NIL then s[k] = nil else s[k] = v end
+        if v == NIL then write(k, nil) else write(k, v) end
         -- A normal redraw preserves drafts. Discard only the inputs restored by Undo.
         local field = S.shared and S.controls[k]
         if field and field.Refresh then field.Refresh(true) end
@@ -145,7 +170,7 @@ end
 
 local function confirmChange(request, current)
     if not S.frame or not S.frame:IsVisible() then return false end
-    S.confirmation = S.confirmation or ns.Libraries.Widget("NewConfirmation","Open Close Refresh",S.frame)
+    S.confirmation = S.confirmation or ns.Libraries.Widget("NewConfirmation","Open Close Refresh",S.frame,{style=T.Style()})
     if not S.confirmation then return false end
     local scope, page = db(), S.page
     request.cancelTitle = L["Cancel"]
@@ -276,7 +301,7 @@ S.FIELD_PAGE = {
     greySales = "vendors", greySaleDays = "vendors", greyWindow = "vendors", greyAdvantage = "vendors",
     autoList = "auctions", staging = "auctions", ahTab = "auctions", sellBar = "auctions",
     scanRemind = "auctions", remindHours = "auctions",
-    minimap = "appearance", mask = "appearance", tooltip = "appearance",
+    minimap = "home", mask = "home", tooltip = "home",
     keepThat = "integrations/keepthat",
     checkThat = "integrations/checkthat",
     outsideData = "integrations/outside",
@@ -289,6 +314,9 @@ function S.Resolve(page, focus)
     if not VALID_PAGE[target] then target = "home" end
     return target, focus or S.ALIAS_FOCUS[raw]
 end
+
+-- /st settings takes a page id or an older name.
+function S.HasPage(name) return VALID_PAGE[S.ALIAS[name] or name] ~= nil end
 
 ---- Live summary helpers ----------------------------------------------------------------------------------
 
@@ -344,7 +372,7 @@ end
 -- Resolve readiness when the page redraws, including failures after login.
 local function intStatusText(key)
     local state = ns.Integrations.Status(key)
-    local status = state == "off" and L["Off"] or state == "not detected" and L["Not installed"]
+    local status = state == "off" and L["Turned off"] or state == "not detected" and L["Not installed"]
         or state:sub(1,6) == "failed" and L["Failed"] or L["Unavailable"]
     if key == "keepthat" then
         if not ns.KeepThat.Detect() and (state == "off" or state == "not detected") then
@@ -366,7 +394,6 @@ local function intStatusText(key)
         if state == "off" then return status, L["Outside price data is off."] end
         local od = ns.OutsideData
         if state ~= "working" then
-            if state == "not detected" then status = L["No data file loaded"] end
             return status, od.LoadAdvice()
         end
         if od.IsStale then
@@ -382,363 +409,212 @@ local function intStatusText(key)
     return state == "working" and L["Available"] or status
 end
 
----- Native UI builder (pooled) ----------------------------------------------------------------------------
+---- Form rows ---------------------------------------------------------------------------------------------
+-- LTT's form sets every edge, width and gap (its docs/SETTINGS-STANDARD.md). A row here only says what it edits.
 
-local POOL_KINDS = { "texts", "boxes", "sections" }
+local FIELD_STRINGS = { gold=L["Gold"], silver=L["Silver"], copper=L["Copper"],
+    invalidGold=L["Enter a whole, nonnegative gold amount."],
+    invalidCoins=L["Silver and copper must each be 0–99."], invalid=L["Invalid value"] }
 
-local function ensurePools(body)
-    if not body._pools then
-        body._pools = {}
-        body._used = {}
-        for _, k in ipairs(POOL_KINDS) do body._pools[k], body._used[k] = {}, 0 end
+-- A slider writes on every step. Recompute once when the player lets go, and let Undo restore the value from before.
+local function watchDrag(slider)
+    local function done()
+        local key = S.drag and S.drag.key
+        S.drag = nil
+        if key then S.Changed(key); S.Redraw() end
     end
+    slider:HookScript("OnMouseDown", function() S.drag = {} end)
+    slider:HookScript("OnMouseUp", done)
+    slider:HookScript("OnHide", done)
 end
 
-local function clearBody(body)
-    ensurePools(body)
-    for _, k in ipairs(POOL_KINDS) do
-        local pool = body._pools[k]
-        for i = 1, body._used[k] do
-            local frame = k == "sections" and pool[i].frame or pool[i]
-            frame:Hide()
-        end
-        body._used[k] = 0
-    end
-    S.controls = {}
-end
-
-local function acquire(body, kind, create)
-    ensurePools(body)
-    local idx = body._used[kind] + 1
-    body._used[kind] = idx
-    local obj = body._pools[kind][idx]
-    if not obj then
-        obj = create()
-        body._pools[kind][idx] = obj
-    end
-    local frame = kind == "sections" and obj.frame or obj
-    frame:ClearAllPoints()
-    frame:Show()
-    return obj
-end
-
-local function acquireText(body, font)
-    local fs = acquire(body, "texts", function() return W.Text(body, font or "GameFontHighlightSmall") end)
-    if fs.SetFontObject then fs:SetFontObject(font or "GameFontHighlightSmall") end
-    if fs.SetJustifyH then fs:SetJustifyH("LEFT") end
-    return fs
-end
-
-local function acquireBox(body)
-    return acquire(body, "boxes", function()
-        local f, surface = ns.Libraries.Call("NewPanel",body)
-        assert(f and surface,"settings panel")
-        f.surface=surface
-        f.t1 = W.Text(f, "GameFontHighlight")
-        f.t2 = W.Text(f, "GameFontHighlightSmall")
-        f.b1=W.Button(f,L["Show in report"],120,function()
-            if not (ns.AHTab.IsShown() or ns.Window.IsShown()) and not ns.AHTab.Open() then ns.Window.Show(true) end
-            if ns.View.report and ns.View.report:IsShown() then ns.View.report:SetPage("sell") end
-        end,24)
-        f.b2=W.Button(f,L["Edit in Advanced"],128,function() S.Open("advanced","minPoints") end,24)
-        return f
-    end)
-end
-
-local function addSection(body, y, w, title)
-    local section = acquire(body, "sections", function()
-        return assert(ns.Libraries.Widget("NewSectionHeading","Render",body),"section heading")
-    end)
-    if y > 10 then y = y + 16 end
-    section.frame:SetPoint("TOPLEFT", body, "TOPLEFT", 12, -y)
-    return y + section.Render(w - 24, title) + 4
-end
-
--- The shared settings shell already labels each page.
-local function addIntro(body, y, w, text)
-    local sub = acquireText(body, "GameFontHighlightSmall")
-    W.Rect(sub,body,12,y,w-24)
-    sub:SetTextColor(0.65, 0.63, 0.59)
-    sub:SetText(text)
-    local _, height = W.Measure(text, "GameFontHighlightSmall", w - 24)
-    return y + math.max(16, math.ceil(height or 16)) + 10
-end
-
-local function addHeading(body, y, w, title, subtitle)
-    return addIntro(body, addSection(body, y, w, title), w, subtitle)
-end
-
--- A field belongs to its page and key. Refreshing a page must not hide a live draft.
-local function sharedField(body, y, width, opts)
-    local key, kind = opts.key, opts.kind
-    local meta = D.meta[key]
-    if kind == "input" and meta then
-        if meta.type == "money" or key == "minMarginBp" then kind = "money"
-        elseif meta.type == "int" or key == "budgetBp" then kind = "number"
-        else return end
-    elseif kind == "select" then kind = "choice"
-    elseif kind ~= "check" and kind ~= "text" then return end
-    local fields = body.fields
-    local field = fields[key]
-    local o = field and field.options or {
-        title = opts.label, kind = kind, scope = db, arrows = kind == "money",
-        compact = kind == "number" or kind == "choice" or kind == "money",
-        strings = { gold=L["Gold"], silver=L["Silver"], copper=L["Copper"],
-            invalidGold=L["Enter a whole, nonnegative gold amount."],
-            invalidCoins=L["Silver and copper must each be 0–99."], invalid=L["Invalid value"] },
+-- One field. help and effect can be functions. The effect shows after an edit of this field.
+local function row(o)
+    local key, kind = o.key, o.kind
+    local meta, number = D.meta[key] or {}, o.kind == "number" or o.kind == "range"
+    local f = {
+        title = o.title, kind = kind, scope = db, visible = o.visible, choices = o.choices, unit = o.unit, pick = kind == "color" or nil,
+        arrows = kind == "money", compact = kind == "number" or kind == "choice" or kind == "money", strings = FIELD_STRINGS,
         reflow = function() S.Redraw() end,
+        get = o.get or function() return db()[key] end,
+        set = o.set or number and function(n) return S.SetText(key, tostring(n)) end or function(v) return S.SetValue(key, v) end,
     }
-    o.help = opts.help
-    if opts.effect and S.focus == key then o.help = opts.help .. "\n" .. opts.effect end
-    o.disabled = function() return opts.disabled and opts.help or nil end
-    if kind == "number" then
-        o.integer, o.min, o.max = true, meta.min or 0, key == "budgetBp" and 100 or meta.max
-        o.unit = key == "budgetBp" and "%" or nil
-        o.invalid = L["Enter a whole number from %d to %d."]:format(o.min,o.max)
-    elseif kind == "choice" then
-        o.choices = {}
-        for i,c in ipairs(opts.choices) do
-            o.choices[i] = { id=c.value or c[1], title=c.text or c[2] }
-        end
+    if number then
+        f.integer, f.min, f.max, f.exact = true, o.min or meta.min, o.max or meta.max, kind == "range"
+        f.invalid = L["Enter a whole number from %d to %d."]:format(f.min, f.max)
     end
-    o.get = function()
-        if kind == "money" then return db()[key] end
-        if kind == "number" then return key=="budgetBp" and tonumber(opts.value:match("%d+")) or db()[key] end
-        return opts.value
-    end
-    o.set = function(value)
-        if kind == "money" then
-            if key == "minMarginBp" and value > 100000 then
-                return false, L["Enter an amount per %s of cost, such as %s or %s."]:format(Fmt.Coins(10000,"compact"), Fmt.Coins(1000,"compact"), Fmt.Coins(2000,"compact"))
-            end
-            if key == "greyAdvantage" and not ns.Rules.Price(value) then return false, L["Invalid value"] end
-            return S.SetValue(key, value)
-        end
-        if kind == "number" then return S.SetText(key,tostring(value)) end
-        if kind == "text" then return opts.onCommit(value) end
-        opts.onChange(value)
-        return true
-    end
-    if not field then
-        field = ns.Libraries.Widget("NewFieldRow","Refresh Layout",body,o)
-        if not field then return end
-        fields[key], field.options = field, o
-    end
-    field.used = true
-    field.frame:Show()
-    W.Rect(field.frame,body,10 + (opts.x or 0),y)
-    field.Refresh()
-    local h = field.Layout(width - 20)
-    S.controls[key] = field
-    return y + h + 4
+    return { fieldKey = key, visible = o.visible, create = function(parent, _, advance)
+        f.nextField = advance
+        local field = assert(ns.Libraries.Widget("NewFieldRow", "Refresh Layout", parent, f), key)
+        field.options = f
+        if field.slider then watchDrag(field.slider) end
+        return { field = field, frame = field.frame, Focus = field.Focus, Commit = field.Commit, leaveDraft = field.leaveDraft,
+            Refresh = function(width)
+                f.help = type(o.help) == "function" and o.help() or o.help
+                if o.effect and S.focus == key then f.help = table.concat({ f.help, o.effect() }, "\n") end
+                field.Refresh()
+                return field.Layout(width)
+            end }
+    end }
 end
 
-local function addRow(body, y, w, opts)
-    if opts.kind and opts.kind ~= "button" and opts.kind ~= "info" then
-        return (assert(sharedField(body,y,w,opts),opts.key))
-    end
-    local button = opts.kind == "button"
-    local width = math.min(w-24,opts.inputW or 124)
-    local stacked = w < (opts.inline and width+160 or 400)
-    local textWidth = w-24-(button and not stacked and width+12 or 0)
-    local top = y
-    for i,text in ipairs({opts.label,opts.help or opts.value}) do
-        local font = i==1 and "GameFontHighlight" or "GameFontHighlightSmall"
-        local label = acquireText(body,font)
-        label:SetTextColor(i==1 and 1 or .74,i==1 and 1 or .74,i==1 and 1 or .74)
-        label:SetText(text)
-        W.Rect(label,body,12,y,textWidth)
-        y = y + math.max(16,label:GetStringHeight())+4
-    end
-    if button then
-        local key = opts.key
-        local action = body.fields[key]
-        if not action then
-            action=assert(ns.Libraries.Widget("NewControl","Refresh",body,{
-                kind="button",title=opts.buttonText,run=opts.onClick,
-            }),key)
-            body.fields[key]=action
-        end
-        action.used=true
-        action.frame:Show()
-        W.Rect(action.frame,body,(stacked or not opts.label) and 12 or w-12-width,stacked and y or top)
-        y=math.max(y,(stacked and y or top)+action.Refresh(width))
-        S.controls[key]=action
-    end
-    return y+10
+local function check(key, title, help, visible)
+    return row({ key = key, kind = "check", title = title, help = help, visible = visible })
 end
 
-local function check(body, y, w, key, label, help, x)
-    return addRow(body, y, w, {
-        key = key, kind = "check", label = label, help = help, x = x,
-        value = db()[key], onChange = function(value) S.SetValue(key, value) end,
-    })
+-- Text that changes while the page is open.
+local function words(key, get, color, visible)
+    return { fieldKey = key, visible = visible, create = function(parent)
+        local f = A.CreateFrame("Frame", nil, parent)
+        local text = W.Text(f, color == "text" and "GameFontHighlight" or "GameFontHighlightSmall")
+        text:SetPoint("TOPLEFT")
+        text:SetJustifyH("LEFT")
+        return { frame = f, text = text, Refresh = function(width)
+            T.Set(text, color or "muted")
+            text:SetWidth(width)
+            text:SetText(get())
+            local height = math.ceil(text:GetStringHeight())
+            f:SetSize(width, height)
+            return height
+        end }
+    end }
 end
 
-local function renderVendors(body, w)
-    local s = db()
-    local y = addIntro(body, 10, w, L["Enable merchant review and sales, including automatic sales."])
-    if not s.vendorsEnabled then return check(body, y, w, "vendorsEnabled", L["Vendors"]) end
-    y = addHeading(body, y, w, L["Junk sales"], L["Choose which items qualify for automatic sales."])
-    y = check(body, y, w, "autoSellGreys", L["Auto-sell Junk on open"], L["Sell eligible Junk even with the window off. Quest starters are protected."])
-    y = check(body, y, w, "junkGreyGear", L["Include gray gear"], L["Sell gray weapons and armor. Keeps appearances you have not collected."])
-    y = check(body, y, w, "junkWhites", L["Include white items"], L["Sell white junk. Ammo, reagents and profession items are always kept."])
-    y = check(body, y, w, "junkGear", L["Include white gear"], L["Sell white weapons and armor when you have the appearance. Tools and ammo are always kept."])
-    y = addHeading(body, y, w, L["Merchant review"], L["Choose what appears during a merchant visit."])
-    y = check(body, y, w, "merchantWindow", L["Show at merchants"], L["Review bag stacks beside the merchant window."])
-    y = check(body, y, w, "merchantChat", L["Print sales to chat"], L["Show each confirmed stack and the Junk total."])
-    if s.merchantWindow then
-        y = check(body, y, w, "merchantProfit", L["Profitable"], L["Offer verified profitable sales and the vendor shortcut."])
-        y = check(body, y, w, "merchantHeld", L["Held"], L["Allow manual review of price warnings. Locks always apply."])
-        y = check(body, y, w, "merchantLedger", L["Sold ledger"], L["List confirmed sales until the merchant closes."])
-        y = check(body, y, w, "confirmSellAll", L["Confirm Sell All"], L["Ask before selling a group. Individual sales are immediate."])
-        y = check(body, y, w, "merchantTotals", L["Show visit totals"], L["Show verified sales and gold received."])
-    end
-    y = addHeading(body, y, w, L["Sale protection"], L["Protect items that sell for more at auction."])
-    if s.merchantWindow then
-        y = addRow(body, y, w, {
-            key = "merchantDays", kind = "input", label = L["Vendor history (days)"],
-            help = L["Hold items if auction net was higher in the last 3–30 days."],
-            value = tostring(s.merchantDays), inputW = 72,
-            onCommit = function(t) S.Edit("merchantDays", t) end,
+local function buttons(key, list, visible) return { key = key, actions = list, visible = visible } end
 
-        })
-    end
-    local disclosure=body.fields.grayDisclosure or assert(ns.Libraries.Widget("NewControl","Refresh",body,{
-        kind="disclosure",title=L["Junk protection"],
-        get=function() return S.grayOpen==true end,
-        set=function(open) S.grayOpen=open; S.Redraw(); return true end,
-    }),"Junk protection")
-    body.fields.grayDisclosure,S.controls.grayDisclosure=disclosure,disclosure
-    disclosure.used=true
-    disclosure.frame:Show()
-    W.Rect(disclosure.frame,body,12,y)
-    y=y+disclosure.Refresh(math.min(w-24,220))+6
-
-    if S.grayOpen then
-        local function threshold(key, label, help)
-            y = addRow(body, y, w, {
-                key = key, kind = "input", label = label, help = help,
-                value = D.Text(key, s[key]), inputW = 90,
-                onCommit = function(t) S.Edit(key, t) end,
-
-            })
-        end
-        threshold("greySales", L["Minimum confirmed sales"], L["Only matched auction receipts count here."])
-        threshold("greySaleDays", L["Minimum distinct sale days"])
-        threshold("greyWindow", L["Review period (days)"])
-        threshold("greyAdvantage", L["Minimum extra per item after fees"])
-        y = addHeading(body, y, w, L["Sustained market activity"], L["Set the minimum activity that counts as regular demand."])
-        threshold("junkWindow", L["Market history (days)"])
-        threshold("junkDays", L["Minimum active days"])
-        threshold("junkUnits", L["Minimum daily units"])
-        threshold("junkListings", L["Minimum daily listings"])
-        threshold("junkBand", L["Median price tolerance (%)"])
-        threshold("junkMargin", L["Minimum AH advantage (%)"])
-        threshold("junkShare", L["Minimum qualifying days (%)"])
-    end
-    return y + 12
+-- An LTT widget as one row.
+local function widget(key, create, refresh, visible)
+    return { fieldKey = key, visible = visible, create = function(parent)
+        local w = assert(create(parent), key)
+        return { field = w, frame = w.frame, Refresh = function(width) return refresh(w, width) end }
+    end }
 end
 
-local function renderHome(body, w)
-    local s = db()
-    local y = addIntro(body, 10, w, L["Choose how to sell items and which trades to consider."])
-    y = addHeading(body, y, w, L["Features"], L["Both features can use Auctionator, Companion and KeepThat."])
-    local half = w >= 440 and math.floor(w / 2)
-    local bottom = check(body, y, half or w, "vendorsEnabled", L["Vendors"])
-    y = math.max(bottom, check(body, half and y or bottom, half or w, "auctionsEnabled", L["Auction House"], nil, half))
-    if not s.auctionsEnabled then return y + 12 end
-    local curPreset = presetOf(s)
-    y = addHeading(body, y, w, L["Strategy"], L["Choose goals for selling and buying."])
-
-    if not curPreset then
-        local banner = acquireBox(body)
-        banner:SetPoint("TOPLEFT", body, "TOPLEFT", 12, -y)
-        banner:SetSize(w - 24, 30)
-        W.Surface(banner.surface)
-        banner.t1:Hide(); banner.b1:Hide(); banner.b2:Hide()
-        local txt = banner.t2
-        txt:ClearAllPoints()
-        txt:SetPoint("LEFT", banner, "LEFT", 10, 0)
-        txt:SetWidth(w - 44)
-        txt:SetTextColor(0.98, 0.78, 0.25)
-        txt:SetText(L["You changed a number in Advanced. Your strategy is Custom."])
-        txt:Show()
-        y = y + 38
+-- Lists the visible rows by key for Undo, focus and the tests.
+local function track(items, form)
+    local rows = form and form.rows or {}
+    for i, item in ipairs(items) do
+        local key, shown = item.fieldKey or item.key, rows[#rows - #items + i]
+        if key and shown and (not item.visible or item.visible()) then S.controls[key] = shown.field or shown end
     end
+end
 
-    local choices = {
+---- Pages -------------------------------------------------------------------------------------------------
+
+local function vendorsOn() return db().vendorsEnabled end
+local function vendorsOff() return not db().vendorsEnabled end
+local function auctionsOn() return db().auctionsEnabled end
+local function auctionsOff() return not db().auctionsEnabled end
+
+local function homeItems()
+    local function custom() return auctionsOn() and not presetOf(db()) end
+    local cards = {
         {id="starter", title=L["Starter (new account)"], description=L["See small gains from three days of prices."]},
         {id="balanced", title=L["Balanced"], description=L["Wait for prices on five days and look for at least %s per stack."]:format(Fmt.Coins(5000,"compact"))},
         {id="strict", title=L["Strict"], description=L["Longer history and bigger stack profits."]},
     }
-    if not body.deck then
-        for _, item in ipairs(choices) do
-            local preset = Dr.PRESETS[item.id]
-            local stats = L["%dd · %s profit · %s/%s · %s"]:format(preset.minPoints,
-                Fmt.Coins(preset.minProfit,"compact"), Fmt.Coins(preset.minMarginBp,"compact"),
-                Fmt.Coins(10000,"compact"), Dr.Percent(preset.budgetBp))
-            item.description = table.concat({item.description,stats},"\n")
-        end
-        body.deck = ns.Libraries.Widget("NewChoiceCards","Refresh",body,choices,
-            function(id) return presetOf(db()) == id end, S.SelectPreset, false)
+    for _, card in ipairs(cards) do
+        local preset = Dr.PRESETS[card.id]
+        card.description = table.concat({card.description, L["%dd · %s profit · %s/%s · %s"]:format(preset.minPoints,
+            Fmt.Coins(preset.minProfit,"compact"), Fmt.Coins(preset.minMarginBp,"compact"),
+            Fmt.Coins(10000,"compact"), Dr.Percent(preset.budgetBp))}, "\n")
     end
-    local deck = assert(body.deck,"strategy")
-    deck.frame:Show()
-    W.Rect(deck.frame,body,12,y)
-    y = y + deck.Refresh(w-24) + 14
+    return {
+        {heading=L["Features"]},
+        {description=L["Both features can use Auctionator, Companion and KeepThat."]},
+        check("vendorsEnabled", L["Vendors"]),
+        check("auctionsEnabled", L["Auction House"]),
+        {heading=L["Strategy"], visible=auctionsOn},
+        {description=L["Choose goals for selling and buying."], visible=auctionsOn},
+        words("customStrategy", function() return L["You changed a number in Advanced. Your strategy is Custom."] end, "warning", custom),
+        widget("deck", function(parent)
+            return ns.Libraries.Widget("NewChoiceCards", "Refresh", parent, cards,
+                function(id) return presetOf(db()) == id end, S.SelectPreset, false)
+        end, function(deck, width) return deck.Refresh(width) end, auctionsOn),
+        words("bagSummary", bagSummaryLine, "text", auctionsOn),
+        words("budgetSummary", budgetSummaryLine, "muted", auctionsOn),
+        buttons("strategyActions", {
+            {title=L["Show in report"], run=function()
+                if not (ns.AHTab.IsShown() or ns.Window.IsShown()) and not ns.AHTab.Open() then ns.Window.Show(true) end
+                if ns.View.report and ns.View.report:IsShown() then ns.View.report:SetPage("sell") end
+            end},
+            {title=L["Edit in Advanced"], run=function() S.Open("advanced","minPoints") end},
+        }, auctionsOn),
+        {heading=L["Display"]},
+        check("minimap", L["Show the minimap button"], L["Show a minimap button to open the report or settings."]),
+        check("mask", L["Show bag marks"], L["Mark bag stacks that qualify for sale."]),
+        check("tooltip", L["Show tooltip line"], L["Show the opportunity in the item tooltip."]),
+    }
+end
 
-    -- Live Impact Strip (dynamic height from wrapped line heights)
-    local resText, budText = bagSummaryLine(), budgetSummaryLine()
-    local stripW = w - 24
-    local textW = math.max(120, stripW - 24)
-    local _, resH = W.Measure(resText, "GameFontHighlight", textW)
-    local _, budH = W.Measure(budText, "GameFontHighlightSmall", textW)
-    resH = math.max(16, math.ceil(resH or 16))
-    budH = math.max(14, math.ceil(budH or 14))
-    local reportW = math.min(textW, math.ceil(W.Measure(L["Show in report"], "GameFontHighlight")) + 24)
-    local advancedW = math.min(textW, math.ceil(W.Measure(L["Edit in Advanced"], "GameFontHighlight")) + 24)
-    local stacked = textW < reportW + advancedW + 8
-    local stripH = 10 + resH + 6 + budH + 12 + (stacked and 56 or 24) + 10
+local function vendorItems()
+    local function review() return vendorsOn() and db().merchantWindow end
+    local function open() return vendorsOn() and S.grayOpen == true end
+    local function limit(key, title, kind, unit, help)
+        return row({ key = key, kind = kind, title = title, unit = unit, help = help, visible = open })
+    end
+    return {
+        check("vendorsEnabled", L["Vendors"], nil, vendorsOff),
+        {heading=L["Junk sales"], visible=vendorsOn},
+        {description=L["Choose which items qualify for automatic sales."], visible=vendorsOn},
+        check("autoSellGreys", L["Auto-sell Junk on open"], L["Sell eligible Junk even with the window off, except items that start a quest."], vendorsOn),
+        check("junkGreyGear", L["Include gray gear"], L["Sell gray weapons and armor, except appearances you have not collected."], vendorsOn),
+        check("junkWhites", L["Include white items"], L["Sell white junk, but never ammo, reagents or profession items."], vendorsOn),
+        check("junkGear", L["Include white gear"], L["Sell white weapons and armor when you have the appearance, but never tools or ammo."], vendorsOn),
+        {heading=L["Merchant review"], visible=vendorsOn},
+        {description=L["Choose what appears during a merchant visit."], visible=vendorsOn},
+        check("merchantWindow", L["Show at merchants"], L["Review bag stacks beside the merchant window."], vendorsOn),
+        check("merchantChat", L["Print sales to chat"], L["Show each confirmed stack and the Junk total."], vendorsOn),
+        check("merchantProfit", L["Profitable"], L["Offer verified profitable sales and the vendor shortcut."], review),
+        check("merchantHeld", L["Held"], L["Review price warnings yourself, while locked items stay locked."], review),
+        check("merchantLedger", L["Sold ledger"], L["List confirmed sales until the merchant closes."], review),
+        check("confirmSellAll", L["Confirm Sell All"], L["Ask before selling a group, but not before a single sale."], review),
+        check("merchantTotals", L["Show visit totals"], L["Show verified sales and gold received."], review),
+        {heading=L["Sale protection"], visible=vendorsOn},
+        {description=L["Protect items that sell for more at auction."], visible=vendorsOn},
+        row({ key = "merchantDays", kind = "range", title = L["Vendor history"], unit = L["days"], visible = review,
+            help = L["Hold items if auction net was higher in the last 3–30 days."] }),
+        widget("grayDisclosure", function(parent)
+            return ns.Libraries.Widget("NewControl", "Refresh", parent, {
+                kind="disclosure", title=L["Junk protection"],
+                get=function() return S.grayOpen==true end,
+                set=function(on) S.grayOpen=on; S.Redraw(); return true end,
+            })
+        end, function(control, width) return control.Refresh(math.min(width, 220)) end, vendorsOn),
+        limit("greySales", L["Minimum confirmed sales"], "range", nil, L["Only matched auction receipts count here."]),
+        limit("greySaleDays", L["Minimum distinct sale days"], "range", L["days"]),
+        limit("greyWindow", L["Review period"], "range", L["days"]),
+        row({ key = "greyAdvantage", kind = "money", title = L["Minimum extra per item after fees"], visible = open,
+            set = function(copper)
+                if not ns.Rules.Price(copper) then return false, L["Invalid value"] end
+                return S.SetValue("greyAdvantage", copper)
+            end }),
+        {heading=L["Sustained market activity"], visible=open},
+        {description=L["Set the minimum activity that counts as regular demand."], visible=open},
+        limit("junkWindow", L["Market history"], "range", L["days"]),
+        limit("junkDays", L["Minimum active days"], "range", L["days"]),
+        limit("junkUnits", L["Minimum daily units"], "number"),
+        limit("junkListings", L["Minimum daily listings"], "range"),
+        limit("junkBand", L["Median price tolerance"], "range", "%"),
+        limit("junkMargin", L["Minimum AH advantage"], "number", "%"),
+        limit("junkShare", L["Minimum qualifying days"], "range", "%"),
+    }
+end
 
-    local strip = acquireBox(body)
-    strip:SetPoint("TOPLEFT", body, "TOPLEFT", 12, -y)
-    strip:SetSize(stripW, stripH)
-    W.Surface(strip.surface)
-
-    local resLine = strip.t1
-    resLine:ClearAllPoints()
-    resLine:SetPoint("TOPLEFT", strip, "TOPLEFT", 12, -10)
-    resLine:SetWidth(textW)
-    resLine:SetTextColor(1, 1, 1)
-    resLine:SetText(resText)
-    resLine:Show()
-
-    local budLine = strip.t2
-    budLine:ClearAllPoints()
-    budLine:SetPoint("TOPLEFT", strip, "TOPLEFT", 12, -(10 + resH + 6))
-    budLine:SetWidth(textW)
-    budLine:SetTextColor(0.68, 0.66, 0.62)
-    budLine:SetText(budText)
-    budLine:Show()
-
-    local btnReport = strip.b1
-    btnReport:ClearAllPoints()
-    W.Size(btnReport,reportW,24)
-    btnReport:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", 12, stacked and 42 or 10)
-    btnReport:Show()
-    S.controls.showReport = btnReport
-
-    local btnAdv = strip.b2
-    btnAdv:ClearAllPoints()
-    W.Size(btnAdv,advancedW,24)
-    if stacked then btnAdv:SetPoint("TOPLEFT",btnReport,"BOTTOMLEFT",0,-8)
-    else btnAdv:SetPoint("LEFT", btnReport, "RIGHT", 8, 0) end
-    btnAdv:Show()
-    S.controls.editAdvanced = btnAdv
-    y = y + stripH + 12
-
-    return y + 12
+local function auctionItems()
+    return {
+        check("auctionsEnabled", L["Auction House"], nil, auctionsOff),
+        check("sellBar", L["Show sell bar"], L["Show the next stack at the auction house."], auctionsOn),
+        check("autoList", L["Write shopping list after a scan"], L["Replaces SellThat: Flips automatically after a full scan."], auctionsOn),
+        check("staging", L["Stage stacks in Auctionator Selling"], L["You still review and post each stack yourself."], auctionsOn),
+        check("ahTab", L["Show auction house tab"], function()
+            return A.LibAHTab() ~= nil and L["LibAHTab is available."] or L["LibAHTab is not installed; uses standard tab fallback."]
+        end, auctionsOn),
+        check("scanRemind", L["Scan reminder"], L["Prompt at the auction house when prices get old."], auctionsOn),
+        row({ key = "remindHours", kind = "number", title = L["Time between reminders"], unit = L["hours"],
+            help = L["Hours before SellThat reminds you to run a full scan (1-720)."],
+            visible = function() return auctionsOn() and db().scanRemind ~= false end }),
+    }
 end
 
 -- LTT owns the six profile rows and every confirmation. SellThat owns the store.
@@ -822,122 +698,73 @@ end
 local advancedTab = "buy"
 local scanFields = {windowDays=true,maxAgeDays=true,flipQty=true,scanMin=true,house=true,requireSupply=true}
 
-local function renderBuying(body, w)
-    local s = db()
-    local y = addIntro(body, 10, w, L["Change the numbers behind your strategy. Changing one makes the strategy Custom."])
-
-    y = addRow(body,y,w,{
-        key="priceReference",kind="select",label=L["Price reference"],
-        help=L["Compare prices in item details. This does not change buying rules."],
-        value=s.priceReference,choices={{"auction",L["Current auction price"]},{"median",L["Recent median"]},
-            {"outside",L["Companion estimate"]}},
-        onChange=function(value) S.SetValue("priceReference",value) end,
-    })
-    y = addRow(body, y, w, {
-        key = "minPoints", kind = "input", label = L["Price days needed"],
-        help = L["Count each day with a price once for selling and buying."],
-        effect = bagSummaryLine(),
-        value = tostring(s.minPoints), inputW = 72,
-        onCommit = function(t) S.Edit("minPoints", t) end,
-    })
-    y = addRow(body, y, w, {
-        key = "minProfit", kind = "input", label = L["Profit per stack"],
-        help = L["Set the smallest gain per stack after fees and cost."],
-        effect = bagSummaryLine(),
-        value = Dr.MoneyText(s.minProfit), inputW = 96,
-        onCommit = function(t) S.Edit("minProfit", t) end,
-    })
-    y = addRow(body, y, w, {
-        key = "minMarginBp", kind = "input", label = L["Profit per %s of cost"]:format(Fmt.Coins(10000,"compact")),
-        help = L["At %s per gold, a %s cost must earn at least %s."]:format(Fmt.Coins(2000,"compact"), Fmt.Coins(20000,"compact"), Fmt.Coins(4000,"compact")),
-        effect = bagSummaryLine(),
-        value = Dr.MoneyText(s.minMarginBp), inputW = 96,
-        onCommit = function(t) S.Edit("minMarginBp", t) end,
-    })
-
-    local mode = s.budgetCopper ~= nil and "fixed" or "share"
-    y = addRow(body, y, w, {
-        key = "budgetMode", kind = "select", label = L["Buying limit"],
-        help = L["Choose a share of carried gold or a fixed amount."],
-        effect = budgetSummaryLine(),
-        value = mode, inputW = 152,
-        choices = {
-            { value = "share", text = L["Share of carried gold"] },
-            { value = "fixed", text = L["Fixed amount"] },
-        },
-        onChange = function(v) S.SetMode(v) end,
-    })
-    if mode == "share" then
-        y = addRow(body, y, w, {
-            key = "budgetBp", kind = "input", label = L["Percent of carried gold"],
-            help = L["Limit one scan's purchases to this share of your gold."],
-            effect = budgetSummaryLine(),
-            value = Dr.Percent(s.budgetBp), inputW = 84,
-            onCommit = function(t) S.Edit("budgetBp", t) end,
-        })
-    else
-        y = addRow(body, y, w, {
-            key = "budgetCopper", kind = "input", label = L["Amount to spend"],
-            help = L["Limit one scan's purchases to this amount."],
-            effect = budgetSummaryLine(),
-            value = Dr.MoneyText(s.budgetCopper or 0), inputW = 96,
-            onCommit = function(t) S.Edit("budgetCopper", t) end,
-        })
-    end
-
-    if body.fields and S.profileFactory then
-        local active = ns.Core.ActiveProfile()
-        y = sharedField(body, y, w, {
-            key="profileSaveAs", kind="text", label=L["Save current as profile"], value="",
-            help=L["Type a name and press Enter to save a copy of your current settings and switch to it."],
-            onCommit=function(name) return applyProfile("save",name,active) end,
-        }) or y
-    end
-    return y + 12
+local function buyingItems()
+    local function share() return db().budgetCopper == nil end
+    local function fixed() return db().budgetCopper ~= nil end
+    return {
+        {description=L["Change the numbers behind your strategy. Changing one makes the strategy Custom."]},
+        row({ key = "priceReference", kind = "choice", title = L["Price reference"],
+            help = L["Compare prices in item details without a change to the buying rules."],
+            choices = {{id="auction",title=L["Current auction price"]},{id="median",title=L["Recent median"]},
+                {id="outside",title=L["Companion estimate"]}} }),
+        row({ key = "minPoints", kind = "range", title = L["Price days needed"], unit = L["days"],
+            help = L["Count each day with a price once for selling and buying."], effect = bagSummaryLine }),
+        row({ key = "minProfit", kind = "money", title = L["Profit per stack"],
+            help = L["Set the smallest gain per stack after fees and cost."], effect = bagSummaryLine }),
+        row({ key = "minMarginBp", kind = "money", title = L["Profit per %s of cost"]:format(Fmt.Coins(10000,"compact")),
+            help = L["At %s per gold, a %s cost must earn at least %s."]:format(Fmt.Coins(2000,"compact"), Fmt.Coins(20000,"compact"), Fmt.Coins(4000,"compact")),
+            effect = bagSummaryLine,
+            set = function(copper)
+                if copper > 100000 then
+                    return false, L["Enter an amount per %s of cost, such as %s or %s."]:format(Fmt.Coins(10000,"compact"), Fmt.Coins(1000,"compact"), Fmt.Coins(2000,"compact"))
+                end
+                return S.SetValue("minMarginBp", copper)
+            end }),
+        row({ key = "budgetMode", kind = "choice", title = L["Buying limit"],
+            help = L["Choose a share of carried gold or a fixed amount."], effect = budgetSummaryLine,
+            choices = {{id="share",title=L["Share of carried gold"]},{id="fixed",title=L["Fixed amount"]}},
+            get = function() return fixed() and "fixed" or "share" end,
+            set = function(mode) S.SetMode(mode); return true end }),
+        row({ key = "budgetBp", kind = "range", title = L["Percent of carried gold"], unit = "%", min = 0, max = 100, visible = share,
+            help = L["Limit one scan's purchases to this share of your gold."], effect = budgetSummaryLine,
+            get = function() return tonumber(Dr.Percent(db().budgetBp):match("%d+")) end }),
+        row({ key = "budgetCopper", kind = "money", title = L["Amount to spend"], visible = fixed,
+            help = L["Limit one scan's purchases to this amount."], effect = budgetSummaryLine }),
+        row({ key = "profileSaveAs", kind = "text", title = L["Save current as profile"],
+            help = L["Type a name and press Enter to save a copy of your current settings and switch to it."],
+            visible = function() return S.profileFactory ~= nil end,
+            get = function() return "" end, set = function(name) return applyProfile("save", name, ns.Core.ActiveProfile()) end }),
+    }
 end
 
-local function renderScan(body, w, y)
-    local s = db()
-    y = addIntro(body, y or 10, w, L["Choose how much market history to use."])
-    local options = {
-        {"windowDays", L["Look back this many days"], L["Use daily prices from this period to find the usual price."]},
-        {"maxAgeDays", L["Maximum price age in days"], L["Zero uses today's prices only."]},
-        {"flipQty", L["Units to plan per purchase"], L["Use this quantity when the scan omits stock."]},
-        {"scanMin", L["Minimum items for a full scan"], L["Count the scan as full after this many items have prices today."]},
+local function scanItems()
+    return {
+        {description=L["Choose how much market history to use."]},
+        row({ key = "windowDays", kind = "range", title = L["Price history to use"], unit = L["days"], help = L["Use daily prices from this period to find the usual price."] }),
+        row({ key = "maxAgeDays", kind = "range", title = L["Maximum price age"], unit = L["days"], help = L["Zero uses today's prices only."] }),
+        row({ key = "flipQty", kind = "number", title = L["Units to plan per purchase"], help = L["Use this quantity when the scan omits stock."] }),
+        row({ key = "scanMin", kind = "number", title = L["Minimum items for a full scan"], help = L["Count the scan as full after this many items have prices today."] }),
+        row({ key = "house", kind = "choice", title = L["Auction house fee"], help = L["Automatic uses 15% when the house is unknown."],
+            choices = {{id="auto",title=L["Automatic"]},{id="faction",title=L["Faction house (5%)"]},
+                {id="neutral",title=L["Neutral house (15%)"]},{id="unknown",title=L["Unknown (15%)"]}},
+            get = function() return db().house or "auto" end }),
+        check("requireSupply", L["Require market supply count"], L["While Companion data is current, hide Buy items whose listed count is unknown."]),
     }
-    if body.fields and not body.scanForm then
-        local items = {}
-        for i,opt in ipairs(options) do
-            local key, meta = opt[1], D.meta[opt[1]]
-            items[i] = {fieldKey=key, title=opt[2], help=opt[3], kind="number", compact=true, integer=true, min=meta.min, max=meta.max,
-                invalid=L["Enter a whole number from %d to %d."]:format(meta.min,meta.max), scope=db,
-                get=function() return db()[key] end,
-                set=function(n) return S.SetText(key,tostring(n)) end}
-        end
-        body.scanForm = ns.Libraries.Widget("NewForm","Refresh",body,items,S.Redraw)
-    end
-    assert(body.scanForm,"scan settings")
-    W.Rect(body.scanForm.frame,body,10,y)
-    y = y + body.scanForm.Refresh(w-20) + 8
-    y = addRow(body, y, w, {
-        key = "house", kind = "select", label = L["Auction house fee"],
-        help = L["Automatic uses 15% when the house is unknown."],
-        value = s.house or "auto", inputW = 152,
-        choices = {
-            { value = "auto", text = L["Automatic"] },
-            { value = "faction", text = L["Faction house (5%)"] },
-            { value = "neutral", text = L["Neutral house (15%)"] },
-            { value = "unknown", text = L["Unknown (15%)"] },
-        },
-        onChange = function(v) S.SetValue("house", v) end,
-    })
-    y = addRow(body, y, w, {
-        key = "requireSupply", kind = "check", label = L["Require market supply count"],
-        help = L["While Companion data is current, hide Buy items whose listed count is unknown."],
-        value = s.requireSupply ~= false,
-        onChange = function(v) S.SetValue("requireSupply", v) end,
-    })
-    return y + 12
+end
+
+local function debugItems()
+    return {
+        {heading=L["Recording"]},
+        {description=L["Turn recording on and repeat the problem. Then copy the debug report and turn recording off."]},
+        row({ key = "debugRecording", kind = "check", title = L["Enable debug recording"], get = ns.Log.Recording,
+            set = function(on) ns.Log.SetRecording(on); return true end }),
+        {heading=L["Debug report"]},
+        {description=L["Review the recorded events before sharing them."]},
+        buttons("showDebug", {{title=L["Show debug report"], run=function() ns.LogWindow.Copy() end}}),
+        {heading=L["Clear"]},
+        {description=L["Use /st log clear to clear diagnostics after confirmation. Sales, settings and profiles stay the same."]},
+        buttons("clearDebug", {{title=L["Clear recording"], run=function() ns.Slash.Handle("log clear") end}}),
+    }
 end
 
 local function restoreIgnored()
@@ -958,80 +785,120 @@ local function restoreIgnored()
     end)
 end
 
-local function renderIgnored(body, w)
-    local y = addIntro(body, 10, w, L["Items hidden from Sell and Buy recommendations across your account."])
-    local list = ns.Core.IgnoredList and ns.Core.IgnoredList() or {}
-    if body.tracker then body.tracker.frame:Hide() end
-    if #list == 0 then
-        y = addRow(body, y, w, {
-            key = "ignoredEmpty", kind = "info", label = L["No ignored items"],
-            value = L["Click any item in Sell or Buy and press Ignore to hide it."],
-        })
-        return y + 12
-    end
-    y = addRow(body, y, w, {
-        key = "ignoredClear", kind = "button", label = L["Ignored items (%d)"]:format(#list),
-        help = L["Restore every ignored item back to Sell and Buy reports."],
-        buttonText = L["Restore all"], inputW = 112,
-        onClick = restoreIgnored,
-    })
-    if body.fields then
-        body.tracker = body.tracker or ns.Libraries.Widget("NewTracker","Refresh",body,{
-            items=function()
-                local rows={}
-                for _,r in ipairs(ns.Core.IgnoredList()) do
-                    rows[#rows+1]={id=tostring(r.itemID),title=r.name,detail=L["Item ID %d"]:format(r.itemID)}
-                end
-                return rows
-            end,
-            actionTitle=L["Restore"], empty=L["No items match your search or category filter."],
-            run=function(id)
-                if ns.Core.IsIgnored(tonumber(id)) then ns.Core.Unignore(tonumber(id)); S.Redraw() end
-            end,
-        })
-        local tracker=body.tracker
-        local height=math.min(344,math.max(160,#list*46+72))
-        if tracker and tracker.Refresh(w-24,height) then
-            tracker.frame:Show()
-            W.Rect(tracker.frame,body,12,y)
-            return y+height+12
-        end
-    end
-    error("ignored items")
+local function ignoredItems()
+    local function some() return #ns.Core.IgnoredList() > 0 end
+    local function none() return not some() end
+    return {
+        words("ignoredEmpty", function() return L["No ignored items"] end, "text", none),
+        words("ignoredHint", function() return L["Click any item in Sell or Buy and press Ignore to hide it."] end, "muted", none),
+        words("ignoredCount", function() return L["Ignored items (%d)"]:format(#ns.Core.IgnoredList()) end, "text", some),
+        words("ignoredHelp", function() return L["Restore every ignored item back to Sell and Buy reports."] end, "muted", some),
+        buttons("ignoredClear", {{title=L["Restore all"], run=restoreIgnored}}, some),
+        widget("tracker", function(parent)
+            return ns.Libraries.Widget("NewTracker", "Refresh", parent, {
+                items=function()
+                    local rows={}
+                    for _,r in ipairs(ns.Core.IgnoredList()) do
+                        rows[#rows+1]={id=tostring(r.itemID),title=r.name,detail=L["Item ID %d"]:format(r.itemID)}
+                    end
+                    return rows
+                end,
+                actionTitle=L["Restore"], empty=L["No items match your search or category filter."],
+                run=function(id)
+                    if ns.Core.IsIgnored(tonumber(id)) then ns.Core.Unignore(tonumber(id)); S.Redraw() end
+                end,
+            })
+        end, function(tracker, width)
+            local height = math.min(344, math.max(160, #ns.Core.IgnoredList()*46+72))
+            assert(tracker.Refresh(width, height), "ignored items")
+            return height
+        end, some),
+    }
 end
 
-local function appearanceEditor(body)
-    local keys={background="bgAlpha",text="textAlpha",icon="iconAlpha",scale="reportScale",locked="windowLocked"}
-    local sample, ghost
-    local function preview(parent,width)
-        if not sample then
-            local surface
-            sample,surface=ns.Libraries.Call("NewPanel",parent)
-            sample.surface=surface
-            sample.label=W.Text(sample,"GameFontNormal")
-            sample.label:SetPoint("LEFT",sample,"LEFT",34,0)
-            sample.icon=sample:CreateTexture(nil,"ARTWORK")
-            sample.icon:SetTexture("Interface\\Buttons\\UI-GroupLoot-Coin-Up")
-            W.Rect(sample.icon,sample,5,6,22,22)
-        end
-        local s=db()
-        local scale = s.reportScale/100
-        sample.label:SetWidth(math.max(1,width/scale-42))
-        sample.label:SetWordWrap(true)
-        sample.label:SetText(L["Preview shows sample data."])
-        local height = math.max(34,math.ceil(sample.label:GetStringHeight())+12)
-        W.Rect(sample,parent,0,0,width/scale,height)
-        sample:SetScale(scale)
-        W.Surface(sample.surface)
-        sample.label:SetAlpha(s.textAlpha/100)
-        sample.icon:SetAlpha(s.iconAlpha/100)
-        return math.ceil(height*scale)
+local function creditLine()
+    return ns.OutsideData and ns.OutsideData.CreditLine and ns.OutsideData.CreditLine() or nil
+end
+
+local function creditItems(visible)
+    local function shown() return (not visible or visible()) and creditLine() ~= nil end
+    return words("creditTitle", function() return L["Data attribution"] end, "text", shown),
+        words("credit", creditLine, "muted", shown)
+end
+
+local function statusItem(key)
+    return widget("providerStatus", function(parent) return ns.Libraries.Widget("NewStatus", "Render", parent) end,
+        function(status, width) return status.Render(width, "info", L["Status"], (intStatusText(key))) end)
+end
+
+local function auctionatorItems()
+    return {
+        statusItem("auctionator"),
+        words("statusDetail", function() return (select(2, intStatusText("auctionator"))) end),
+        {description=L["Choose the auction house tools that use these prices."]},
+        buttons("auctionSettings", {{title=L["Open Auction House settings"], run=function() S.Open("auctions") end}}),
+    }
+end
+
+-- The status and the check box first, then what works now.
+local function integrationItems(key, setting, title, note)
+    local items = {
+        statusItem(key),
+        row({ key = setting, kind = "check", title = title, get = function() return ns.Integrations.Enabled(key) end }),
+        words("statusDetail", function() return (select(2, intStatusText(key))) end),
+    }
+    if note then items[#items+1] = words("integrationNote", note, "muted", function() return note() ~= nil end) end
+    if key == "outside" then
+        items[#items+1], items[#items+2] = creditItems(function() return ns.Integrations.Active(key) end)
     end
-    local move={
+    return items
+end
+
+local function aboutItems()
+    local title, text = creditItems()
+    return {
+        { fieldKey = "about", create = function(parent)
+            local shown = { frame = A.CreateFrame("Frame", nil, parent) }
+            function shown.Refresh(width)
+                shown.about = shown.about or assert(ns.Libraries.Call("NewAbout", shown.frame, width, ns.LibThatThatPins, {
+                    heading=L["SellThat · Version %s"]:format(A.Version() or L["unknown"]),
+                    purpose=L["Review items to sell and track your trading results."],
+                    gettingStarted=L["Getting started"],
+                    guide=L["Check Today for opportunities. Review the merchant queues before selling."],
+                    libraries=L["Libraries"], library=L["Library"], status=L["Status"],
+                    libraryHelp=L["Compare the included versions with the ones loaded for this session."],
+                    embedded=L["Embedded"], active=L["Active"], missing=L["Not installed"],
+                    matching=L["Matching"], newer=L["Newer"], older=L["Older"],
+                }), "libraries")
+                assert(shown.about.Refresh(width))
+                shown.frame:SetSize(width, shown.about.height)
+                return shown.about.height
+            end
+            return shown
+        end },
+        title, text,
+    }
+end
+
+---- The report window: sample, lock and move ---------------------------------------------------------------
+
+local mover, moving, moveOwner
+
+-- Leaving the page, locking or another profile cancels the move.
+local function endMove(done)
+    if not moving then return end
+    local session = moving
+    moving = nil
+    if done then mover.Done(session) else mover.Cancel(session) end
+end
+
+local function newMover()
+    local ghost
+    return ns.Libraries.Call("NewMove", {
         owner=db, locked=function() return db().windowLocked==true end,
         preview=function()
             ghost=ns.Preview.Build()
-            ghost:SetScale(db().reportScale/100)
+            ghost:SetScale(T.Alpha("reportScale"))
             ghost:ClearAllPoints()
             ghost:SetPoint("CENTER",nil,"CENTER",db().windowX or 0,db().windowY or 0)
             ns.Preview.window.Open()
@@ -1053,234 +920,132 @@ local function appearanceEditor(body)
                 ghost=nil
             end
         end,
+    })
+end
+
+local function startMove()
+    mover = mover or newMover()
+    moving, moveOwner = mover and mover.Begin() or nil, db()
+    S.Redraw()
+end
+
+local function showSample()
+    if not moving then ns.Preview.Toggle(S.frame) end
+end
+
+local function resetPosition()
+    if not moving then commit({windowX=NIL,windowY=NIL}) end
+end
+
+local function setLocked(on)
+    endMove(false)
+    return S.SetValue("windowLocked", on)
+end
+
+local function reportItems()
+    local lib = ns.Libraries.Get("LibThatThat-1.0")
+    local function busy() return moving ~= nil end
+    local items = {}
+    if lib.NewLookSettings then
+        items[1] = { fieldKey = "report", create = function(parent, reflow)
+            return assert(lib.NewLookSettings(parent, reflow, {
+                fields = { "locked" }, scope = db, sample = showSample, move = startMove, resetPosition = resetPosition,
+                get = function() return db().windowLocked == true end, set = function(_, on) return setLocked(on) end,
+                strings = {
+                    ["Show sample"] = L["Show sample"], ["Lock position"] = L["Lock position"], ["Move"] = L["Move"],
+                    ["Reset position"] = L["Reset position"], ["The position is locked."] = L["The position is locked."],
+                    ["You cannot move this in combat."] = L["You cannot move this in combat."],
+                },
+            }))
+        end }
+    else
+        items[1] = buttons("report", {{title=L["Show sample"],run=showSample},{title=L["Move"],run=startMove},
+            {title=L["Reset position"],run=resetPosition}})
+        items[2] = row({ key = "windowLocked", kind = "check", title = L["Lock position"], set = setLocked })
+    end
+    items[#items+1] = buttons("moving", {
+        {title=L["Done"], run=function() endMove(true); S.Redraw() end},
+        {title=L["Cancel"], run=function() endMove(false); S.Redraw() end},
+    }, busy)
+    return items
+end
+
+local function themeItems()
+    local function own() return T.Get("surface") ~= nil end
+    return {
+        words("themeColorHelp", function() return L["Your own surface color replaces the theme color."] end, "muted", own),
+        buttons("themeColor", {{title=L["Use theme color"], run=function() S.SetValue("surface", nil) end}}, own),
     }
-    local fields = {}
-    for name,key in pairs(keys) do
-        if name ~= "locked" then
-            local meta = D.meta[key] or {}
-            fields[name] = {min=meta.min,max=meta.max,step=1,exact=true}
-        end
+end
+
+-- An LTT without the Theme tab: the same names, saved in the old settings.
+local function oldLookItems()
+    local items = {}
+    if T.Choices() then
+        items[1] = row({ key = "theme", kind = "choice", title = L["Theme"], help = L["Changes the colors of all SellThat windows at once."],
+            choices = T.Choices(), get = T.Selected })
     end
-    return ns.Libraries.Widget("NewAppearanceEditor","Refresh",body,{
-        fields=fields,
-        scope=db,move=move,preview=preview,previewTitle=L["Preview"],
-        strings={color=L["Surface color"],background=L["Background opacity"],text=L["Text opacity"],
-            icon=L["Icon and chart opacity"],scale=L["Scale"],locked=L["Lock report position"],
-            move=L["Move preview"],resetPosition=L["Reset position"],done=L["Done"],cancel=L["Cancel"]},
-        get=function(k)
-            local c=db().surface
-            if k=="color" then return {c.r,c.g,c.b} end
-            return db()[keys[k]]
-        end,
-        set=function(k,v)
-            if k=="color" then return S.SetValue("surface",{r=v[1],g=v[2],b=v[3]}) end
-            return S.SetValue(keys[k],v)
-        end,
-        pick=true,
-        previewColor=function(rgb,done)
-            if not sample then return end
-            local c=not done and rgb and {r=rgb[1],g=rgb[2],b=rgb[3]}
-            W.Surface(sample.surface,c)
-        end,
-        resetPosition=function() commit({windowX=NIL,windowY=NIL}) end,
-    })
-end
-
-local function renderAppearance(body, w)
-    local s = db()
-    local y = addIntro(body, 10, w, L["Pure black by default. At 0% opacity, SellThat draws no fill or border."])
-
-    y = check(body, y, w, "minimap", L["Show minimap button"], L["Show a minimap button to open the report or settings."])
-    y = check(body, y, w, "mask", L["Show bag marks"], L["Mark bag stacks that qualify for sale."])
-    y = check(body, y, w, "tooltip", L["Show tooltip line"], L["Show the opportunity in the item tooltip."])
-    y = addRow(body, y, w, {
-        key = "preview", kind = "button", label = L["Sample preview"],
-        help = L["Show sample rows using your current color and opacity."],
-        buttonText = L["Show preview"], inputW = 124,
-        onClick = function() if ns.Preview then ns.Preview.Toggle(S.frame) end end,
-    })
-    body.editor=body.editor or assert(appearanceEditor(body),"appearance")
-    W.Rect(body.editor.frame,body,12,y)
-    return y+body.editor.Refresh(w-24)+12
-end
-
-local function providerStatus(body, w, key)
-    local state, detail = intStatusText(key)
-    body.providerStatus = body.providerStatus or assert(ns.Libraries.Widget("NewStatus","Render",body))
-    W.Rect(body.providerStatus.frame,body,12,10)
-    return 22 + body.providerStatus.Render(w-24,"info",L["Status: %s"]:format(state),detail or L["Auctionator supplies prices."])
-end
-
-local function renderAuctionator(body, w)
-    local y = providerStatus(body, w, "auctionator")
-
-    y = addRow(body, y, w, {
-        key = "auctionSettings", kind = "button", label = L["Auction House"], buttonText = L["Settings"],
-        onClick = function() S.Open("auctions") end,
-    })
-    return y + 12
-end
-
-local function renderAuctions(body, w)
-    local s = db()
-    local y = addIntro(body, 10, w, L["Enable trading reports, auction tools and reminders."])
-    if not s.auctionsEnabled then return check(body, y, w, "auctionsEnabled", L["Auction House"]) end
-    y = check(body, y, w, "sellBar", L["Show sell bar"], L["Show the next stack at the auction house."])
-    y = addRow(body, y, w, {
-        key = "autoList", kind = "check", label = L["Write shopping list after a scan"],
-        help = L["Replaces SellThat: Flips automatically after a full scan."],
-        value = s.autoList, onChange = function(v) S.SetValue("autoList", v) end,
-    })
-    y = addRow(body, y, w, {
-        key = "staging", kind = "check", label = L["Stage stacks in Auctionator Selling"],
-        help = L["You still review and post each stack yourself."],
-        value = s.staging ~= false, onChange = function(v) S.SetValue("staging", v) end,
-    })
-    local hasLib = A.LibAHTab() ~= nil
-    y = addRow(body, y, w, {
-        key = "ahTab", kind = "check", label = L["Show auction house tab"],
-        help = hasLib and L["LibAHTab is available."] or L["LibAHTab is not installed; uses standard tab fallback."],
-        value = s.ahTab ~= false, onChange = function(v) S.SetValue("ahTab", v) end,
-    })
-    y = addRow(body, y, w, {
-        key = "scanRemind", kind = "check", label = L["Scan reminder"],
-        help = L["Prompt at the auction house when prices get old."],
-        value = s.scanRemind ~= false, onChange = function(v) S.SetValue("scanRemind", v) end,
-    })
-    if s.scanRemind ~= false then
-        y = addRow(body, y, w, {
-            key = "remindHours", kind = "input", label = L["Hours between reminders"],
-            help = L["Hours before SellThat reminds you to run a full scan (1-720)."],
-            value = tostring(s.remindHours), inputW = 72,
-            onCommit = function(t) S.Edit("remindHours", t) end,
-        })
+    local function percent(key, title, min, max)
+        items[#items+1] = row({ key = key, kind = "range", title = title, unit = "%", min = min, max = max,
+            get = function() return T.Get(key) end, set = function(v) return S.SetValue(key, v) end })
     end
-    return y + 12
+    percent("reportScale", L["Size"], 25, 250)
+    items[#items+1] = row({ key = "surface", kind = "color", title = L["Background color"],
+        get = function() local c = T.Surface(); return { c.r, c.g, c.b } end,
+        set = function(c) return S.SetValue("surface", { r = c[1], g = c[2], b = c[3] }) end })
+    percent("bgAlpha", L["Background opacity"], 0, 100)
+    percent("textAlpha", L["Text opacity"], 0, 100)
+    percent("iconAlpha", L["Icon opacity"], 0, 100)
+    for _, item in ipairs(themeItems()) do items[#items+1] = item end
+    items[#items+1] = {heading=L["Report window"]}
+    for _, item in ipairs(reportItems()) do items[#items+1] = item end
+    return items
 end
 
-local function renderIntegration(body, w, key, setting, title, help)
-    local y = providerStatus(body, w, key)
-    y = addRow(body, y, w, {
-        key = setting, kind = "check", label = title, help = help,
-        value = ns.Integrations.Enabled(key), onChange = function(v) S.SetValue(setting, v) end,
-    })
-    if key == "outside" and ns.Integrations.Active(key) then
-        local credits = ns.OutsideData.CreditLine()
-        if credits then y = addRow(body, y, w, { label = L["Data attribution"], help = credits }) end
-    end
-    return y + 12
-end
-
-local function renderDebug(body, w)
-    local y = addHeading(body,10,w,L["Recording"],L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."])
-    y = addRow(body,y,w,{key="debugRecording",kind="check",label=L["Enable debug recording"],
-        value=ns.Log.Recording(),onChange=ns.Log.SetRecording})
-    y = addHeading(body,y,w,L["Debug report"],L["Review the recorded events before sharing them."])
-    y = addRow(body,y,w,{key="showDebug",kind="button",
-        buttonText=L["Show debug report"],inputW=136,onClick=function() ns.LogWindow.Copy() end})
-    y = addHeading(body,y,w,L["Clear"],L["Use /st log clear to clear diagnostics after confirmation. Sales, settings and profiles stay the same."])
-    return addRow(body,y,w,{key="clearDebug",kind="button",
-        buttonText=L["Clear recording"],inputW=120,onClick=function() ns.Slash.Handle("log clear") end})
-end
-
-local function renderAbout(body, w)
-    local width = w
-    if not body.about then
-        body.inventory = body.inventory or A.CreateFrame("Frame",nil,body)
-        body.about = assert(ns.Libraries.Call("NewAbout",body.inventory,width,ns.LibThatThatPins,{
-            heading=L["SellThat · Version %s"]:format(A.Version() or L["unknown"]),
-            purpose=L["Review items to sell and track your trading results."],
-            gettingStarted=L["Getting started"],
-            guide=L["Check Today for opportunities. Review the merchant queues before selling."],
-            libraries=L["Libraries"], library=L["Library"], status=L["Status"],
-            libraryHelp=L["Compare the included versions with the ones loaded for this session."],
-            embedded=L["Embedded"], active=L["Active"], missing=L["Not installed"],
-            matching=L["Matching"], newer=L["Newer"], older=L["Older"],
-        }),"libraries")
-    end
-    local about=body.about
-    assert(about.Refresh(width))
-    W.Rect(body.inventory,body,0,0,width,about.height)
-    body.inventory:Show()
-    local y = about.height + 8
-    local credits = ns.OutsideData and ns.OutsideData.CreditLine and ns.OutsideData.CreditLine()
-    if credits then
-        y = addRow(body, y, w, { label = L["Data attribution"], help = credits })
-    end
-    return y + 12
-end
-
----- Frame construction & redraw ---------------------------------------------------------------------------
-
-local function drawPage(body,cw,tabbed)
-    for _, field in pairs(body.fields or {}) do field.used = false end
-    clearBody(body)
-    if body.deck then body.deck.frame:Hide() end
-    if body.inventory then body.inventory:Hide() end
-    body:SetWidth(cw)
-
-    local page = S.page or "home"
-    local h
-    if page == "home" then h = renderHome(body, cw)
-    elseif page == "vendors" then h = renderVendors(body, cw)
-    elseif page == "auctions" then h = renderAuctions(body, cw)
-    elseif page == "advanced" and not tabbed then
-        -- An earlier minor 17 may have loaded first. Keep both forms reachable.
-        h = renderScan(body,cw,addSection(body,renderBuying(body,cw),cw,L["Scan options"]))
-    elseif page == "advanced" then h = (advancedTab=="debug" and renderDebug or advancedTab=="scan" and renderScan or renderBuying)(body, cw)
-    elseif page == "ignored" then h = renderIgnored(body, cw)
-    elseif page == "profiles" then h = addIntro(body,10,cw,L["Profile management is unavailable."])
-    elseif page == "appearance" then h = renderAppearance(body, cw)
-    elseif page == "integrations/auctionator" then h = renderAuctionator(body, cw)
-    elseif page == "integrations/keepthat" then
-        h = renderIntegration(body,cw,"keepthat","keepThat",L["Enable KeepThat"],
-            db().keepThat ~= false and L["Turning this off skips auction checks but blocks merchant sales while KeepThat is loaded."] or nil)
-    elseif page == "integrations/checkthat" then
-        h = renderIntegration(body,cw,"checkthat","checkThat",L["Enable CheckThat"])
-    elseif page == "integrations/outside" then
-        h = renderIntegration(body,cw,"outside","outsideData",L["Enable outside price data"],
-            L["Use historical prices written by SellThat Companion alongside Auctionator."])
-    else h = renderAbout(body, cw) end
-
-    for _, field in pairs(body.fields or {}) do if not field.used then field.frame:Hide() end end
-    return h
+local function themeTab(after)
+    if not (T.Style() and T.tab) then return end -- Style() makes the tab on first use
+    return assert(T.tab.SettingsTab({
+        after = after,
+        strings = {
+            ["Theme"] = L["Theme"], ["Use its own theme"] = L["Use its own theme"],
+            ["Turn this off to share one theme with all compatible addons."] = L["Turn this off to share one theme with all compatible addons."],
+            ["Change settings for"] = L["Change settings for"], ["Only this addon"] = L["Only this addon"],
+            ["All compatible addons"] = L["All compatible addons"],
+            ["These settings change every compatible addon that shares this theme."] = L["These settings change every compatible addon that shares this theme."],
+            ["These settings change only the windows of this addon."] = L["These settings change only the windows of this addon."],
+            ["Size"] = L["Size"], ["Background color"] = L["Background color"], ["Background opacity"] = L["Background opacity"],
+            ["Text opacity"] = L["Text opacity"], ["Icon opacity"] = L["Icon opacity"], ["Default look"] = L["Default look"],
+        },
+    }))
 end
 
 local function cliPage(lib)
     local form
-    return function(body,width)
+    return function(body,width,view)
         if not form then
             form=assert(lib.NewForm(body,{
                 {heading=L["Commands"]},
                 {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
                 {create=function(parent)
-                    return assert(lib.NewCommandList(parent,{
-                        {"/st",L["Open the trading report."]},
-                        {"/st settings <page>",L["Open a Settings page."]},
-                        {"/st scan",L["Refresh prices from your active source."]},
-                        {"/st qs",L["Start a Quick Scan at the auction house."]},
-                        {"/st list",L["Export searches to Auctionator."]},
-                        {"/st get <key>",L["Read a setting."]},
-                        {"/st set <key> <value>",L["Change a setting."]},
-                        {"/st status",L["Check diagnostic status."]},
-                        {"/st debug on",L["Start recording. Use /st debug off to stop."]},
-                        {"/st log",L["Open the event log."]},
-                        {"/st log clear",L["Ask to clear recorded events."]},
-                    }))
-                end},
-                {heading=L["Find the right command"]},
-                {description=L["Use help to see all available commands."]},
-                {create=function(parent)
-                    return assert(lib.NewCommandList(parent,{
-                        {"/st help",L["List the available commands."]},
-                    }))
+                    return assert(lib.NewCommandList(parent,ns.Slash.ROWS))
                 end},
             }))
             form.frame:SetPoint("TOPLEFT")
         end
-        return form.Refresh(width)
+        return form.Refresh(math.min(width,view.formLayout and view.formLayout.maxWidth or width))
     end
 end
+
+-- One line under each page title.
+local HELP = {
+    home=L["Choose how to sell items and which trades to consider."],
+    vendors=L["Enable merchant review and sales, including automatic sales."],
+    auctions=L["Enable trading reports, auction tools and reminders."],
+    ignored=L["Items hidden from Sell and Buy recommendations across your account."],
+    appearance=L["Choose the theme of SellThat windows and set up the report window."],
+    advanced=L["Adjust trading rules or collect a problem report."],
+    about=L["Check the addon version, library providers and available commands."],
+}
 
 local function sharedWindow()
     local B = ns.Libraries
@@ -1309,44 +1074,79 @@ local function sharedWindow()
     for _, p in ipairs(S.PAGES) do
         pages[#pages+1] = byID[p.id] or { id=p.id, title=p.label, group=p.group }
     end
+    local function enter(id,body,view)
+        S.body, S.controls = body, {}
+        body.fields = S.controls
+        if moving and (moveOwner ~= db() or db().windowLocked == true) then endMove(false) end
+        view.OnLeave(function()
+            endMove(false)
+            if S.confirmation then S.confirmation.Close() end
+            if S.controls.profileSaveAs then S.controls.profileSaveAs.Refresh(true) end
+            S.body, S.controls = nil, {}
+            if S.page == id then S.focus = nil end
+            if ns.Preview and ns.Preview.frame then ns.Preview.frame:Hide() end
+        end,"SellThat")
+    end
+    local function wrap(id,items,render)
+        return function(body,width,view,height)
+            enter(id,body,view)
+            local extent = render(body,width,view,height)
+            track(items,view.form)
+            W.ApplyAppearance(T.Alpha("textAlpha"),T.Alpha("iconAlpha"))
+            return extent
+        end
+    end
+    local function form(id,items)
+        return wrap(id,items,assert(B.Call("NewFormPage",{id="form",title=L["SellThat"],items=items,scope=db}),id).render)
+    end
+    local build = {
+        home=homeItems, vendors=vendorItems, auctions=auctionItems, ignored=ignoredItems, about=aboutItems,
+        profiles=function() return {{description=L["Profile management is unavailable."]}} end,
+        appearance=oldLookItems,
+        ["integrations/auctionator"]=auctionatorItems,
+        ["integrations/keepthat"]=function()
+            return integrationItems("keepthat","keepThat",L["Enable KeepThat"],function()
+                return db().keepThat ~= false and L["Turning this off skips auction checks but blocks merchant sales while KeepThat is loaded."] or nil
+            end)
+        end,
+        ["integrations/checkthat"]=function() return integrationItems("checkthat","checkThat",L["Enable CheckThat"]) end,
+        ["integrations/outside"]=function()
+            return integrationItems("outside","outsideData",L["Enable outside price data"],function()
+                return L["Use historical prices written by SellThat Companion alongside Auctionator."]
+            end)
+        end,
+    }
     for i,p in ipairs(pages) do
         local id = p.id
+        p.help = HELP[id] or p.help
+        local function tabs(list,get,set)
+            pages[i] = assert(B.Call("NewTabbedPage",{id=id,title=p.title,group=p.group,scope=db,help=p.help,tabs=list,get=get,set=set}),id)
+        end
         if id == "profiles" and profilePage then
             pages[i] = profilePage
+        elseif id == "advanced" and tabbed then
+            tabs({{id="buy",title=L["Buying rules"],render=form(id,buyingItems())},
+                {id="scan",title=L["Scan options"],render=form(id,scanItems())},
+                {id="debug",title=L["Debug"],render=form(id,debugItems())}},
+                function() return advancedTab end,
+                function(tab) advancedTab, S.focus = tab, nil; S.Redraw() end)
+        elseif id == "advanced" then
+            -- An earlier minor 17 may have loaded first. Keep both forms reachable.
+            local items = buyingItems()
+            items[#items+1] = {heading=L["Scan options"]}
+            for _, item in ipairs(scanItems()) do items[#items+1] = item end
+            p.render = form(id,items)
         else
-            p.render = function(body,width,view,viewportHeight)
-                S.body = body
-                body.fields = body.fields or {}
-                if view.OnLeave then
-                    view.OnLeave(function()
-                        if S.confirmation then S.confirmation.Close() end
-                        if body.fields.profileSaveAs then body.fields.profileSaveAs.Refresh(true) end
-                        S.body, S.controls = nil, {}
-                        if S.page == id then S.focus = nil end
-                        if ns.Preview and ns.Preview.frame then ns.Preview.frame:Hide() end
-                    end,"SellThat")
-                end
-                local height = drawPage(body,width,tabbed)
-                W.ApplyAppearance(db().textAlpha/100,db().iconAlpha/100)
-                return height
-            end
-            if id == "about" and tabbed and lib.NewCommandList then
-                pages[i] = assert(B.Call("NewTabbedPage",{
-                    id=id,title=p.title,group=p.group,scope=db,
-                    help=L["Check the addon version, library providers and available commands."],
-                    tabs={{id="summary",title=L["About"],render=p.render},
-                          {id="cli",title=L["CLI"],render=cliPage(lib)}},
-                }))
-            elseif id == "advanced" and tabbed then
-                pages[i] = B.Call("NewTabbedPage",{
-                    id=id, title=p.title, group=p.group, scope=db,help=L["Adjust trading rules or collect a problem report."],
-                    tabs={{id="buy",title=L["Buying rules"],render=p.render},
-                          {id="scan",title=L["Scan options"],render=p.render},
-                          {id="debug",title=L["Debug"],render=p.render}},
-                    get=function() return advancedTab end,
-                    set=function(tab) advancedTab, S.focus = tab, nil; S.Redraw() end,
-                })
-                if not pages[i] then return end
+            local after = id == "appearance" and tabbed and themeItems()
+            local theme = after and themeTab(after)
+            if theme then
+                tabs({{id=theme.id,title=theme.title,render=wrap(id,after,theme.render)},
+                    {id="report",title=L["Report window"],render=form(id,reportItems())}})
+            elseif id == "about" and tabbed and lib.NewCommandList then
+                tabs({{id="summary",title=L["About"],render=form(id,aboutItems())},
+                    {id="cli",title=L["CLI"],render=cliPage(lib)}})
+            else
+                p.render = form(id,build[id]())
             end
         end
     end
@@ -1364,8 +1164,8 @@ local function sharedWindow()
     end
     local v = B.Widget("NewSettingsWindow","Open Refresh Close Select",{
         formLayout={headings="rule",actions="flow",maxWidth=600},
-        personalProfiles=true,
-        native=true, app=S.APP, rgb={0,0,0}, popupRgb={0,0,0}, title=L["SellThat"], addonTitle=L["Addon"], pages=pages,
+        personalProfiles=true, closeStyle=B.CloseStyle(),
+        native=true, app=S.APP, style=T.Style(), title=L["SellThat"], addonTitle=L["Addon"], pages=pages,
         icon="Interface\\AddOns\\SellThat\\Media\\icon.tga",
         scope=scope,
         undo={title=L["Undo last change"],enabled=S.CanUndo,run=S.Undo},
@@ -1413,9 +1213,7 @@ function S.Open(page, focus)
     end
     S.frame=S.shared.frame
     S.shared.Open(target)
-    local field = focusKey and S.body and S.body.fields and S.body.fields[focusKey]
-    if not field and focusKey and S.controls then field = S.controls[focusKey] end
-    if not field and focusKey and S.body and S.body.scanForm then field = S.body.scanForm.Field(focusKey) end
+    local field = focusKey and S.controls[focusKey]
     if field and field.Focus then field.Focus() end
     return "native"
 end

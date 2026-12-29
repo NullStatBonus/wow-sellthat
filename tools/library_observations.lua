@@ -8,7 +8,7 @@ for _, order in ipairs({ "before", "after" }) do
     LibStub = nil
     load("Libs/LibStub/LibStub", ns)
     local major = "LibThatThat-1.0"
-    if order == "before" then LibStub:NewLibrary(major, 21) end
+    if order == "before" then LibStub:NewLibrary(major, 22) end
     load("Libs/LibThatThat-1.0/LibThatThat-1.0", ns)
     load("Libs/LibThatThat-1.0/Versions", ns)
     load("Core/Adapter", ns)
@@ -19,7 +19,7 @@ for _, order in ipairs({ "before", "after" }) do
     end
     observe()
     if order == "after" then
-        LibStub:NewLibrary(major, 21)
+        LibStub:NewLibrary(major, 22)
         observe()
         LibStub.minors[major] = 2
         observe()

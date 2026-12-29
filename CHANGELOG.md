@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.0
+
+- New: **Theme tab.** Settings > Appearance now has the theme, colors, opacity and size in one place.
+- New: **Shared theme.** You can use one theme for all compatible addons. With the standard look, SellThat follows it. Your own look stays.
+- New: **Black theme.** Choose Black to make all windows black.
+- New: **Items held by other addons.** Another addon can stop a sale. SellThat shows its name and reason.
+- Changed: **Settings pages.** All pages have the same layout, and short number ranges have sliders.
+- Changed: **Display settings.** The minimap button, bag marks and tooltip settings are now on Home.
+- Changed: **All windows follow your look.** Settings, the log and questions now use your size, color and opacity.
+- Changed: **Commands.** `/st help` shows a list, and a wrong value shows the values that fit.
+- Changed: **Clear recording.** `/st log clear` always asks and says when the recording is cleared.
+- Changed: **Size.** The report, Settings, the log and questions can be from 25% to 250%. The vendor window keeps its size.
+- Changed: **Default opacity.** New players and reset profiles start at 100% background opacity.
+- Changed: **Your look.** Your theme, colors, opacity and size stay saved after the update.
+- Changed: **Settings icon.** The report window now has it in the title bar, next to Close.
+- Changed: **Window icons.** The settings, close, clear and arrow icons now look the same in all windows.
+- Changed: **Text opacity.** The slider now starts at 20%. A lower saved value stays until you move the slider.
+- Fixed: **Minimap tooltip.** Before, it started with the scan time. Now it starts with the name SellThat.
+
+## 1.0.2
+
+- New: **Themes.** Choose one of five color themes in Settings > Appearance. Open windows change at once.
+- Changed: **Default colors.** All windows now use the dark gray LibThatThat colors in place of black.
+- Changed: **Surface color.** Your own color stays. Pure black changes to the theme color once.
+
 ## 1.0.1
 
 - Changed: **Trade goods.** White trade goods are no longer Junk, even when auctions pay less than a merchant.

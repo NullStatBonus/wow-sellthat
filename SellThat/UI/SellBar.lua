@@ -10,7 +10,7 @@ local Bar = { MAIN_H = 40, BAND_H = 28 }
 ns.SellBar = Bar
 
 local function build(host)
-    local f,surface=ns.Libraries.Call("NewPanel",host)
+    local f,surface=ns.Libraries.Call("NewPanel",host,nil,ns.Theme.PaintedStyle())
     if not f or not surface then return end
     f:Hide()
     Bar.surface=surface
@@ -36,6 +36,7 @@ local function build(host)
     Bar.scan = W.Button(f, L["Open scan tab"], 120, function() Bar.Scan() end, 22)
     Bar.dismiss=assert(ns.Libraries.Call("NewCloseButton",f,{
         onClose=function() ns.state.dismissed=true; Bar.Refresh() end,
+        closeStyle=ns.Libraries.CloseStyle(),
     }),"dismiss")
     Bar.fallback = W.Button(f, L["SellThat"], 128, function() ns.View.Toggle() end, 22)
     return f
@@ -68,7 +69,7 @@ function Bar.Layout(B, main, band, launcher, scanBtn, noticeH)
     at(Bar.notice, 8, y, math.max(40, B - 300 + extra), noticeH)
     Bar.notice:SetWordWrap(true)
     at(Bar.scan, B - 288 + extra, y); W.Size(Bar.scan,120, 22)
-    at(Bar.dismiss, B - 164 + extra, y); Bar.dismiss:SetSize(24, 22)
+    at(Bar.dismiss, B - 164 + extra, y - 1); Bar.dismiss:SetSize(24, 24)
     at(Bar.fallback, B - 136, y); Bar.fallback:SetSize(128, 22)
     local h = (main and Bar.MAIN_H or 0) + (band and (y - (main and Bar.MAIN_H or 0) + math.max(22, noticeH) + 4) or 0)
     Bar.frame:SetHeight(math.max(1, h))
@@ -88,7 +89,6 @@ local function envelope(host)
     end
     for _, t in ipairs(ns.AHTab.List()) do take(t.button) end
     take(ns.AHTab.button)
-    take(A.Resolve("SellThatAHButton"))
     return eb, et, hb, ht
 end
 
@@ -159,7 +159,7 @@ function Bar.Refresh()
     local launcher = state == "button" or state == "none"
     local c = Bar.Content()
     Bar.current = c.row
-    local ta = (ns.Core.Settings().textAlpha or 100) / 100
+    local ta = ns.Theme.Alpha("textAlpha")
     local text = Bar.message or c.note or ""
     local band = launcher or c.reminder or (main and text ~= "")
     for _, fs in ipairs({ Bar.name, Bar.qty, Bar.profit, Bar.margin, Bar.conf, Bar.source, Bar.badges, Bar.reason, Bar.notice }) do fs:SetAlpha(ta) end
@@ -184,7 +184,7 @@ function Bar.Refresh()
     Bar.badges:SetShown(barShown and c.row ~= nil); Bar.conf:SetShown(barShown and c.row ~= nil); Bar.source:SetShown(barShown and c.row ~= nil)
     Bar.reason:SetShown(barShown and c.row == nil)
     Bar.review:SetShown(barShown and c.row ~= nil)
-    if c.row and barShown then Bar.icon:SetTexture(ns.View.ItemIcon(c.row.itemID)); Bar.icon:SetAlpha((ns.Core.Settings().iconAlpha or 100) / 100) else Bar.icon:Hide() end
+    if c.row and barShown then Bar.icon:SetTexture(ns.View.ItemIcon(c.row.itemID)); Bar.icon:SetAlpha(ns.Theme.Alpha("iconAlpha")) else Bar.icon:Hide() end
     W.SetText(Bar.sell,c.row and L["Sell next"] or L["Review"])
     if c.canSell or c.review then W.Disable(Bar.sell,nil) else W.Disable(Bar.sell,L["Unavailable"]) end
     Bar.notice:SetShown(band and text ~= "")

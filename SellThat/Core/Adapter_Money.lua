@@ -38,15 +38,13 @@ function A.InRepairMode()
     return nil
 end
 
--- Calls fn(kind, data) after the player's own money actions: "repair" (RepairAllItems; RepairItem where it exists)
+-- Calls fn(kind, data) after the player's own money actions: "repair" (RepairAllItems)
 -- and "buy" (PlaceAuctionBid on Classic Era; C_AuctionHouse.PlaceBid and ConfirmCommoditiesPurchase on Forever).
 -- For a buy, data = { itemID, name, qty } as far as the client tells (nil parts unknown). Posts are reported by
 -- the post hooks (Adapter_AH.lua). Returns the names hooked.
 function A.HookMoneyActions(fn)
     local names = {}
-    for _, name in ipairs({ "RepairAllItems", "RepairItem" }) do
-        if A.HookGlobal(name, function() fn("repair") end) then names[#names + 1] = name end
-    end
+    if A.HookGlobal("RepairAllItems", function() fn("repair") end) then names[#names + 1] = "RepairAllItems" end
     if A.HookGlobal("PlaceAuctionBid", function(listType, index)
         local name, _, count, _, _, _, _, _, _, _, _, _, _, _, _, _, itemID = A.Call("GetAuctionItemInfo", listType, index)
         fn("buy", { itemID = type(itemID) == "number" and itemID or nil, name = type(name) == "string" and name or nil,

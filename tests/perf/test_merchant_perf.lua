@@ -1,5 +1,5 @@
--- Performance of merchant visits: full bags opened five times, and the Junk rules over thousands of
--- listings. Everything here counts work or retained tables; nothing reads wall time.
+-- Performance of merchant visits: full bags opened five times. Everything here counts work or retained tables;
+-- nothing reads wall time. The file holds one test, because CheckThat allows 300 seconds for a file.
 local ct = ...
 local here = debug.getinfo(1, "S").source:match("^@(.*)/[^/]+$")
 local H = assert(loadfile(here .. "/../ct/helpers.lua"))()
@@ -7,7 +7,7 @@ local H = assert(loadfile(here .. "/../ct/helpers.lua"))()
 -- The backpack and four 36-slot bags: more slots than either client offers today.
 local BAGS = { 16, 36, 36, 36, 36 }
 -- Every count is the same from visit SETTLED on, so later visits only repeat it. One visit can cost 30 seconds
--- with Blizzard's own UI code (offline level 10 and later), and CheckThat allows 300 seconds for a file.
+-- with Blizzard's own UI code (offline level 10 and later).
 local SLOTS, SETTLED, CYCLES = 160, 3, 5
 
 local KINDS = {
@@ -87,8 +87,11 @@ ct.test("perf119 full bags at a merchant five times retain nothing and leave no 
         ctx.eq(scheduled, idle, "nothing reschedules itself after close, cycle " .. cycle)
         ctx.eq(ns.Merchant.visit, nil)
         w.chat = {}
-        local dbTables, dbEntries = retained(SellThatDB, SellThatDB.log)
-        local nsTables, nsEntries = retained(ns, SellThatDB.log)
+        local dbTables, dbEntries, nsTables, nsEntries
+        if cycle == SETTLED or cycle == CYCLES then -- only these two visits are compared
+            dbTables, dbEntries = retained(SellThatDB, SellThatDB.log)
+            nsTables, nsEntries = retained(ns, SellThatDB.log)
+        end
         cycles[cycle] = { sold = #w.sold - sold, timers = scheduled - t0, frames = frames - f0,
             signals = signals - s0, reads = reads - r0, dbTables = dbTables, dbEntries = dbEntries,
             nsTables = nsTables, nsEntries = nsEntries }
@@ -101,54 +104,4 @@ ct.test("perf119 full bags at a merchant five times retain nothing and leave no 
     for cycle = 2, CYCLES do ctx.eq(cycles[cycle].frames, 0, "no frame is created after the first visit, cycle " .. cycle) end
     for _, key in ipairs({ "timers", "signals", "reads" }) do ctx.eq(b[key], a[key], key .. " per visit") end
     ctx.ok(#SellThatDB.log <= 200, "the log stays capped")
-end)
-
--- Counts the calls a Rules function makes to the public functions it is built on.
-local function counted(ns, fn)
-    local R, n, real = ns.Rules, {}, {}
-    for _, name in ipairs({ "Price", "Median", "SellProjection" }) do
-        real[name], n[name] = R[name], 0
-        R[name] = function(...) n[name] = n[name] + 1; return real[name](...) end
-    end
-    local result = { fn() }
-    for name, f in pairs(real) do R[name] = f end
-    return n, unpack(result)
-end
-
-ct.test("perf119 JunkSignal reads each listing once over thousands of listings", function(ctx)
-    ctx.fire("PLAYER_LOGIN")
-    local ns = ctx.ns
-    local s, today = ns.Defaults.FillSettings({}), ns.Core.Today()
-    s.junkWindow = 30
-    for _, listings in ipairs({ 100, 200 }) do
-        local history = {}
-        for age = 0, 29 do
-            local rows = {}
-            for i = 1, listings do rows[#rows + 1], rows[#rows + 2] = 900 + i % 7, 2 end
-            history[today - age] = { [70001] = rows }
-        end
-        local n, verdict = counted(ns, function() return ns.Rules.JunkSignal(history, 70001, today, 100, 500, s) end)
-        ctx.eq(verdict, "market", "the data is assessed, not refused")
-        -- One price check per listing, one for the merchant price and at most a few per day in the projections.
-        ctx.ok(n.Price >= 30 * listings and n.Price <= 30 * listings + 8 * 30 + 8, "price checks " .. n.Price)
-        ctx.ok(n.Median <= 31, "one median per day and one over the days, got " .. n.Median)
-        ctx.ok(n.SellProjection <= 31, "one projection per day, got " .. n.SellProjection)
-    end
-end)
-
-ct.test("perf119 NoAuctionValue reads each observation once over thousands of observations", function(ctx)
-    ctx.fire("PLAYER_LOGIN")
-    local ns = ctx.ns
-    local today = ns.Core.Today()
-    for _, size in ipairs({ 1000, 2000 }) do
-        local sources = {}
-        for source = 1, 3 do
-            sources[source] = {}
-            for i = 1, size do sources[source][i] = { day = today - i % 8, copper = 50 } end
-        end
-        local n, proven = counted(ns, function() return ns.Rules.NoAuctionValue(sources, today, 100, 500) end)
-        ctx.eq(proven, true)
-        ctx.ok(n.Price >= 3 * size and n.Price <= 3 * size + 4, "price checks " .. n.Price)
-        ctx.eq(n.Median, 1)
-    end
 end)

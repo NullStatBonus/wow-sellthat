@@ -7,6 +7,8 @@ local available, search, lines, room = 240, 28, 26
 local function widget(name, _, options)
     if name == "NewWindow" then
         H.eq(options.compactActions, true, "compact log commands")
+        H.eq(options.style, "theme", "the log follows the theme")
+        H.eq(options.closeStyle, "glyph", "shared close icon on the log")
         return { frame=frame, Open=function() return true end, render=options.render }
     elseif name == "NewControl" then
         return { frame=frame, Refresh=function() return search end }
@@ -19,14 +21,16 @@ local function widget(name, _, options)
     end }
 end
 local log = H.load("UI/LogWindow.lua", {
-    L={}, Log={Lines=function() return {} end},
-    Libraries={Provider=function() return {} end, Widget=widget, Call=function(name, _, options)
+    L={}, Theme={Style=function() return "theme" end}, Log={Lines=function() return {} end},
+    Libraries={Provider=function() return {} end, CloseStyle=function() return "glyph" end, Widget=widget, Call=function(name, _, options)
         H.eq(name, "NewCopyWindow", "shared snapshot")
         H.eq(options.compactActions, true, "compact copy commands")
-        H.eq(options.rgb[1], 0, "the copy window uses the window color")
+        H.eq(options.rgb, nil, "no color of its own")
+        H.eq(options.style, "theme", "the copy window follows the theme")
+        H.eq(options.closeStyle, "glyph", "shared close icon on the copy window")
         return { Show=function() return true end, Close=noop }
     end, Report=function() return "versions" end},
-    Widgets={Rect=noop, Surface=noop, Opacity=noop, PopupColor=function() return {0,0,0} end},
+    Widgets={Rect=noop, Surface=noop, Opacity=noop},
 }).LogWindow
 assert(log.Open())
 local function render() return log.shared.render({}, 340, log.shared, available) end

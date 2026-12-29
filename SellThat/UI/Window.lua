@@ -17,11 +17,37 @@ local function defaultSize()
     return Window.W, Window.H
 end
 
+-- LTT keeps its own windows on the screen, but SellThat scales this one. A large size makes the frame smaller, so
+-- the content still grows. Returns how far the center can move, or nil when nothing limits the window.
+local full
+local function fit(f)
+    local size, sw, sh = ns.Theme.Alpha("reportScale"), A.ScreenSize()
+    if not (sw and sh) then f:SetScale(size); return end
+    sw, sh = sw - 16, sh - 16
+    local w, h = f:GetWidth(), f:GetHeight()
+    -- The size without the limit returns when there is room, unless the player gave the window another one.
+    if not full or math.abs(w - full.nowW) > 1 or math.abs(h - full.nowH) > 1 then full = { w = w, h = h } end
+    local nowW, nowH = full.w, full.h
+    if size > 1 then
+        local minW, minH = f:GetResizeBounds()
+        minW, minH = math.min(nowW, minW), math.min(nowH, minH)
+        size = math.max(1, math.min(size, sw / minW, sh / minH))
+        nowW, nowH = math.min(nowW, math.max(minW, sw / size)), math.min(nowH, math.max(minH, sh / size))
+    end
+    full.nowW, full.nowH = nowW, nowH
+    f:SetScale(size)
+    if math.abs(w - nowW) > .01 or math.abs(h - nowH) > .01 then f:SetSize(nowW, nowH) end
+    if size > 1 then return math.max(0, (sw / size - nowW) / 2), math.max(0, (sh / size - nowH) / 2) end
+end
+
 function Window.Position()
     local f, s = Window.frame, ns.Core.Settings()
     if not f then return end
-    f:SetScale((s.reportScale or 100) / 100)
+    local farX, farY = fit(f)
     local x, y = s.windowX, s.windowY
+    if farX and type(x) == "number" and type(y) == "number" then
+        x, y = math.max(-farX, math.min(farX, x)), math.max(-farY, math.min(farY, y))
+    end
     f:ClearAllPoints()
     if type(x) == "number" and type(y) == "number" and math.abs(x) < 100000 and math.abs(y) < 100000 then
         f:SetPoint("CENTER", nil, "CENTER", x, y)
@@ -32,8 +58,10 @@ end
 
 local function build()
     local dw,dh=defaultSize()
+    local glyphs=ns.Libraries.Glyphs()
     local v=assert(ns.Libraries.Widget("NewWindow","Open Close Refresh",{
-        title=L["SellThat"],width=dw,height=dh,
+        title=L["SellThat"],width=dw,height=dh,style=ns.Theme.PaintedStyle(),
+        controls=glyphs and {settings=function() ns.Settings.Open() end} or nil,
         render=function(body,w,view,h)
             W.Surface(view.surface)
             -- Do not steal the single report back from the native AH host.
@@ -45,6 +73,10 @@ local function build()
     }),"report window")
     local f=v.frame
     Window.shared,Window.frame=v,f
+    if not glyphs then
+        Window.gear=W.Gear(f)
+        Window.gear.frame:SetPoint("RIGHT",v.close,"LEFT",-4,0)
+    end
     local session
     local host = {
         owner = ns.Core.Settings,

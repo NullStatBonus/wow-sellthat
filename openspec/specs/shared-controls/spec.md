@@ -7,7 +7,7 @@ Keep SellThat navigation, financial details and merchant controls consistent acr
 ## Requirements
 
 ### Requirement: Shared presentation
-SellThat SHALL embed verified LibThatThat minor 20 and use compatible active widgets without delegating pricing, persistence or transactions.
+SellThat SHALL embed verified LibThatThat minor 21 and use compatible active widgets without delegating pricing, persistence or transactions.
 
 #### Scenario: Selectable live history
 - **WHEN** the active provider supports the shared history control
@@ -205,11 +205,71 @@ SellThat SHALL present Recording, Debug report and Clear with separate instructi
 - **AND** choosing CLI and returning to About retains the active profile
 
 ### Requirement: Opaque Settings background
-The Settings window SHALL use opaque black independently of appearance preferences for other windows.
+The Settings window SHALL use the color of the active theme at full opacity, independently of the player's window color and opacity.
 
 #### Scenario: Refresh Settings
 - **WHEN** a player opens Settings or changes pages
-- **THEN** the window background remains RGB (0, 0, 0) at full opacity and other windows retain their configured appearance.
+- **THEN** the window background keeps the theme color at full opacity and other windows retain their configured appearance.
+
+### Requirement: Themes
+A new player, a new profile and a reset profile SHALL start with the Classic theme at 100 percent background, text and icon opacity and size. Settings > Appearance SHALL offer Classic, the built-in LibThatThat themes and Black and save the choice in the profile. A window color that the player picked SHALL win over the theme, and one action SHALL return to the theme color. Text, fills and edges that SellThat paints SHALL use the colors of the active theme, with a contrast of at least 4.5 between text and the row color. Chart lines and item quality keep their own colors. Every amount SHALL keep its sign.
+
+#### Scenario: Choose a theme with open windows
+- **WHEN** the player chooses a theme, undoes the choice or changes the profile
+- **THEN** open windows change color without a reload
+
+#### Scenario: Old profile with the black default
+- **WHEN** a profile from before 1.0.2 has pure black as its window color
+- **THEN** it follows the theme once, and black that the player picks later stays
+
+#### Scenario: Unknown saved theme
+- **WHEN** the saved theme does not exist
+- **THEN** SellThat shows Classic and keeps the saved choice
+
+#### Scenario: Profile from before 1.1.0
+- **WHEN** a profile from an older version has no saved opacity
+- **THEN** it keeps the old default, 80 percent background, after the update, a reload and a profile switch
+
+### Requirement: Settings layout
+Every settings page SHALL be built from LibThatThat form rows, which set all edges, widths and gaps. Every page SHALL have one help line of at most 100 characters under its title. An on or off setting SHALL be a check box. A short number range SHALL have a slider and a number box, and neither SHALL refuse a value that was allowed before.
+
+#### Scenario: Slider drag
+- **WHEN** the player drags a slider
+- **THEN** each step is saved, the reports are computed once when the player lets go, and one Undo restores the value from before the drag
+
+#### Scenario: Move the report window
+- **WHEN** the player selects Move and then Cancel, opens another page, locks the position or changes the profile
+- **THEN** the saved position stays the same
+
+### Requirement: Theme tab
+Settings > Appearance SHALL show the Theme tab of LibThatThat, then a Report window tab with the sample, lock, move and reset position. The check boxes for the minimap button, bag marks and tooltip line SHALL be on Home. The tab owns theme, size, window color and the background, text and icon opacity, and no other row SHALL change the same value. The look SHALL be saved in the profile. A profile with the standard look SHALL follow the shared theme of all compatible addons after the player sets one. A profile with its own theme or look SHALL keep it until the player changes the look of all compatible addons. With a LibThatThat that has no Theme tab, SellThat SHALL show its old controls and use its old values.
+
+#### Scenario: Existing profile
+- **WHEN** a profile with a changed theme, size, color or opacity opens for the first time
+- **THEN** SellThat moves the values once, keeps the old values in the profile and looks the same after a reload and a profile switch
+
+#### Scenario: Reset look
+- **WHEN** the player selects the default look
+- **THEN** the old values do not return after a reload
+
+#### Scenario: Old commands
+- **WHEN** the player reads or sets `bgalpha`, `textalpha` or `iconalpha`
+- **THEN** the names, limits and percent units are the same as before
+
+#### Scenario: Another addon changes the shared look
+- **WHEN** another addon that shares its look changes it and SellThat has its own look
+- **THEN** SellThat does not change
+
+### Requirement: Window controls
+Every SellThat window SHALL use the title bar controls and glyphs of LibThatThat: Close at the right edge, then Settings where the window opens it. The auction house tab SHALL show the same Settings glyph at its top right. With a LibThatThat that has no shared glyphs, each window SHALL still have Close, and the report and vendor windows SHALL still open Settings.
+
+#### Scenario: Older library from another addon
+- **WHEN** another addon loads a LibThatThat without shared glyphs first
+- **THEN** every window opens and SellThat shows its own Settings icon
+
+#### Scenario: Look change during a sale
+- **WHEN** the look changes while a merchant sale runs
+- **THEN** SellThat repaints its windows and the sale continues
 
 ### Requirement: True status reply
 `/st status` SHALL give a next step that helps: no full scan request when prices are from today, a held merchant sales notice for vendors only when a loaded KeepThat cannot answer, and a missing Auctionator notice when it is not active.
@@ -218,12 +278,19 @@ The Settings window SHALL use opaque black independently of appearance preferenc
 - **WHEN** a full scan ran today
 - **THEN** the reply does not ask for a full scan
 
-### Requirement: Empty log clear
-`/st log clear` on an empty log SHALL print one line and SHALL NOT ask for confirmation.
+### Requirement: Common commands and debug report
+Commands, replies, the debug report and questions SHALL follow the commands standard of LibThatThat. `/st help` SHALL print the rows of the CLI tab. `/st log clear` SHALL ask before it clears, also when the recording is empty. Clearing SHALL remove only the recording. A wrong value SHALL get one line that names the values that fit.
 
-#### Scenario: Empty log
-- **WHEN** the log has no events
-- **THEN** reply "The log is empty."
+#### Scenario: Clear an empty recording
+- **WHEN** the player runs `/st log clear` and the recording has no events
+- **THEN** ask "Clear the recording?" and say nothing after Cancel
+
+#### Scenario: Unknown Settings page
+- **WHEN** the player runs `/st settings` with a page that does not exist
+- **THEN** reply "Unknown page. Pages:" and the page ids, and open nothing
+
+### Requirement: Windows follow the look
+Settings, the log, its copy window and every question SHALL use the theme, window color, opacity and size of the profile, the same as the report. When the text opacity is below 20 percent, these windows SHALL leave out opacity and size, so the player can read them.
 
 ### Requirement: Settings item summary names a missing price source
 When no price source is active, the Settings item summary SHALL say that Auctionator is missing and SHALL NOT ask for a full scan.
@@ -233,15 +300,15 @@ When no price source is active, the Settings item summary SHALL say that Auction
 - **THEN** the summary says that SellThat cannot find Auctionator
 
 ### Requirement: Popup color
-Menus and confirmations that Settings opens SHALL use opaque black, like the Settings window. Report menus, copy windows, the clear confirmation and the merchant sale confirmation SHALL use the player's window color. The color SHALL be read when the popup is created. Opening the report for the first time during combat SHALL call no protected function.
+Every menu, copy window and question SHALL use the player's window color, or the theme color without one, like the window that opens it. Opening the report for the first time during combat SHALL call no protected function.
 
 #### Scenario: Default color
 - **WHEN** the player has not changed the window color
-- **THEN** every SellThat menu and confirmation is black
+- **THEN** every SellThat menu and confirmation has the theme color
 
 #### Scenario: Player color
-- **WHEN** the player chose another window color before a report menu is created
-- **THEN** the menu uses that color and the Settings menus stay black
+- **WHEN** the player chooses another window color
+- **THEN** the menus and questions of the report, the log, the merchant window and Settings use that color
 
 #### Scenario: First opening in combat
 - **WHEN** the player opens the report for the first time during combat

@@ -137,6 +137,23 @@ ct.test("ST17 report retries an incomplete list without leaving partial controls
     ctx.eq(ns.View.report.page,"today")
 end)
 
+ct.test("ST17 the minimap tooltip starts with the addon's name",function(ctx)
+    ctx.fire("PLAYER_LOGIN")
+    local ns=ctx.ns
+    local map=ns.Adapter.Minimap() or CreateFrame("Frame",nil,UIParent)
+    ns.Adapter.Minimap=function() return map end
+    local b=ns.Minimap.Build()
+    b:Show()
+    for _,auctions in ipairs({true,false}) do
+        ns.db.settings.auctionsEnabled=auctions
+        local lines
+        ns.Adapter.ShowTooltip=function(_,l) lines=l end
+        b:GetScript("OnEnter")(b)
+        ctx.eq(lines[1][1],"SellThat","first line")
+        ctx.eq(lines[2][1],"No price scan on record yet.","second line")
+    end
+end)
+
 ct.test("ST17 minimap drag and clicks use the shared route with no trading side effects",function(ctx)
     ctx.fire("PLAYER_LOGIN")
     local ns=ctx.ns

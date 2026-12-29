@@ -42,6 +42,17 @@ The optional SellThat window SHALL show enabled Junk, Profitable, Held and Sold 
 - **WHEN** an item starts a quest, belongs to a quest or cannot complete its quest check
 - **THEN** block automatic, manual, shortcut and batch sales even for inactive quests.
 
+### Requirement: Items held by other addons
+SellThat SHALL ask all other addons through LibThatThat before every merchant sale and before it stages an auction stack. A keep answer, a failed answer and a question that cannot be asked SHALL block the sale. No answer SHALL NOT block it. KeepThat SHALL be left out, because its own check decides. The player SHALL see the title of the addon and its reason as plain text.
+
+#### Scenario: Answer changes after the list
+- **WHEN** an addon starts to hold an item after SellThat listed it for sale
+- **THEN** the sale or the staging stops and the item shows as held
+
+#### Scenario: Older library
+- **WHEN** the active LibThatThat has no messages between addons
+- **THEN** sales work as before
+
 ### Requirement: Safe merchant sales
 SellThat SHALL recheck the open merchant, stack identity, count, value and protections before every sale. Explicit keeps, ignored and protected items and an unresponsive loaded KeepThat SHALL block all sales. The window SHALL offer no sale during checks.
 

@@ -44,15 +44,28 @@ ct.test("both hosts show Sell, Buy to resell, Finance and Settings at the design
     sweep(ctx, au)
     local function check(v, label)
         local W = v.width
-        ctx.eq(v.settingsIcon.buttons[1].tip, "Settings", label .. ": Settings label")
         ctx.eq(ctx.ns.Widgets.Control(v.liveButton).GetText(), "Live Changes", "current header action")
         ctx.eq(ctx.ns.Widgets.Control(v.quickScanButton).GetText(), "Quick Scan", "scan action")
         ctx.ok(left(v.quickScanButton) + v.quickScanButton:GetWidth() <= left(v.liveButton), "scan clears live")
-        ctx.ok(left(v.liveButton) + v.liveButton:GetWidth() <= left(v.setButton), "live clears settings")
-        ctx.eq(left(v.setButton), W - 32, label .. ": Settings x")
-        ctx.eq(top(v.setButton), 2, label .. ": Settings y")
-        ctx.eq(v.setButton:GetWidth(), 24, label .. ": Settings width")
-        ctx.eq(v.setButton:GetHeight(), 28, label .. ": Settings height")
+        if v.host == "ah" then
+            ctx.ok(v.setButton:IsVisible(), "the tab has its own gear")
+            ctx.ok(math.abs(v.setButton:GetLeft() - v.liveButton:GetRight() - 4) < .01, "live clears settings")
+            ctx.eq(v.setButton.glyph.name, "settings", "the shared gear")
+            ctx.ok(math.abs(v.frame:GetRight() - v.setButton:GetRight() - 4) < .01, label .. ": Settings x")
+            ctx.ok(math.abs(v.frame:GetTop() - v.setButton:GetTop() - 4) < .01, label .. ": Settings y")
+            ctx.eq(v.setButton:GetWidth() .. "x" .. v.setButton:GetHeight(), "24x24", label .. ": Settings size")
+        else
+            local shared = ns.Window.shared
+            local gear, close, title = shared.controls.buttons.settings, shared.close, shared.surface.accent
+            ctx.ok(gear:IsVisible() and not v.setButton:IsVisible(), "one gear, in the title bar")
+            ctx.eq(ns.Window.gear, nil, "no own gear")
+            ctx.ok(math.abs(close:GetLeft() - gear:GetRight() - 4) < .01, "4 units left of the close button")
+            ctx.ok(gear:GetBottom() >= title:GetTop(), "above the line under the title")
+            ctx.eq(left(v.liveButton) + v.liveButton:GetWidth(), W - 8, "the buttons use the free place")
+            gear:Click()
+            ctx.ok(ns.Settings.IsShown(), "the gear opens Settings")
+            ns.Settings.shared.Close()
+        end
         for i,title in ipairs({"Today","Sell","Buy to Resell","Buy to Vendor","Finance"}) do
             ctx.eq(v.navRows[i].title,title,label.." navigation")
         end

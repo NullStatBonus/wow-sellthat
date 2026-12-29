@@ -127,9 +127,9 @@ ct.test("LTT Profiles one operation per approval and native Save As across reloa
     prices[4306] = "20796:500"
     S.Open("home")
     local shell = S.shared
-    ctx.ok(S.body.deck and S.body.deck.frame:IsVisible(), "shared presets")
+    ctx.ok(S.controls.deck and S.controls.deck.frame:IsVisible(), "shared presets")
     local old = C.Settings().minProfit
-    S.body.deck.buttons[3]:Click()
+    S.controls.deck.buttons[3]:Click()
     ctx.ok(S.CanUndo())
     shell.Select("advanced")
     local save = S.controls.profileSaveAs.inputs.value
@@ -450,8 +450,8 @@ ct.test("LTT diagnostics keep filtered copy and clear separate",function(ctx)
         ctx.slash("/st debug on")
         ctx.slash("/st status")
         ctx.eq(#ctx.said(),said+3)
-        ctx.ok(ctx.said()[said+1]:find("paused",1,true))
-        ctx.ok(ctx.said()[said+2]:find("continuous",1,true))
+        ctx.ok(ctx.said()[said+1]:find("Debug recording is off.",1,true))
+        ctx.ok(ctx.said()[said+2]:find("Debug recording is on. Type /st log to see the report.",1,true))
         ctx.ok(ctx.said()[said+3]:find("Vendors",1,true))
         ctx.eq(#db.log,1)
         ctx.eq(#ctx.sent(),0)
@@ -493,7 +493,7 @@ ct.test("LTT field form advances exact coin edits and keeps hidden budgets uncha
     s.minProfit = 18025
     S.Open("advanced","minProfit")
     local body = S.body
-    ctx.ok(not body.scanForm or not body.scanForm.frame:IsVisible())
+    ctx.ok(not S.controls.flipQty)
     local row = body.fields.minProfit
     row.arrows.silver.down:Click()
     ctx.eq(s.minProfit,17925)
@@ -525,7 +525,7 @@ ct.test("LTT status and command edits match mode, provider and Settings", functi
     ctx.eq(s.minProfit,14225)
     S.SetValue("minProfit",0)
     reply("get minprofit",ns.Format.Coins(0))
-    reply("set minprofit -1g","not accepted")
+    reply("set minprofit -1g","Wrong value. Use 5g, 50s.")
     ctx.eq(s.minProfit,0)
     for _,mode in ipairs({{true,true,"Vendors and Auction House"},{true,false,"Vendors only"},
                           {false,true,"Auction House"},{false,false,"Both features are off"}}) do

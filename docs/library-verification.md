@@ -1,5 +1,21 @@
 # SellThat library integration evidence
 
+## LibThatThat 21
+
+SellThat 1.1.0 embeds [LibThatThat 1.0.21](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.21) for issue 17.
+
+Generate the files from a clean checkout of the tag with `python3 tools/embed.py <new directory> --revision 2868f3500c24a45bf3325809611cee1a9c581f17`. Copy the result over `SellThat/Libs` and do not edit it. G6.10 checks the inventory.
+
+| Digest | SHA-256 |
+|---|---|
+| LTT | `dfe099cb028ce00de70d0a030cbb705d3908d2154b1603730e9826d5950b33a7` |
+| Versions | `8535355b82169a5bf59e5ddbdcc804b3b48fff1e8215d6534cadc707aa2342d2` |
+| Inventory | `a42bfa54a224a87bc031cebc9de283b06d3ab4285fc128165362113f6f87e587` |
+
+- The Theme tab needs minor 21. With an older active library, SellThat shows its old controls and reads its old values. `tests/ct/test_theme_sharing.lua` covers both.
+- Window controls and arrows use the shared glyphs. They came late in minor 21, so SellThat looks for the function and not for the number. With an older active copy it keeps its own gear. `tests/ct/test_window_glyphs.lua` covers both.
+- Not checked in a live client: the Theme tab, and a shared theme with another addon.
+
 ## LibThatThat 20
 
 SellThat 0.39.2 embeds [LibThatThat 1.0.20](https://github.com/NullStatBonus/wow-libthatthat/tree/v1.0.20) for old issue 126. The screens and boundaries in the minor 17 section below still apply.
@@ -13,7 +29,7 @@ Generate the files from a clean checkout of the tag with `python3 tools/embed.py
 | Inventory | `1fbcc9a9c718add13997dcd1d70d5907873da10a1a816e5062cb54d5a1841c58` |
 
 - The minimum provider stays at minor 17. The embedded copy makes the active minor 20 or newer.
-- `rgb` and `popupRgb` are read when a popup is created. A new window color reaches an existing popup after a reload.
+- From 1.1.0, SellThat passes no `rgb` or `popupRgb`. Popups take the window color from the style of their window.
 - A test client once blocked `SetPropagateKeyboardInput` when the report opened for the first time in combat. The library copy came from another test addon. `tests/ct/test_popup_color.lua` covers this path.
 - Not checked in a live client: the new popup colors, and mixed copies from several addons.
 

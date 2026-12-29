@@ -1,14 +1,10 @@
 //! The Data Source card: which plugin is in use, what it may reach and what the player must do next.
-use super::CompanionApp;
+use super::{theme::Theme, CompanionApp};
 use crate::model::now_unix;
 use crate::plugin::Manifest;
 use crate::plugins::{Status, Store};
 use crate::syncable_markets;
-use eframe::egui::{self, Color32, RichText, Ui};
-
-const MUTED: Color32 = Color32::from_rgb(160, 156, 148);
-const WARN: Color32 = Color32::from_rgb(243, 223, 176);
-const BAD: Color32 = Color32::from_rgb(255, 184, 168);
+use eframe::egui::{self, RichText, Ui};
 
 impl CompanionApp {
     /// Reads the plugins folder and the saved choice again.
@@ -58,6 +54,7 @@ impl CompanionApp {
     }
 
     pub(super) fn source_card(&mut self, ui: &mut Ui) {
+        let theme = Theme::of(&self.cfg.theme);
         let status = self.status();
         ui.horizontal_wrapped(|ui| {
             if status != Status::NoPlugin {
@@ -86,21 +83,21 @@ impl CompanionApp {
         match &status {
             Status::NoPlugin => {
                 ui.label("No data source plugin is installed.");
-                ui.label(RichText::new("A plugin tells the Companion where to read auction prices. Put its folder in the plugins folder, then select Look again. Prices already in the game stay.").color(MUTED));
+                ui.label(RichText::new("A plugin tells the Companion where to read auction prices. Put its folder in the plugins folder, then select Look again. Prices already in the game stay.").color(theme.muted));
             }
             Status::Choose => {
-                ui.label(RichText::new("Choose a plugin to see its web hosts. Nothing goes online until you allow it.").color(MUTED));
+                ui.label(RichText::new("Choose a plugin to see its web hosts. Nothing goes online until you allow it.").color(theme.muted));
             }
             Status::Broken(e) => {
-                ui.label(RichText::new(format!("This plugin cannot be used. {e}")).color(BAD));
-                ui.label(RichText::new("Ask the plugin author for a corrected version.").color(MUTED));
+                ui.label(RichText::new(format!("This plugin cannot be used. {e}")).color(theme.error));
+                ui.label(RichText::new("Ask the plugin author for a corrected version.").color(theme.muted));
             }
             _ => {}
         }
         let shown = self.picked.as_deref().and_then(|id| self.view.as_ref().ok()?.manifest(id)).cloned();
         if let Some(m) = shown {
             egui::Grid::new("plugin_info").num_columns(2).spacing([12.0, 3.0]).show(ui, |ui| {
-                let name = |ui: &mut Ui, s: &str| ui.label(RichText::new(s).color(MUTED));
+                let name = |ui: &mut Ui, s: &str| ui.label(RichText::new(s).color(theme.muted));
                 name(ui, "Version");
                 ui.label(&m.version);
                 ui.end_row();
@@ -136,19 +133,19 @@ impl CompanionApp {
                     });
                 }
                 Status::Changed(_) => {
-                    ui.label(RichText::new("This plugin changed its web hosts. Syncs are off until you allow them.").color(WARN));
+                    ui.label(RichText::new("This plugin changed its web hosts. Syncs are off until you allow them.").color(theme.warning));
                     if ui.button("Allow new hosts").clicked() {
                         self.allow(&m);
                     }
                 }
                 Status::OtherGame => {
-                    ui.label(RichText::new(format!("{} has no Classic Era data. Choose WoW Forever.", m.name)).color(WARN));
+                    ui.label(RichText::new(format!("{} has no Classic Era data. Choose WoW Forever.", m.name)).color(theme.warning));
                 }
                 _ => {}
             }
         }
         if let Some(e) = &self.last_error {
-            ui.label(RichText::new(e).color(BAD));
+            ui.label(RichText::new(e).color(theme.error));
         }
     }
 }

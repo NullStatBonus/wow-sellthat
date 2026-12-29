@@ -10,12 +10,13 @@ Read down the page in this order. Quoted text is visible copy.
 
 | Label | Control and one-line help or output |
 |---|---|
-| Features | Vendors and Auction House share a row at standard width and stack on narrow screens. |
+| Features | One check box each for Vendors and Auction House. |
 | Strategy | Three preset cards. “Choose goals for selling and buying.” |
 | Result | One summary sentence, e.g. “8 of 33 bag items qualify for a projected 12g.” |
 | Buying limit | Read-only. “Your buying limit is 5% of carried gold (43s).” In fixed mode show the coin amount alone. |
-| Show in report | Button. “Inspect qualifying items in the Sell report.” |
-| Edit in Advanced | Button. “Change one goal at a time.” Focus the first Buying rules field. |
+| Show in report | Button. Opens the Sell report. |
+| Edit in Advanced | Button beside it. Focus the first Buying rules field. |
+| Display | Check boxes for the minimap button, bag marks and tooltip line. |
 
 Show Strategy and the result preview when Auction House is on. Show **Custom** as its read-only current value after an individual goal edit. Selecting a named strategy saves all four values and share mode in one change.
 
@@ -39,7 +40,7 @@ Group the sell bar, shopping list, staging, tab and scan reminder here. Show the
 
 ## Advanced
 
-Use two underlined tabs, **Buying rules** and **Scan options**. Open the tab that contains the requested field. Display only the active budget input in Buying rules. Scan policy applies across the report, independently of optional Auctionator actions.
+Use three underlined tabs, **Buying rules**, **Scan options** and **Debug**. Open the tab that contains the requested field. Display only the active budget input in Buying rules. Scan policy applies across the report, independently of optional Auctionator actions.
 
 | Section | Label | Control | Visible help |
 |---|---|---|---|
@@ -47,10 +48,10 @@ Use two underlined tabs, **Buying rules** and **Scan options**. Open the tab tha
 | | Profit per stack | Money input | “Set the smallest gain per stack after fees and cost.” |
 | | Profit per 1g of cost | Money input | “At 20s per gold, a 2g cost must earn at least 40s.” |
 | | Buying limit | Select | “Choose a share of carried gold or a fixed amount.” |
-| | Percent of carried gold | Percent input | “Limit one scan’s purchases to this share of your gold.” |
+| | Percent of carried gold | Slider with a number box, 0–100% | “Limit one scan’s purchases to this share of your gold.” |
 | | Amount to spend | Money input | “Limit one scan’s purchases to this amount.” |
-| Scan options | Look back this many days | Integer slider, 1–30 | “Use daily prices from this period to find the usual price.” |
-| | Maximum price age in days | Integer slider, 0–21 | “Zero uses today’s prices only.” |
+| Scan options | Price history to use | Integer slider, 1–30 | “Use daily prices from this period to find the usual price.” |
+| | Maximum price age | Integer slider, 0–21 | “Zero uses today’s prices only.” |
 | | Units to plan per purchase | Integer input, 1–1,000 | “Use this quantity when the scan omits stock.” |
 | | Minimum items for a full scan | Integer input, 1–100,000 | “Count the scan as full after this many items have prices today.” |
 | | Auction house fee | Select | “Automatic uses 15% when the house is unknown.” |
@@ -70,13 +71,17 @@ Link directly to each provider under Integrations. Open Auctionator for the grou
 | CheckThat | **Enable CheckThat**, status and reporting availability. | Reporting requires an active provider with a Report function. A failed provider cannot report, even if the switch is on. |
 | Outside price data | Show availability on the index and detail page. For old data, show the age and the same refresh instruction as chat. | The existing reminder threshold determines staleness. |
 
-For an optional addon that is off, leave its Enable checkbox operable. Hide dependent options and label its status “Off.” When enabled but unavailable, disable dependent controls and give the reason. Keep text readable in both states. A session failure takes precedence over detection. Show the effect on the page and keep diagnostics in the log.
+For an optional addon that is off, leave its Enable checkbox operable. Hide dependent options and label its status “Turned off.” When enabled but unavailable, disable dependent controls and give the reason. Keep text readable in both states. A session failure takes precedence over detection. Show the effect on the page and keep diagnostics in the log.
 
 ## Ignored items
 
 Restore one item immediately. For **Restore all**, use the shared confirmation with the current account-wide count. Cancel or leaving the page preserves the list. If membership changes before confirmation, require a fresh review even when the count stays the same. Restoring items does not start a sale.
 
 ## Presentation
+
+LTT form rows set every edge, width and gap. Pages are 600 wide at most, rows are 8 apart and a heading has 24 above it. Put one help line of at most 100 characters under the page title and never repeat it in the page. Use a check box for on and off. Use a slider with a number box for short ranges and a number box alone for long ranges. Put units after the value. Integration pages start with **Status** and **Available**, **Not installed** or **Turned off**, then the check box, then the details. Price data that is too old says **Stale**. An addon that is present but does not work says **Failed** or **Unavailable**.
+
+Appearance has the **Theme** tab of LTT and a **Report window** tab with **Show sample**, **Lock position**, **Move** and **Reset position**. During a move, **Done** saves the position. **Cancel**, a page change, a lock or another profile restores it.
 
 All launchers select a page in one LTT settings window. Start with Home. End the Addon section with Advanced, Profiles and About. Use public feature and integration pages, appearance controls, an inert preview and one shared Profiles page. SellThat validates and stores settings. LTT supplies a single confirmation for profile actions. A failed page offers Retry and leaves saved settings unchanged.
 
@@ -99,7 +104,7 @@ See the [approved flow inventory and checks](library-verification.md#libthatthat
 | `minPoints`, `minProfit`, `minMarginBp` | Advanced › Buying rules |
 | `budgetBp`, `budgetCopper` | Advanced › Buying rules › Buying limit |
 | `windowDays`, `maxAgeDays`, `flipQty`, `scanMin`, `house` | Advanced › Scan options |
-| `mask`, `tooltip`, `minimap` | Appearance |
+| `mask`, `tooltip`, `minimap` | Home › Display |
 | `surface`, `bgAlpha`, `textAlpha`, `iconAlpha` | Appearance |
 | `sellBar`, `autoList`, `staging`, `ahTab`, `scanRemind`, `remindHours` | Auction House |
 

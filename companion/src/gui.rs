@@ -1,5 +1,6 @@
 mod background;
 mod source;
+mod theme;
 
 use crate::aggregate::{normalize_and_aggregate, MAX_HISTORY_DAYS};
 use crate::finance_export::{export_finance_files, ExportFormat, ExportKind};
@@ -12,7 +13,8 @@ use crate::plugins::{begin_sync, fetch, View};
 use crate::refresh::{Refresh, State};
 use crate::{syncable_markets, write_datasets, NO_CLASSIC_ERA};
 use anyhow::Result;
-use eframe::egui::{self, Color32, RichText, Rounding, Stroke, Vec2};
+use eframe::egui::{self, RichText, Rounding, Stroke, Vec2};
+use theme::Theme;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
@@ -49,6 +51,8 @@ pub struct CompanionApp {
     export_format: ExportFormat,
     export_status: Option<String>,
     config_dirty: bool,
+    /// The theme that the window shows now.
+    shown_theme: Option<Theme>,
     /// The installed plugins, or why they cannot be read.
     view: std::result::Result<View, String>,
     /// The plugin selected in the list. The player may not have allowed it yet.
@@ -80,6 +84,7 @@ impl CompanionApp {
             export_format: ExportFormat::Csv,
             export_status: None,
             config_dirty: false,
+            shown_theme: None,
             view: Err(String::new()),
             picked: None,
             last_error: None,
@@ -327,9 +332,12 @@ impl eframe::App for CompanionApp {
         let prev_output = self.cfg.output_path.clone();
         let prev_sv = self.cfg.saved_vars_path.clone();
 
-        let gold = Color32::from_rgb(240, 192, 90);
-        let muted = Color32::from_rgb(160, 156, 148);
-        let green = Color32::from_rgb(74, 222, 128);
+        let theme = Theme::of(&self.cfg.theme);
+        if self.shown_theme != Some(theme) {
+            theme.show(ctx);
+            self.shown_theme = Some(theme);
+        }
+        let (gold, muted, green) = (theme.heading, theme.muted, theme.success);
 
         egui::TopBottomPanel::top("header").show(ctx, |ui| {
             ui.add_space(6.0);
@@ -352,9 +360,9 @@ impl eframe::App for CompanionApp {
                     let btn = egui::Button::new(
                         RichText::new(if self.syncing { "Syncing..." } else { "Sync Now" })
                             .strong()
-                            .color(Color32::WHITE),
+                            .color(theme.command_ink()),
                     )
-                    .fill(Color32::from_rgb(165, 45, 36))
+                    .fill(theme.command)
                     .min_size(Vec2::new(112.0, 28.0));
                     let why = self.not_ready();
                     if ui.add_enabled(!self.syncing && why.is_none(), btn).clicked() {
@@ -386,10 +394,10 @@ impl eframe::App for CompanionApp {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 // Market Selection & Multi-Market Profiles Card
                 egui::Frame::none()
-                    .fill(Color32::from_rgb(19, 21, 27))
+                    .fill(theme.row)
                     .stroke(Stroke::new(
                         1.0_f32,
-                        Color32::from_rgba_unmultiplied(212, 162, 60, 100),
+                        theme.selection,
                     ))
                     .rounding(Rounding::same(6.0))
                     .inner_margin(12.0)
@@ -587,10 +595,10 @@ impl eframe::App for CompanionApp {
 
                 // Sources Card
                 egui::Frame::none()
-                    .fill(Color32::from_rgb(19, 21, 27))
+                    .fill(theme.row)
                     .stroke(Stroke::new(
                         1.0_f32,
-                        Color32::from_rgba_unmultiplied(255, 255, 255, 22),
+                        theme.edge,
                     ))
                     .rounding(Rounding::same(6.0))
                     .inner_margin(12.0)
@@ -604,8 +612,8 @@ impl eframe::App for CompanionApp {
                 ui.add_space(10.0);
 
                 egui::Frame::none()
-                    .fill(Color32::from_rgb(19, 21, 27))
-                    .stroke(Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 255, 255, 22)))
+                    .fill(theme.row)
+                    .stroke(Stroke::new(1.0_f32, theme.edge))
                     .rounding(Rounding::same(6.0))
                     .inner_margin(12.0)
                     .show(ui, |ui| {
@@ -619,10 +627,10 @@ impl eframe::App for CompanionApp {
 
                 // Finance CSV / TSV Export Card
                 egui::Frame::none()
-                    .fill(Color32::from_rgb(19, 21, 27))
+                    .fill(theme.row)
                     .stroke(Stroke::new(
                         1.0_f32,
-                        Color32::from_rgba_unmultiplied(255, 255, 255, 22),
+                        theme.edge,
                     ))
                     .rounding(Rounding::same(6.0))
                     .inner_margin(12.0)
@@ -704,7 +712,7 @@ impl eframe::App for CompanionApp {
                 if let Some(summary) = &self.last_summary {
                     ui.add_space(10.0);
                     egui::Frame::none()
-                        .fill(Color32::from_rgba_unmultiplied(74, 222, 128, 22))
+                        .fill(theme::mix(theme.surface, theme.success, 0.12))
                         .stroke(Stroke::new(1.0_f32, green))
                         .rounding(Rounding::same(6.0))
                         .inner_margin(10.0)
@@ -733,9 +741,23 @@ impl eframe::App for CompanionApp {
                 }
 
                 ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    ui.label("Theme");
+                    let before = self.cfg.theme.clone();
+                    egui::ComboBox::from_id_salt("theme").selected_text(theme::title(&before)).show_ui(ui, |ui| {
+                        for (id, title) in [(theme::CLASSIC, "LTT Classic")].into_iter().chain(theme::THEMES.map(|t| (t.0, t.1))) {
+                            ui.selectable_value(&mut self.cfg.theme, id.to_owned(), title);
+                        }
+                    });
+                    if self.cfg.theme != before {
+                        save_config(&self.cfg);
+                    }
+                });
+
+                ui.add_space(10.0);
                 ui.label(RichText::new("SYNC LOG").small().strong().color(gold));
                 egui::Frame::none()
-                    .fill(Color32::from_rgb(12, 13, 17))
+                    .fill(theme.row)
                     .rounding(Rounding::same(5.0))
                     .inner_margin(8.0)
                     .show(ui, |ui| {
@@ -792,14 +814,7 @@ pub fn run_gui() -> Result<()> {
     eframe::run_native(
         "SellThat Companion",
         options,
-        Box::new(move |cc| {
-            // Configure SellThat obsidian-and-gold dark palette once at startup.
-            let mut visuals = egui::Visuals::dark();
-            visuals.panel_fill = Color32::from_rgb(11, 12, 15);
-            visuals.window_fill = Color32::from_rgb(16, 18, 24);
-            visuals.widgets.noninteractive.bg_fill = Color32::from_rgb(20, 23, 30);
-            cc.egui_ctx.set_visuals(visuals);
-
+        Box::new(move |_| {
             Ok(Box::new(CompanionApp::new()))
         }),
     )

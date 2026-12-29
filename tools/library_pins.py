@@ -49,7 +49,7 @@ def observations():
     return {
         "presentation": presentation(),
         "package": hashlib.sha256(package.encode()).hexdigest(),
-        "generated": digest(LIB / "Versions.lua") == "4f3fba414c6f6bfbf38d42e86d935787788c06b56e1a520778c67b8d2b9efd7f",
+        "generated": digest(LIB / "Versions.lua") == "8535355b82169a5bf59e5ddbdcc804b3b48fff1e8215d6534cadc707aa2342d2",
         "runtime": [line.split("\t") for line in output.splitlines()],
     }
 

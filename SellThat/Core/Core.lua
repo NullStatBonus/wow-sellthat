@@ -591,7 +591,8 @@ function Core.SettingChanged(key)
         syncAuctions(s)
         if s.auctionsEnabled then Core.Sweep() end
     end
-    if ns.Merchant and key ~= "auctionsEnabled" and (key == "vendorsEnabled" or key == "merchantWindow" or ns.Merchant.visit) then
+    if ns.Merchant and ns.Theme and (key == "theme" or ns.Theme.LOOK[key]) then ns.Merchant.Repaint() -- colors never stop a sale
+    elseif ns.Merchant and key ~= "auctionsEnabled" and (key == "vendorsEnabled" or key == "merchantWindow" or ns.Merchant.visit) then
         ns.Merchant.SettingsChanged()
     end
     if key == "ahTab" and ns.AHTab and ns.AHTab.SetEnabled then ns.AHTab.SetEnabled(s.auctionsEnabled ~= false and s.ahTab ~= false) end
@@ -678,11 +679,12 @@ function Core.Refresh()
         if r.kind == "sell" then
             local lock = ns.KeepThat.AuctionLock(r.itemID)
             r.hoard, r.protectionUnknown = lock == "keep", lock == "offline"
+            r.hold = not lock and ns.OtherAddons.Hold(r.itemID) or nil
         end
         local ignored = Core.IsIgnored(r.itemID)
         if r.qualifies then
             Core.Rate(r, s, snap.prices[r.itemID])
-            r.shown = s.auctionsEnabled ~= false and not r.conf.hide and not r.hoard and not r.protectionUnknown and not ignored
+            r.shown = s.auctionsEnabled ~= false and not r.conf.hide and not r.hoard and not r.protectionUnknown and not r.hold and not ignored
         elseif r.profit or r.kind == "sell" then
             Core.Rate(r, s, snap.prices[r.itemID])
         end
@@ -2372,6 +2374,7 @@ function Core.OnLogin()
         A.Print(ns.OutsideData.MissingAdvice())
         ns.Log.Record("reminder", "outside data missing")
     end
+    ns.Theme.Style() -- Joins LTT's shared theme now, so a change in another addon arrives before a window opens.
     ns.Log.Record("core", "login")
 end
 

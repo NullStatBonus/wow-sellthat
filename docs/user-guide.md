@@ -22,7 +22,7 @@ Use **Home** to switch features on or off, choose a strategy and preview your re
 |---|---|
 | `/st settings vendors` | Merchant window, automatic Junk sales, receipts, tabs and sale confirmation. Under **Sale protection**, expand **Junk protection** to adjust the thresholds. |
 | `/st settings auctions` | Sell bar, Auction House tab, scan reminders, staging and shopping lists |
-| `/st settings appearance` | Minimap button, bag marks, tooltip, colors and opacity |
+| `/st settings appearance` | Theme, colors, size and opacity, and the report window |
 | `/st settings advanced` | Buying rules and scan options |
 | `/st settings ignored` | Restore one item or confirm the account-wide count before restoring all. No items are sold. |
 | `/st settings integrations` | Open Auctionator. Choose any provider under **Integrations** to see its status and settings. |
@@ -35,7 +35,7 @@ Use **Home** to switch features on or off, choose a strategy and preview your re
 
 Gold, silver and copper icons identify amounts. In Settings, type each amount separately. Silver and copper each accept 0 to 99. An arrow changes only its own field. For example, changing 1 gold, 80 silver and 25 copper to 42 silver keeps the gold and copper. **Undo last change** restores the original amount. Slash commands still accept text such as `1g 42s 25c`.
 
-Use `/st status` to check which features are on and what you can do next. You can also toggle either mode from chat.
+Use `/st status` to check which features are on and what you can do next. `/st get` lists every setting. A value that does not fit gets a reply with the values that do. You can also toggle either mode from chat.
 
 ```text
 /st set auctionsenabled off
@@ -198,7 +198,7 @@ Open **Finance** in `/st` to compare **Both** sources. Open it in the SellThat a
   - `/st set maxcancelsperday 2`, `/st set minundercutbp 100`, `/st set mincanceldepth 2` (tune anti-churn cancel guards).
   - `/st set requiresupply off` (show Buy items with an unknown listed count while Companion data is current).
 - **Advanced** — Use **Scan options** for price history, scan size and auction fees. Under **Buying rules**, edit gold, silver and copper together. Press Enter to save the whole amount or Escape to discard your edit. Use **Undo** to reverse a change before closing Settings. The price reference changes the comparison in item details. It leaves buying rules and vendor protections unchanged.
-- **Appearance and Report position** — Change report scale from 75% to 125%. Move the preview and select **Done** to save its position. Use **Reset position** to center the report for the active profile. New profiles start at 80% pure black background, and background, text, and icon or chart opacity adjust independently.
+- **Appearance and Report position** — Settings → Appearance → **Theme** has the theme, size, window color and opacity. Size goes from 25% to 250%. It changes the report, Settings, the log and questions. The vendor window and the sell bar keep their size. You can share one theme with all compatible addons. With the standard look, SellThat follows a shared theme that you set in any of them. Your own theme or look stays until you choose **All compatible addons** and change something there. On the **Report window** tab, select **Move**, drag the sample and select **Done** to save its position. Use **Reset position** to center the report for the active profile. Choose a **Theme** to change the colors of all SellThat windows at once. Your own surface color wins over the theme. Select **Use theme color** to go back. New profiles start with the Classic theme at 100% background opacity. Profiles from before 1.1.0 keep their look, and background, text, and icon or chart opacity adjust independently.
 - **SellThat Companion** — Launch **SellThat Companion**, pick your `Interface/AddOns` folder, choose your market, choose a data source plugin under **Data Source**, and click **Sync Now**. The Companion has no data source of its own. Without a plugin, prices already in the game stay. The plugin sets the shortest time between syncs, and the wait grows after failed syncs. Companion atomically writes the sibling `SellThat_Data` addon so SellThat updates never erase your history. Type `/reload` in game to load updated prices. See [companion/README.md](../companion/README.md) for `watch`, `export`, and offline analytics CLI commands.
 - **Background refresh** — In the Companion, turn on **Refresh prices in the background** and choose how often. It works with the window closed and after a restart. Type `/reload` or log in to load the new prices. Turn it off before you delete the Companion. See the [Companion README](../companion/README.md#background-refresh).
 
@@ -210,6 +210,7 @@ If a settings page fails, select **Retry** to load it again. Your saved settings
 
 If a sale confirmation cannot open, the batch is cancelled. Reopen the merchant and review a new selection before approving it.
 
+- **Held by another addon** — Another addon asked SellThat to keep the item, or it could not check the item. Select the row to read the reason. Change it in that addon.
 - **Junk items are going to Held** — Read the reason in the row: gear option, appearance, tool, ammo or crafting item, equipment set, verified demand, sustained value, a check that is not ready or a KeepThat lock. You can sell unlocked items one by one from Held. The support summary counts the reasons of your last visit.
 - **Non-Junk stacks stay in Held even after syncing Companion** — Non-Junk items need a quote from today (`age 0`) plus at least 3 price days (or your strategy's `Price days needed`), vendor payout above both today's auction net and the 14-day high, and positive profit above recorded purchase cost. Run an Auctionator Full Scan or sync **SellThat Companion** today and `/reload`, and verify that your purchase cost was recorded for all units in your bags.
 - **Auto-sell Junk did not run** — Verify both **Vendors** and **Auto-sell Junk on open** are enabled in `/st settings`, you are out of combat, and **KeepThat** (if installed) is up to date and active.
@@ -224,13 +225,13 @@ If a sale confirmation cannot open, the batch is cancelled. Reopen the merchant 
 - **Buy to Resell is empty** — Check your **Buying limit** on Home (remember each item is capped at 20% of scan budget), check the *Other scan results* disclosure, or run an Auctionator Full Scan or Companion sync. While Companion data is current, **Require market supply count** hides items whose listed count is unknown. Data is current when its export day is no older than **Maximum price age in days**. An item with an older price day has no count. Older data hides nothing.
 - **Held says "Price days: 1 of 3"** — SellThat saw a price on 1 day and needs 3. Scan on more days, switch to **Starter** (3 days), or sync up to 90 days of history with **SellThat Companion**. The price days needed cannot exceed **Vendor history (days)**.
 - **SellThat cannot find Auctionator** — Enable Auctionator. No price source is active without it, unless SellThat Companion data is loaded.
-- **Minimap button is missing** — Run `/st set minimap on` or enable **Show minimap button** under **Settings → Appearance**.
+- **Minimap button is missing** — Run `/st set minimap on` or enable **Show the minimap button** under **Settings → Home**.
 
 ### Diagnostics, Library Versions, and Log Copies
 
 - **About → Libraries** — Compare the packaged LibThatThat version with the active version. Another addon may supply a newer version. Open **CLI** for commands and help.
-- **Diagnostic log (`/st log`)** — Type `/st log`. SellThat keeps the latest 200 events in account history. Search to filter the list. **Support summary** shows versions, feature status and diagnostic counts. **Visible events** opens a preview of recognized login, sweep and audit events in the current results. It omits other events and private details. Review the preview, then press Ctrl+C to copy. No command sends this text to another player.
+- **Diagnostic log (`/st log`)** — Type `/st log`. SellThat keeps the latest 200 events in account history. Search to filter the list. **Support summary** opens the debug report with versions, feature status and diagnostic counts. **Show debug report** under **Advanced → Debug** opens the same report. **Visible events** opens a preview of recognized login, sweep and audit events in the current results. It omits other events and private details. Review the preview, press Ctrl+A to select everything, then Ctrl+C to copy. No command sends this text to another player.
 - **Log privacy** — SellThat hides private or unrecognized details before you search or select text. The saved history stays intact. Refresh keeps your selection if the text stays the same. New events do not change an open copy preview.
 - **Log keyboard controls** — Press Tab in Search or the event list to focus the first available action. Shift+Tab starts at the last one. Arrow keys skip unavailable actions. Enter or Space runs the selected action once. Escape closes a preview or clears action focus. Clear always asks for confirmation.
-- **Recording (`/st debug`)** — Recording is on by default. `/st debug off` pauses it and `/st debug on` starts it again.
-- **Clear (`/st log clear`)** — Confirm to remove all diagnostic events, including those hidden by the filter. An empty log needs no confirmation. This keeps sale records, profiles, ledger entries and CheckThat runs. Closing the log or changing profiles cancels a pending clear.
+- **Recording (`/st debug`)** — Recording is on by default. `/st debug off` stops it and `/st debug on` starts it again.
+- **Clear (`/st log clear`)** — Select **Clear recording** in the question to remove all recorded events, including those hidden by the filter. **Cancel** keeps everything. The question also shows when the log is empty. This keeps sale records, profiles, ledger entries and CheckThat runs. Closing the log or changing profiles cancels a pending clear.

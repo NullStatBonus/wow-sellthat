@@ -25,17 +25,17 @@ ct.test("settings v4: preset cards save immediately and Undo restores all four v
     local ns, S = ctx.ns, ctx.ns.Settings
     ctx.eq(S.Open("home"), "native", "opens in native chrome")
     ctx.eq(S.CanUndo(), false, "Undo hidden on fresh open")
-    ctx.ok(#S.body.deck.buttons==3, "three preset cards on Home")
+    ctx.ok(#S.controls.deck.buttons==3, "three preset cards on Home")
     ctx.ok(S.controls.vendorsEnabled and S.controls.auctionsEnabled, "both feature switches")
-    ctx.ok(not S.controls.merchantWindow and not S.controls.minimap and not S.controls.sellBar, "no detailed controls on Home")
+    ctx.ok(not S.controls.merchantWindow and not S.controls.sellBar, "no detailed controls on Home")
     S.frame:SetSize(940,620)
     S.Redraw()
-    local starter, strict = S.body.deck.buttons[1], S.body.deck.buttons[3]
+    local starter, strict = S.controls.deck.buttons[1], S.controls.deck.buttons[3]
     local _, _, _, _, firstY = starter:GetPoint(1)
     local _, _, _, _, lastY = strict:GetPoint(1)
     ctx.eq(firstY, lastY, "all three cards in one row")
     ctx.ok(-lastY + strict:GetHeight() < S.frame:GetHeight() - 60, "all presets above the fold")
-    ctx.ok(S.body:GetHeight() <= S.frame:GetHeight() - 130, "preview fits too")
+    ctx.ok(S.controls.strategyActions.frame:GetBottom() > S.frame:GetBottom() + 20, "the strategy fits without scrolling")
     ctx.eq(S.pane, nil, "zero item panes in Settings")
 
     -- Switch to Fixed budget, then apply Strict preset, then Undo restores Fixed budget
@@ -91,9 +91,7 @@ ct.test("settings v4: routes and integration toggles work cleanly", function(ctx
     ctx.ok(S.controls.autoList ~= nil and S.controls.staging ~= nil and S.controls.ahTab ~= nil and S.controls.scanRemind ~= nil, "all four Auctionator switches present")
 
     ctx.slash("/st settings vendors")
-    ctx.eq(S.body._pools.sections[1].title:GetText(),"Junk sales")
-    ctx.eq(S.body._pools.sections[2].title:GetText(),"Merchant review")
-    ctx.eq(S.body._pools.sections[3].title:GetText(),"Sale protection")
+    for _,title in ipairs({"Junk sales","Merchant review","Sale protection"}) do ctx.ok(H.shows(S.body,title),title) end
     ctx.ok(S.controls.merchantWindow and S.controls.grayDisclosure and not S.controls.greySales)
     S.controls.grayDisclosure.buttons[1]:Click()
     ctx.ok(S.controls.greySales and S.controls.greyAdvantage)
@@ -110,7 +108,12 @@ ct.test("settings v4: routes and integration toggles work cleanly", function(ctx
     S.Open("home", "greyWindow")
     ctx.ok(S.controls.greyWindow, "deep link expands protection")
     ctx.slash("/st settings appearance")
-    ctx.ok(S.controls.minimap and S.controls.mask and S.controls.tooltip and S.controls.preview)
+    ctx.ok(not S.controls.minimap and not S.controls.report, "the Theme tab has only the look")
+    S.shared.tabs.buttons[2]:Click()
+    ctx.ok(S.controls.report, "the report window has its own tab")
+    S.Open("appearance", "minimap")
+    ctx.eq(S.page, "home", "display check boxes are on Home")
+    ctx.ok(S.controls.minimap and S.controls.mask and S.controls.tooltip)
     ctx.slash("/st settings auction house")
     ctx.eq(S.page, "auctions")
     -- Toggling KeepThat off disables KeepThat integration and updates status
@@ -142,16 +145,15 @@ ct.test("settings v4: routes and integration toggles work cleanly", function(ctx
 
     -- Show in report opens the Sell report window
     S.Open("home")
-    ctx.eq(S.body._used.sections,2,"Features and Strategy")
-    ctx.ok(S.controls.showReport ~= nil, "Show in report button exists")
-    ns.Widgets.Control(S.controls.showReport).buttons[1]:Click()
+    ctx.ok(H.shows(S.body,"Features") and H.shows(S.body,"Strategy"),"Features and Strategy")
+    S.controls.strategyActions.buttons[1]:Click()
     ctx.eq(ns.Window.IsShown(), true, "Show in report opens the standalone window when outside AH")
     ctx.eq(ns.View.Report().page, "sell", "and selects the Sell page")
 
     -- Dropdown buttons on Advanced show their current label and open/select choices when clicked
     S.Open("advanced")
     ctx.eq(#S.shared.tabs.buttons,3,"Buying rules, Scan options and Debug")
-    ctx.ok(not S.controls.house and not S.body.scanForm)
+    ctx.ok(not S.controls.house and not S.controls.flipQty)
     ctx.eq(S.controls.checkThat, nil, "CheckThat belongs only in Integrations")
     ctx.eq(S.controls.keepThat, nil, "KeepThat belongs only in Integrations")
     ctx.ok(not check:IsVisible() and not keep:IsVisible(), "previous integration rows are hidden")
@@ -163,12 +165,12 @@ ct.test("settings v4: routes and integration toggles work cleanly", function(ctx
     ctx.ok(ns.db.settings.budgetCopper ~= nil, "select fixed mode")
     ctx.eq(S.controls.budgetMode.control.title:GetText(), "Fixed amount")
     S.shared.tabs.buttons[2]:Click()
-    ctx.ok(S.body.scanForm.frame:IsVisible() and not S.controls.budgetMode)
+    ctx.ok(S.controls.flipQty.frame:IsVisible() and not S.controls.budgetMode)
     ctx.eq(S.controls.house.control.title:GetText(), "Faction house (5%)")
     S.controls.house.control:Click()
     S.body.fields.house.menu.buttons[3]:Click()
     ctx.eq(ns.db.settings.house, "neutral")
-    local scan = S.body.scanForm.frame
+    local scan = S.controls.flipQty.frame
     S.Open("budget")
     ctx.ok(S.controls.budgetMode and not scan:IsVisible())
     S.Open("advanced","requireSupply")
@@ -225,14 +227,13 @@ ct.test("settings fails closed then recovers in one compact shell",function(ctx)
     S.Open("auctions")
     ctx.ok(shell.picker.frame:IsVisible() and S.controls.remindHours)
     S.Open("home")
-    ctx.ok(S.shared==shell and S.body.deck.frame:IsVisible() and not S.controls.grayDisclosure)
+    ctx.ok(S.shared==shell and S.controls.deck.frame:IsVisible() and not S.controls.grayDisclosure)
     for _,width in ipairs({340,940}) do
         S.frame:SetSize(width,520)
         shell.Refresh()
-        local report,advanced=S.controls.showReport,S.controls.editAdvanced
-        local anchor,relative,point=advanced:GetPoint()
-        ctx.eq(relative,report)
-        ctx.ok(anchor=="LEFT" and point=="RIGHT" or anchor=="TOPLEFT" and point=="BOTTOMLEFT","wrap below first action")
-        if width==940 then ctx.eq(anchor,"LEFT","actions share a line") end
+        local report,advanced=unpack(S.controls.strategyActions.buttons)
+        if width==940 then ctx.eq(report:GetHeight(),30,"LTT action height") end
+        ctx.ok(advanced:GetTop()==report:GetTop() or advanced:GetTop()<report:GetBottom(),"wrap below first action")
+        if width==940 then ctx.eq(advanced:GetTop(),report:GetTop(),"actions share a line") end
     end
 end)

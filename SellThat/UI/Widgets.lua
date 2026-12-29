@@ -1,6 +1,6 @@
 -- Host bindings preserve SellThat IDs and trading callbacks. LTT owns input, pooling and paint.
 local _, ns = ...
-local A, Lay = ns.Adapter, ns.Layout
+local A, L, Lay, T = ns.Adapter, ns.L, ns.Layout, ns.Theme
 local W = {}
 local menus = setmetatable({}, {__mode="k"})
 local controls = setmetatable({}, {__mode="k"})
@@ -12,28 +12,21 @@ W.icons = setmetatable({}, { __mode = "k" })
 
 -- LTT exposes the surface separately from selection, focus and content.
 function W.Surface(surface, color, outlined)
-    local s = ns.Core.Settings()
-    local c = color or s.surface
-    if c then surface.fill:SetColorTexture(c.r, c.g, c.b, 1) end
-    local bg = s.bgAlpha/100
-    return ns.Libraries.Call("ApplySurface",surface,bg,s.textAlpha/100,s.iconAlpha/100,outlined == false and 0 or bg)
-end
-
--- The library reads a popup's color once, when it creates the popup. A new window color reaches popups made later.
-function W.PopupColor()
-    local c = ns.Core.Settings().surface
-    return c and { c.r, c.g, c.b } or { 0, 0, 0 }
+    local c = color or T.Surface()
+    surface.fill:SetColorTexture(c.r, c.g, c.b, 1)
+    local bg = T.Alpha("bgAlpha")
+    return ns.Libraries.Call("ApplySurface",surface,bg,T.Alpha("textAlpha"),T.Alpha("iconAlpha"),outlined == false and 0 or bg)
 end
 
 function W.Opacity(view)
-    local s = ns.Core.Settings()
-    return view.SetOpacity(s.bgAlpha/100,s.textAlpha/100,s.iconAlpha/100,s.bgAlpha/100)
+    local bg = T.Alpha("bgAlpha")
+    return view.SetOpacity(bg,T.Alpha("textAlpha"),T.Alpha("iconAlpha"),bg)
 end
 
 function W.ApplyAppearance(textAlpha, iconAlpha)
     local ta = type(textAlpha) == "number" and textAlpha or 1
     local ia = type(iconAlpha) == "number" and iconAlpha or 1
-    local bg=ns.Core.Settings().bgAlpha
+    local bg=T.Get("bgAlpha")
     if W._lastBG == bg and W._lastTA == ta and W._lastIA == ia then return end
     W._lastBG,W._lastTA,W._lastIA=bg,ta,ia
     for _,c in pairs(controls) do W.Opacity(c) end
@@ -45,8 +38,10 @@ function W.ApplyAppearance(textAlpha, iconAlpha)
     end
 end
 
-function W.Text(parent, font, justify)
+-- group names a theme color (Theme.COLORS) for text that no draw colors.
+function W.Text(parent, font, justify, group)
     local fs = parent:CreateFontString(nil, "ARTWORK", font or "GameFontHighlightSmall")
+    T.Text(fs, font or "GameFontHighlightSmall", group)
     fs:SetJustifyH(justify or "LEFT")
     if W._lastTA and type(fs.SetAlpha) == "function" then fs:SetAlpha(W._lastTA) end
     W.texts[fs] = true
@@ -98,6 +93,27 @@ function W.Button(parent, text, width, onClick, height, tip)
     return view.frame
 end
 
+-- LTT draws the Settings gear in a title bar. This one is for an older active copy without the shared glyphs.
+function W.Gear(parent)
+    local view=assert(ns.Libraries.Widget("NewControl","SetOpacity",parent,{
+        kind="icon",icon="Interface\\Icons\\Trade_Engineering",title=L["Settings"],width=24,
+        run=function() ns.Settings.Open() end,
+    }))
+    controls[view.frame]=view
+    W.Opacity(view)
+    return view
+end
+
+-- Marks a row that opens another page. Returns nil when the active LTT has no glyphs.
+function W.Chevron(control)
+    local g=ns.Libraries.Glyphs() and ns.Libraries.Call("NewGlyph",control.frame,"chevron-right",12)
+    if not g then return end
+    g.frame:SetPoint("RIGHT",-6,0)
+    g.frame:SetFrameLevel(control.frame:GetFrameLevel()+2)
+    W.icons[g.frame]=true
+    return g
+end
+
 function W.SetText(frame,text)
     local control=controls[frame]
     if control.GetText()~=text then control.SetText(text) end
@@ -117,7 +133,7 @@ local function sharedMenu(parent,width,choices,get,set,reset,caption,all)
     local B=ns.Libraries
     if not B or not B.Widget then return end
     local map={}
-    local o={kind=reset and "multi" or "dropdown",width=width,format=caption,popupRgb=W.PopupColor()}
+    local o={kind=reset and "multi" or "dropdown",width=width,format=caption}
     local function bind()
         local list={}
         map={}
