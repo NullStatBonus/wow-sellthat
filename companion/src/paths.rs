@@ -196,21 +196,31 @@ pub fn cleanup_legacy_outside_prices(legacy_path: &Path) {
     }
 }
 
-/// Checks that the game folder for `dest` is there, before a sync makes its first request. Creates nothing.
+/// Checks the game folder for `dest` before a sync makes its first request.
 pub fn check_addons_folder(dest: &Path) -> anyhow::Result<()> {
+    find_game_folder(dest).map_err(|e| anyhow!("{e}. No request was sent"))
+}
+
+/// Checks that the folder for `dest` is there and, for `SellThat_Data`, that SellThat is installed next to it.
+/// Old Companion files can stay in the mount folder of a drive that is not connected. Creates nothing.
+pub fn find_game_folder(dest: &Path) -> anyhow::Result<()> {
     let mut folder = dest.parent().unwrap_or(Path::new("."));
-    if folder.file_name().is_some_and(|n| n.eq_ignore_ascii_case("SellThat_Data")) {
+    let data_addon = folder.file_name().is_some_and(|n| n.eq_ignore_ascii_case("SellThat_Data"));
+    if data_addon {
         folder = folder.parent().unwrap_or(Path::new("."));
     }
     if folder.as_os_str().is_empty() {
         folder = Path::new(".");
     }
     match fs::read_dir(folder) {
+        Ok(_) if data_addon && !["SellThat_Vanilla.toc", "SellThat_Camelot.toc"].iter().any(|toc| folder.join("SellThat").join(toc).is_file()) => Err(anyhow!(
+            "SellThat is not installed in {}. Connect the drive with the game, install SellThat there, or choose the folder again", folder.display()
+        )),
         Ok(_) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(anyhow!(
-            "The Companion has no permission to open {}. Allow it in the privacy settings of your computer. No request was sent", folder.display()
+            "The Companion has no permission to open {}. Allow it in the privacy settings of your computer", folder.display()
         )),
-        Err(e) => Err(anyhow!("The AddOns folder {} cannot be found. Connect the drive with the game, or choose the folder again. No request was sent ({e})", folder.display())),
+        Err(e) => Err(anyhow!("The AddOns folder {} cannot be found ({e}). Connect the drive with the game, or choose the folder again", folder.display())),
     }
 }
 
@@ -442,8 +452,28 @@ mod tests {
             assert!(!root.exists());
         }
         fs::create_dir_all(&addons).unwrap();
-        check_addons_folder(&addons.join("SellThat_Data/OutsidePrices.lua")).unwrap();
-        assert!(!addons.join("SellThat_Data").exists());
+        check_addons_folder(&addons.join("OutsidePrices.lua")).unwrap();
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_leftover_addons_folder_without_sellthat_stops_the_sync() {
+        let root = std::env::temp_dir().join(format!("sellthat-leftover-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let addons = root.join("AddOns");
+        let dest = addons.join("SellThat_Data/OutsidePrices.lua");
+        // What an older Companion left behind: its own addon, and prices in a SellThat folder without a TOC.
+        fs::create_dir_all(addons.join("SellThat_Data")).unwrap();
+        fs::write(addons.join("SellThat_Data/SellThat_Data_Camelot.toc"), "").unwrap();
+        fs::create_dir_all(addons.join("SellThat/Data")).unwrap();
+        let e = check_addons_folder(&dest).unwrap_err().to_string();
+        assert!(e.contains("SellThat is not installed in") && e.contains("No request was sent"), "{e}");
+        for toc in ["SellThat_Vanilla.toc", "SellThat_Camelot.toc"] {
+            fs::write(addons.join("SellThat").join(toc), "").unwrap();
+            check_addons_folder(&dest).unwrap();
+            fs::remove_file(addons.join("SellThat").join(toc)).unwrap();
+        }
+        assert!(!dest.exists());
         fs::remove_dir_all(&root).unwrap();
     }
 }

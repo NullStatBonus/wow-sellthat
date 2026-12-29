@@ -89,7 +89,7 @@ Turn on **Refresh prices in the background** in the window, or run `refresh on`.
 - The refresh uses the markets and the AddOns folder that you saved in the window.
 - The game loads new prices at login or after `/reload`.
 - After sleep or a restart, the first check does one refresh when it is due.
-- The AddOns folder must be there. When the game drive is not connected, no request is sent and no folder is made.
+- SellThat must be installed in the AddOns folder. When it is not there, for example because the game drive is not connected, no request is sent and no folder is made.
 - The time between refreshes is never shorter than the plugin allows.
 - Only one sync runs at a time. A second one stops without a request.
 

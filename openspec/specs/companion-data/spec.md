@@ -48,11 +48,19 @@ The Companion SHALL NOT write data for a Classic Era market, and the addon SHALL
 - **THEN** the sync fails with an explanation and writes no file
 
 ### Requirement: A sync needs the AddOns folder
-The Companion SHALL check before the first web request of every sync that the folder for `SellThat_Data` exists. When it does not exist, the sync SHALL fail with an explanation, SHALL make no request and SHALL create no folder. This failure SHALL NOT count as a sync.
+The Companion SHALL check before the first web request of every sync that the folder for `SellThat_Data` exists and that SellThat is installed there: `SellThat` next to it has `SellThat_Vanilla.toc` or `SellThat_Camelot.toc`. When one of them is missing, the sync SHALL fail with an explanation, SHALL make no request and SHALL create no folder. This failure SHALL NOT count as a sync.
 
 #### Scenario: Game drive is not connected
 - **WHEN** the drive with the game is not connected
 - **THEN** the sync names the folder that it cannot find, makes no request and creates nothing
+
+#### Scenario: Old files where the drive is mounted
+- **WHEN** the drive is not connected and the empty mount folder still has an `AddOns` folder without SellThat
+- **THEN** the sync says that SellThat is not installed there, makes no request and writes nothing
+
+#### Scenario: Drive lost during a sync
+- **WHEN** the folder or SellThat is gone when the sync wants to write
+- **THEN** the sync says that the new prices were not written and creates no folder
 
 #### Scenario: No permission
 - **WHEN** the system does not let the Companion open the folder
