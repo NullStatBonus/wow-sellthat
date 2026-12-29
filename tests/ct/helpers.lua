@@ -84,6 +84,46 @@ function H.ahWindow(ctx)
     return H.modernWindow({ "Buy", "Sell", "Auctions", "Shopping", "Selling", "Cancelling", "Auctionator" })
 end
 
+-- The addon menu asks this at login. An addon that runs proves that addons are on.
+H.CLIENT = { gameRules = { UserAddonsDisabled = false } }
+
+-- What SellThat does when the client or an optional addon lacks a name. The labels are in scenarios.json ("expectedAbsent").
+function H.loginFallbacks(ctx)
+    local ns = ctx.ns
+    ctx.eq(ns.Integrations.Status("auctionator"), "not detected", "no price addon")
+    ctx.eq(ns.OutsideData.Data(), nil, "no companion data")
+    ctx.eq(ns.Adapter.Resolve((ctx.client == "era" and "AuctionFrame" or "AuctionHouseFrame") .. "Tab4"), nil, "no auction tab yet")
+    if ctx.client == "era" then ctx.eq(ns.Minimap.compartmentRegistered, false, "minimap button only") end
+    ctx.character({ bags = { [0] = { slots = { [1] = { id = 25, count = 1 } } }, [4] = { id = 4496, slots = { [1] = { id = 25, count = 2 } } } } })
+    ctx.eq(ns.Adapter.ContainerItemID(0, 2), nil, "empty bag slot")
+    local stacks = ns.Adapter.BagStacks(true)
+    ctx.eq(stacks[1] and stacks[1].qty, 3, "first and last bag read")
+    ctx.character({ bags = false })
+    local hooks = ctx.entry("hooks")
+    local posts, money = hooks:match("^posts:([^;]*)"), hooks:match(";money:(.*)$")
+    if ctx.client == "era" then
+        ctx.ok(posts:find("StartAuction", 1, true) and not posts:find("PostItem", 1, true), "old auction API hooked")
+    else
+        ctx.ok(posts:find("PostItem", 1, true) and not money:find("PlaceAuctionBid", 1, true), "new auction API hooked")
+        ctx.ok(hooks:find("mask:ContainerFrame:UpdateItems", 1, true), "bag frames hooked")
+    end
+end
+
+function H.auctionFallbacks(ctx)
+    ctx.eq(ctx.ns.AHTab.kind, ctx.client == "era" and "legacy" or "modern", "auction window kind")
+    ctx.ok(ctx.entry("ahtab"):match("^%a*tab%a*;conflicts=0$"), "own auction tab")
+    ctx.eq(ctx.ns.Adapter.Resolve(ctx.ns.AHTab.frame:GetName() .. "Tab4"), ctx.ns.AHTab.button, "the free number 4 is SellThat's tab")
+end
+
+-- Opens the auction house: Blizzard's own window when its UI code is loaded (ct test --ui-source), else the copy above.
+function H.openAH(ctx)
+    ctx.state({ auctions = { open = true, rows = {} } })
+    if not (ctx.client == "era" and AuctionFrame or AuctionHouseFrame) then
+        H.ahWindow(ctx)
+        ctx.fire("AUCTION_HOUSE_SHOW")
+    end
+end
+
 -- One mail taken and collected: the take hook, then the inbox without that mail (MAIL_INBOX_UPDATE).
 function H.collect(ctx, mail, kind)
     local A = ctx.ns.Adapter

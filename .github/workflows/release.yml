@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: NullStatBonus/wow-checkthat
-          ref: 379e1986b7180c0e38269247277e01a18d3b238f # v1.8.1
+          ref: 42bb0b6ac7a2d238d27fe3c46f3f944fec1af60c # main, 2026-12-27
           path: .checkthat
           persist-credentials: false
       - name: Install LuaJIT and CheckThat requirements
@@ -48,6 +48,8 @@ jobs:
           sudo apt-get install -y luajit
           python3 -m venv .checkthat/.venv
           .checkthat/.venv/bin/pip install -r .checkthat/requirements.txt
+          # Blizzard's UI code for offline level 10. Never upload or cache it.
+          .checkthat/tools/ct setup --ui-source
       - name: Install OPA for Rego guardrail policies
         uses: open-policy-agent/setup-opa@34a30e8a924d1b03ce2cf7abe97250bbb1f332b5 # v2
         with:

@@ -39,7 +39,7 @@ requirements:
     probe: addon-loaded
     name: Auctionator
 offline:
-  level: 9
+  level: 10
   hooks: plans/sellthat.hooks.lua
   toc: SellThat/SellThat_Vanilla.toc
   tocs:
