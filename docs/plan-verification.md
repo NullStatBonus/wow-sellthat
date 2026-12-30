@@ -1,10 +1,14 @@
 # SellThat plan verification
 
-## CheckThat main at 42bb0b6a
+## CheckThat 1.9.0
 
-CI and releases pin CheckThat to `42bb0b6a`, a commit on its `main`. Any commit merged there counts as a stable release for offline tests. Tests run at offline level 10 with Blizzard's own UI code. Run `ct setup --ui-source` once per computer.
+CI and releases pin CheckThat to `0463d7ce`, the commit of 1.9.0. Any commit merged to its `main` also counts as a stable release for offline tests. Tests run at offline level 11 with Blizzard's own UI code. Run `ct setup --ui-source` once per computer.
 
-`ct check-plan` accepts the foundation plan (`53f22d61`) and the probe plan (`ed657201`) at HIGH confidence on both clients. The two tests declare `clientState` with `UserAddonsDisabled = false` (`H.CLIENT`): Blizzard's addon menu asks this rule at login, and an addon that runs proves the answer. 10 foundation cards and 13 probe cards still need a live run.
+The Makefile sets `CT_FORK=0`, so each test loads the addon again. 1.9.0 shares loads by default. For the Junk, Safety and Sale guard files on Forever, one run with sharing took 695 seconds of CPU time and one without it took 444. The Makefile also sets `CT_TEST_TIMEOUT=900`: at level 11 the same three files run longer than the default 300 seconds on Forever in CI.
+
+Two tests stay at `level = 9`: the scroll extent test in `tests/ct/test_geometry.lua` and the finished flips test in `tests/ct/test_report_parts.lua`. From level 10, 1.9.0 also counts text and nested scroll contents in a scroll range, and no client has confirmed that yet ([wow-checkthat#1266](https://github.com/NullStatBonus/wow-checkthat/issues/1266)).
+
+With the commands below, `ct check-plan` on 1.9.0 replays both plans, but gives PARTIAL confidence and qualifies no control. Review both plans again before you hand one to a tester. At `42bb0b6a` it accepted the foundation plan (`53f22d61`) and the probe plan (`ed657201`) at HIGH confidence on both clients. The two tests declare `clientState` with `UserAddonsDisabled = false` (`H.CLIENT`): Blizzard's addon menu asks this rule at login, and an addon that runs proves the answer. 10 foundation cards and 13 probe cards still need a live run.
 
 The scenario files declare each name that a client can lack under `expectedAbsent`. `H.loginFallbacks` and `H.auctionFallbacks` in `tests/ct/helpers.lua` check what SellThat does without it. When the addon probes a new name, add it there with a check. `tests/ct/companion_sample.lua` shows CheckThat which global the optional SellThat_Data addon sets.
 

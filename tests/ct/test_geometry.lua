@@ -215,7 +215,9 @@ ct.test("Today cards highlight the vendor pick and retain reasons when empty", f
     ctx.eq(ctx.entry("failures"), "none", "callbacks")
 end)
 
-ct.test("the detail pane's scroll extent grows with its text and shrinks with it", function(ctx)
+-- Level 9: from level 10, CheckThat 1.9.0 also counts text and nested scroll contents in a scroll range. No client has
+-- confirmed that yet (NullStatBonus/wow-checkthat#1266). Return to the default level when it is measured.
+ct.test("the detail pane's scroll extent grows with its text and shrinks with it", { level = 9 }, function(ctx)
     market(ctx, 5)
     local _, v = openAH(ctx)
     v:Select(v.selected)

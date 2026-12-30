@@ -1,4 +1,4 @@
--- The SellThat tab through LibAHTab (Auctionator's control), chosen while the first sweep still runs: the report in the
+-- The SellThat tab (through LibAHTab, Auctionator's control, on Forever), chosen while the first sweep still runs: the report in the
 -- tab follows every model refresh and every settings change without being opened again, logs one "[report] drawn"
 -- line per change (G4.6), and an empty page says why. An empty flip plan says why in the log.
 -- ct.test
@@ -36,7 +36,6 @@ local function count(v, kind, field)
 end
 
 ct.test("the AH tab chosen during the first sweep shows the rows, follows settings and says why a section is empty", function(ctx)
-    if ctx.client == "era" then return end
     ctx.fire("PLAYER_LOGIN")
     ctx.character({ money = 100000000 })
     local ns = ctx.ns
@@ -55,12 +54,15 @@ ct.test("the AH tab chosen during the first sweep shows the rows, follows settin
     local au = H.market(ctx, prices, { dbUpdate = true })
     H.history(ctx, ids, 10000, 30)
     -- Keep the synthetic market fixed while testing settings. An empty reply removes live picks.
-    C_AuctionHouse.SendSearchQuery = function() end
-    local f = H.modernWindow({ "Buy", "Sell", "Auctions" })
-    local lib = fakeLibAHTab(f)
+    if ctx.client == "era" then
+        H.legacyWindow({ "Browse", "Bids", "Auctions" })
+    else
+        C_AuctionHouse.SendSearchQuery = function() end
+        fakeLibAHTab(H.modernWindow({ "Buy", "Sell", "Auctions" }))
+    end
     ctx.fire("AUCTION_HOUSE_SHOW"); ctx.advance(0.05)
-    ctx.eq(ns.AHTab.state, "libahtab", "the tab is LibAHTab's")
-    lib.buttons.SellThat:Click() -- before the scan-done sweep, as in game
+    ctx.eq(ns.AHTab.state, ctx.client == "era" and "paneltabs" or "libahtab", "LibAHTab's tab on Forever, the window's own on Classic Era")
+    ns.AHTab.button:Click() -- before the scan-done sweep, as in game
     local v = ns.View.report
     ctx.eq(v.host, "ah", "the report is in the tab")
     v:SetPage("buy")

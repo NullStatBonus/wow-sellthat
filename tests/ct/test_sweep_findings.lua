@@ -59,6 +59,53 @@ ct.test("a price equal to the newest stored cell is not written again", function
     ctx.eq(adds, 1, "a new price is written")
 end)
 
+ct.test("two scan callbacks during a sweep cause one follow-up that reads the new price", function(ctx)
+    local ids = {}
+    for id = 9000001, 9000900 do ids[#ids + 1] = id end -- three chunks of at most 400
+    local au, prices = setup(ctx, ids)
+    local ns, C = ctx.ns, ctx.ns.Core
+    H.history(ctx, ids, 10000, 10)
+    -- priced[pass][id]: how often a pass priced the item. A pass ends in EndSweep.
+    local ended, priced, first = 0, {}, nil
+    local flipRows, endSweep = C.FlipRows, C.EndSweep
+    C.FlipRows = function(list, ...)
+        if C.sweeping then
+            local pass = priced[ended + 1] or {}
+            priced[ended + 1] = pass
+            for _, id in ipairs(list) do pass[id] = (pass[id] or 0) + 1; first = first or id end
+        end
+        return flipRows(list, ...)
+    end
+    C.EndSweep = function(...) ended = ended + 1; return endSweep(...) end
+    local calls = {}
+    local function done(name) return function() calls[#calls + 1] = name .. " after pass " .. ended .. (C.sweeping and ", busy" or "") end end
+
+    C.Sweep("command", done("first"))
+    ctx.eq(C.sweeping, true, "the first pass yields after one chunk")
+    ctx.ok(first ~= nil and ended == 0, "an item is already priced")
+    prices[first] = 4000
+    au.scanDone()
+    au.scanDone()
+    ctx.eq(C.sweepAgain, true, "the callbacks ask for a follow-up")
+    C.Sweep("command", done("second"))
+    ctx.eq(ended, 0, "the first pass still runs")
+    H.settle(ctx, ns)
+
+    ctx.eq(ended, 2, "one follow-up")
+    ctx.eq(C.sweeping, false, "finished")
+    for pass = 1, 2 do
+        local once = 0
+        for _, id in ipairs(ids) do if priced[pass][id] == 1 then once = once + 1 end end
+        ctx.eq(once, #ids, "pass " .. pass .. " prices every item once, with no pass beside it")
+    end
+    ctx.same(calls, { "first after pass 2", "second after pass 2" }, "each completion once, after the follow-up")
+    local stored = ns.Prices.Decode(ns.db.prices[first])
+    ctx.eq(stored[#stored].copper, 4000, "the new price is stored")
+    local row
+    for _, f in ipairs(C.flips) do if f.itemID == first then row = f end end
+    ctx.eq(row and row.buyUnit, 4000, "the flip row has the new price")
+end)
+
 ct.test("a database update with no new scan does not stamp a full scan", function(ctx)
     local ids = { 3001, 3002, 3003, 3004, 3005 }
     local au, prices, ages = setup(ctx, ids)
@@ -316,8 +363,29 @@ ct.test("vendor tab keeps its list during a background sweep", function(ctx)
     ctx.eq(visible(), false, "completed sweep removes a deal that became unprofitable")
 end)
 
-ct.test("tab price checks publish one sweep for a burst of replies", function(ctx)
-    if ctx.client == "era" then return end
+ct.test("a burst of Classic Era list updates publishes one sweep", { clients = { "era" } }, function(ctx)
+    setup(ctx, {})
+    local C = ctx.ns.Core
+    local id
+    GetNumAuctionItems = function() return 1, 1 end
+    GetAuctionItemInfo = function()
+        return "Item", nil, 5, 1, true, 1, nil, 1, 1, 25000, 0, false, nil, "Seller", nil, 0, id
+    end
+    local calls = 0
+    C.Sweep = function() calls = calls + 1; return true end
+    for i = 2001, 2005 do
+        id = i
+        ctx.fire("AUCTION_ITEM_LIST_UPDATE")
+        ctx.advance(0.15)
+    end
+    ctx.eq(calls, 0, "no sweep while the replies arrive")
+    ctx.advance(1.2)
+    ctx.eq(calls, 1, "one update for the burst")
+    ctx.eq(C.liveQty[2005], 5, "last response included")
+end)
+
+-- Classic Era has no automatic tab price checks.
+ct.test("tab price checks publish one sweep for a burst of replies", { clients = { "forever" } }, function(ctx)
     setup(ctx, {})
     local C = ctx.ns.Core
     local ah = C_AuctionHouse

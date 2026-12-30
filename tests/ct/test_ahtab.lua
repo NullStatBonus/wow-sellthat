@@ -47,11 +47,26 @@ local function foreignTabs(f, ids)
     return helper
 end
 
+-- Three Blizzard tabs in the auction house window of the running client.
+local function blizzardWindow(ctx)
+    if ctx.client == "era" then return H.legacyWindow({ "Browse", "Bids", "Auctions" }) end
+    return H.modernWindow({ "Buy", "Sell", "Auctions" })
+end
+
+-- Tabs of another addon. On Classic Era they are the window's own numbered tabs.
+local function addonTabs(ctx, f, ids)
+    if ctx.client ~= "era" then return foreignTabs(f, ids) end
+    for _, id in ipairs(ids) do
+        local b = CreateFrame("Button", "AuctionFrameTab" .. id, f)
+        b:SetID(id); b:SetText("Auctionator " .. id)
+        PanelTemplates_SetNumTabs(f, id)
+    end
+end
+
 ct.test("the SellThat tab takes the first free number after Auctionator's tabs that exist at install", function(ctx)
-    if ctx.client == "era" then return end
     ctx.fire("PLAYER_LOGIN")
-    local f = H.modernWindow({ "Buy", "Sell", "Auctions" })
-    foreignTabs(f, { 4, 5 })
+    local f = blizzardWindow(ctx)
+    addonTabs(ctx, f, { 4, 5 })
     ctx.fire("AUCTION_HOUSE_SHOW"); ctx.advance(0.1)
     local T = ctx.ns.AHTab
     ctx.eq(T.state, "paneltabs", "a tab, not the button")
@@ -60,14 +75,14 @@ ct.test("the SellThat tab takes the first free number after Auctionator's tabs t
     ctx.eq(T.Verify(), 0, "no conflicts")
 end)
 
-ct.test("tabs another addon adds later under a child frame never move or break ours", function(ctx)
-    if ctx.client == "era" then return end
+ct.test("tabs another addon adds later never move or break ours", function(ctx)
     ctx.fire("PLAYER_LOGIN")
-    local f = H.modernWindow({ "Buy", "Sell", "Auctions" })
+    local f = blizzardWindow(ctx)
     ctx.fire("AUCTION_HOUSE_SHOW"); ctx.advance(0.1)
     local T = ctx.ns.AHTab
     ctx.eq(T.id, 4, "first free at install")
-    foreignTabs(f, { 4, 5 }) -- Auctionator's frame shows after ours: other parent, other numbering
+    -- Auctionator's frame shows after ours. On Forever its tabs have another parent and their own numbers.
+    addonTabs(ctx, f, ctx.client == "era" and { 5, 6 } or { 4, 5 })
     ctx.advance(1) -- the delayed look
     ctx.eq(T.state, "paneltabs", "still a tab")
     ctx.eq(T.id, 4, "not moved")
@@ -76,8 +91,7 @@ ct.test("tabs another addon adds later under a child frame never move or break o
     ctx.eq(T.id, 4, "a second visit keeps it")
 end)
 
-ct.test("Blizzard's tabs without numbers do not count as conflicts", function(ctx)
-    if ctx.client == "era" then return end
+ct.test("Blizzard's tabs without numbers do not count as conflicts", { clients = { "forever" } }, function(ctx)
     ctx.fire("PLAYER_LOGIN")
     local f = CreateFrame("Frame", "AuctionHouseFrame", UIParent)
     f:SetSize(900, 600); f:Show()
@@ -111,8 +125,7 @@ local function fakeLibAHTab(f)
     return lib
 end
 
-ct.test("with LibAHTab the SellThat tab is created through it, with no tab numbers", function(ctx)
-    if ctx.client == "era" then return end
+ct.test("with LibAHTab the SellThat tab is created through it, with no tab numbers", { clients = { "forever" } }, function(ctx)
     ctx.fire("PLAYER_LOGIN")
     local lines, record = {}, ctx.ns.Log.Record
     ctx.ns.Log.Record = function(area, msg) lines[#lines + 1] = "[" .. area .. "] " .. msg; return record(area, msg) end
@@ -137,8 +150,21 @@ ct.test("with LibAHTab the SellThat tab is created through it, with no tab numbe
     ctx.ns.Log.Record = record
 end)
 
-ct.test("a tab SellThat made earlier through LibAHTab is reused, not created twice", function(ctx)
-    if ctx.client == "era" then return end
+ct.test("on Classic Era SellThat keeps its numbered tab when LibAHTab is loaded", { clients = { "era" } }, function(ctx)
+    ctx.fire("PLAYER_LOGIN")
+    local lib = fakeLibAHTab(blizzardWindow(ctx))
+    ctx.fire("AUCTION_HOUSE_SHOW"); ctx.advance(0.1)
+    local T = ctx.ns.AHTab
+    ctx.eq(T.state, "paneltabs", "the window's own tabs")
+    ctx.eq(T.id, 4, "after Blizzard's 3")
+    ctx.eq(#lib.created, 0, "nothing made through the library")
+    T.button:Click()
+    ctx.eq(T.IsShown(), true, "selecting the tab shows the panel")
+    AuctionFrameTab1:Click()
+    ctx.eq(T.IsShown(), false, "another tab hides it")
+end)
+
+ct.test("a tab SellThat made earlier through LibAHTab is reused, not created twice", { clients = { "forever" } }, function(ctx)
     ctx.fire("PLAYER_LOGIN")
     local f = H.modernWindow({ "Buy", "Sell", "Auctions" })
     local lib = fakeLibAHTab(f)
@@ -148,8 +174,7 @@ ct.test("a tab SellThat made earlier through LibAHTab is reused, not created twi
     ctx.eq(#lib.created, 1, "no second tab")
 end)
 
-ct.test("LibAHTab tabs under a child frame never conflict with Blizzard's numbering", function(ctx)
-    if ctx.client == "era" then return end
+ct.test("LibAHTab tabs under a child frame never conflict with Blizzard's numbering", { clients = { "forever" } }, function(ctx)
     ctx.fire("PLAYER_LOGIN")
     local f = CreateFrame("Frame", "AuctionHouseFrame", UIParent)
     f:SetSize(900, 600); f:Show()
