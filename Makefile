@@ -40,7 +40,7 @@ package:
 # CT=<path to ct.py> if ct is not installed.
 CT ?= ct
 
-# Load the addon for each test. CheckThat 1.9.0 shares loads by default. Here that costs more time on Forever.
+# Load the addon for each test. CheckThat 1.9.0 shares loads by default, later commits do not.
 export CT_FORK ?= 0
 
 # Seconds for one test file on one client. The Junk, Safety and Sale guard files pass 300 (the default) on Forever in CI.
