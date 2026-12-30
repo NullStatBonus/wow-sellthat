@@ -29,7 +29,8 @@ local function color(ctx, last, view, want, label)
     ctx.same(last[view.frame], want, label)
 end
 
-for name, rgb in pairs({ ["the theme color"] = { .055, .059, .067 }, ["the player's color"] = { 0.2, 0.1, 0.3 } }) do
+for _, case in ipairs({ { "the theme color", { .055, .059, .067 } }, { "the player's color", { 0.2, 0.1, 0.3 } } }) do
+    local name, rgb = case[1], case[2]
     ct.test("popup color: report menus, log and merchant popups use " .. name, function(ctx)
         local last, restore = record()
         ctx.fire("PLAYER_LOGIN")
