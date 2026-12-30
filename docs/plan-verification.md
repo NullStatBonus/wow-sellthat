@@ -4,7 +4,7 @@
 
 CI and releases pin CheckThat to `0463d7ce`, the commit of 1.9.0. Any commit merged to its `main` also counts as a stable release for offline tests. Tests run at offline level 11 with Blizzard's own UI code. Run `ct setup --ui-source` once per computer.
 
-The Makefile sets `CT_FORK=0`, so each test loads the addon again. 1.9.0 shares loads by default, but discards and repeats most of them. One test file may run for 300 seconds on one client. On a slow or busy computer, set `CT_TEST_TIMEOUT=900`.
+The Makefile sets `CT_FORK=0`, so each test loads the addon again. 1.9.0 shares loads by default. For the Junk, Safety and Sale guard files on Forever, one run with sharing took 695 seconds of CPU time and one without it took 444. The Makefile also sets `CT_TEST_TIMEOUT=900`: at level 11 the same three files run longer than the default 300 seconds on Forever in CI.
 
 Two tests stay at `level = 9`: the scroll extent test in `tests/ct/test_geometry.lua` and the finished flips test in `tests/ct/test_report_parts.lua`. From level 10, 1.9.0 also counts text and nested scroll contents in a scroll range, and no client has confirmed that yet ([wow-checkthat#1266](https://github.com/NullStatBonus/wow-checkthat/issues/1266)).
 
