@@ -40,6 +40,9 @@ package:
 # CT=<path to ct.py> if ct is not installed.
 CT ?= ct
 
+# Load the addon for each test. CheckThat 1.9.0 shares loads by default, but discards and repeats most of them here.
+export CT_FORK ?= 0
+
 # Addon: unit tests run with `make test`; whole-addon tests (tests/ct) and the scan performance gate (tests/perf) in CheckThat's fake client, both clients.
 test-ct:
 	@$(CT) test SellThat --tests tests/ct

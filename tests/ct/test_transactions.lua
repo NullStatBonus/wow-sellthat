@@ -188,3 +188,37 @@ ct.test("transaction missing invoice detail cannot confirm payment",function(ctx
     ctx.fire("MAIL_INBOX_UPDATE")
     ctx.eq(ns.db.ledger.receipts.total,0,"late disappearance")
 end)
+
+-- One complete sale invoice, collected. The mail leaves the inbox after the given seconds.
+local function saleGoneAfter(ctx,seconds)
+    ctx.fire("PLAYER_LOGIN")
+    local ns=ctx.ns
+    local C,A,now=ns.Core,ns.Adapter,1000
+    A.Clock=function() return now end
+    local box={{kind="sale",money=960,itemName="Silk Cloth",bid=1000,buyout=1000,deposit=10,consignment=50}}
+    A.InboxCount=function() return #box end
+    A.InboxMail=function(i) return box[i] end
+    local commits,commit=0,C.CommitTake
+    C.CommitTake=function(...) commits=commits+1; return commit(...) end
+    local before=ns.db.ledger.receipts.total
+    C.OnMailTaken("money",1)
+    ctx.eq(#C.takes,1,"one take waits")
+    ctx.eq(C.takes[1].at,1000,"with the time of the click")
+    box[1]=nil
+    now=1000+seconds
+    ctx.fire("MAIL_INBOX_UPDATE")
+    ctx.eq(#C.takes,0,"no take waits")
+    return commits,ns.db.ledger.receipts.total-before
+end
+
+ct.test("transaction a complete invoice confirmed at 30 seconds is booked once",function(ctx)
+    local commits,receipts=saleGoneAfter(ctx,30)
+    ctx.eq(commits,1,"one commit")
+    ctx.eq(receipts,1,"one receipt")
+end)
+
+ct.test("transaction a complete invoice confirmed at 31 seconds is not booked",function(ctx)
+    local commits,receipts=saleGoneAfter(ctx,31)
+    ctx.eq(commits,0,"no commit")
+    ctx.eq(receipts,0,"no receipt")
+end)

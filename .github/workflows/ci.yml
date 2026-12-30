@@ -35,14 +35,14 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: NullStatBonus/wow-checkthat
-          ref: 42bb0b6ac7a2d238d27fe3c46f3f944fec1af60c # main, 2026-12-27
+          ref: 0463d7ce929e0216084e0ee798d174b4da5d78a6 # v1.9.0
           path: .checkthat
           persist-credentials: false
       - name: Verify policies, units and staged addon on both clients
         run: |
           python3 -m venv .checkthat/.venv
           .checkthat/.venv/bin/pip install -r .checkthat/requirements.txt
-          # Blizzard's UI code for offline level 10. Never upload or cache it.
+          # Blizzard's UI code for offline level 11. Never upload or cache it.
           .checkthat/tools/ct setup --ui-source
           make check ci CT=.checkthat/tools/ct
       - name: Packaging checks

@@ -13,6 +13,7 @@ local function settle(ctx, ns)
         ctx.advance(0.1)
         if not ns.Core.sweeping and not ns.Core.rebuilding then break end
     end
+    ctx.ok(not ns.Core.sweeping and not ns.Core.rebuilding, "the background work finished within 40 seconds")
     ctx.advance(2)
 end
 
@@ -46,30 +47,49 @@ ct.test("a saved flip set is rebuilt in chunks on login, a new day and a setting
     history(ns, N, N, true)
     local set = {}
     for id = FIRST, FIRST + N - 1 do set[#set + 1] = id end
-    local biggest, calls = 0, 0
+    local biggest, priced = 0, {}
     local flipRows = ns.Core.FlipRows
-    ns.Core.FlipRows = function(ids, ...) calls = calls + 1; biggest = math.max(biggest, #ids); return flipRows(ids, ...) end
+    ns.Core.FlipRows = function(ids, ...)
+        biggest = math.max(biggest, #ids)
+        for _, id in ipairs(ids) do priced[id] = (priced[id] or 0) + 1 end
+        return flipRows(ids, ...)
+    end
+    -- One trigger: a first batch at once, the rest in the background, every item priced once, a new complete cache.
+    local function rebuilds(name, trigger)
+        biggest, priced = 0, {}
+        local old = ns.Core.flips
+        trigger()
+        ctx.ok(biggest > 0 and biggest <= 400, name .. ": the first frame prices at most 400 saved items, got " .. biggest)
+        ctx.ok(ns.Core.rebuilding ~= nil, name .. ": the rebuild goes on in the background")
+        settle(ctx, ns)
+        ctx.eq(ns.Core.rebuilding, nil, name .. ": the rebuild finished")
+        ctx.ok(biggest <= 400, name .. ": no later frame prices more than 400 saved items, got " .. biggest)
+        local once, kept, rows = 0, 0, {}
+        for _, r in ipairs(ns.Core.flips) do rows[r.itemID] = true end
+        for _, id in ipairs(set) do
+            if priced[id] == 1 then once = once + 1 end
+            if rows[id] then kept = kept + 1 end
+        end
+        ctx.eq(once, N, name .. ": every saved item is priced once")
+        ctx.eq(#ns.Core.flips, N, name .. ": the cache has one row for each item")
+        ctx.eq(kept, N, name .. ": every qualifying item has its row")
+        ctx.ok(ns.Core.flips ~= old, name .. ": the cache is new")
+    end
 
-    ns.db.scanSet, ns.Core.flips = set, nil -- an older save: a set, no cache
-    ns.Core.Refresh()
-    ctx.ok(biggest <= 400, "the first refresh priced at most 400 saved items in one frame, got " .. biggest)
-    ctx.ok(ns.Core.rebuilding ~= nil, "the rebuild goes on in the background")
-    settle(ctx, ns)
-    ctx.eq(calls, math.ceil(N / 400), "the whole saved set was priced in chunks")
-    ctx.eq(#ns.Core.flips, N, "the rebuilt cache holds every qualifying item")
-
-    ns.Core.flipsDay = ns.Core.flipsDay - 1 -- a new day
-    biggest = 0
-    ns.Core.Refresh()
-    ctx.ok(biggest <= 400, "day rollover rebuilds in chunks, got " .. biggest)
-    settle(ctx, ns)
+    rebuilds("login", function()
+        ns.db.scanSet, ns.Core.flips = set, nil -- an older save: a set, no cache
+        ns.Core.Refresh()
+    end)
+    rebuilds("new day", function()
+        ns.Core.flipsDay = ns.Core.flipsDay - 1
+        ns.Core.Refresh()
+    end)
     ctx.eq(ns.Core.flipsDay, ns.Core.Today(), "the cache is for today again")
-
-    biggest = 0
-    ctx.slash("/st set minprofit 2s") -- a flip setting, no Auctionator: the rebuild path
-    ctx.ok(biggest <= 400, "a settings change rebuilds in chunks, got " .. biggest)
-    settle(ctx, ns)
-    ctx.ok(ns.Core.flips ~= nil, "the cache is back")
+    ctx.ok(ns.db.settings.minProfit ~= 200, "the setting will change")
+    rebuilds("setting", function()
+        ctx.slash("/st set minprofit 2s") -- a flip setting, no Auctionator: the rebuild path
+        ctx.eq(ns.db.settings.minProfit, 200, "the setting changed")
+    end)
 end)
 
 ct.test("the automatic shopping list is retried when the pick names arrive", { uncachedItems = { SILK, LINEN } }, function(ctx)
