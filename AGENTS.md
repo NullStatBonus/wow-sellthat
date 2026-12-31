@@ -112,10 +112,22 @@ CheckThat integration: doc 12, api 5, plan 6, offline 11, ctx 11
   Verify the changed state, clipping, overlap and expected interaction. HIGH confidence never waives this.
   Fix defects and recheck affected cases. Missing, failed or incomplete browser checks block playtesting.
 - After direct and visual checks pass, prepare the final build for an authorized install on both clients. Preserve SellThat_Data and saved variables.
-- PR CI adds full client and performance tests to `make ci`. Keep local mutation and Rust checks. Preserve both release size gates.
-- After owner playtest approval, open the PR and run the full suite once per piece of work alongside CI.
-  Use `make test-full`. Record the tested commit in the PR. Count equivalent required checks where permitted.
-  Do not repeat the full suite for pushes, merges or fixes. Rerun failed and affected cases. Get fresh playtest approval for player-facing fixes.
+- After owner playtest approval, open the PR. Account for the full suite once per piece of work.
+  PR CI owns `make ci`, packaging and `make test-ct` (regular and performance, Era and Forever).
+  While CI is pending, rejoin it. Never mirror its full runs on any host.
+  Before a broad run, name the missing gate or explicit request and check for a prior
+  result or active job with the same inputs and pin. Keep benchmarks to named cases.
+- Run the remaining required gates on linux-build. Record `make plan`, `make mutate` and
+  `make check-companion` individually. Keep local mutation and Rust checks. Record any
+  permitted reuse with the passing result, tested revision and unchanged relevant inputs.
+  Reserve `make test-size` and `make test-size90` for release or a specific size requirement.
+- Use `make test-full` only for a required standalone full run without equivalent CI coverage
+  or on explicit request. Record the tested commit and every required result in the PR.
+  Do not repeat the full suite for pushes, merges or fixes. A CI failure calls for the
+  smallest failing case or file, an affected recheck, then CI. A timeout calls for profiling
+  that file under the original limit. Preserve assertions, levels and timeouts unless approved.
+  Match a distinctive test name, verify the selected cases and save each exit before filtering.
+  Get fresh playtest approval for player-facing fixes.
   When the full result and required CI are green, ask for separate merge approval.
 - For work with no playable changes, keep the applicable checks and approvals. Skip the game install and playtest.
 - Before a release tag, require a passing `make verify-release` record for the exact clean commit.
