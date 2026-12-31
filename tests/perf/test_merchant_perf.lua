@@ -1,5 +1,5 @@
 -- Performance of merchant visits: full bags opened five times. Everything here counts work or retained tables;
--- nothing reads wall time. The file holds one test, because CheckThat allows 300 seconds for a file.
+-- nothing reads wall time. The file holds one test, so its time limit counts for this check alone.
 local ct = ...
 local here = debug.getinfo(1, "S").source:match("^@(.*)/[^/]+$")
 local H = assert(loadfile(here .. "/../ct/helpers.lua"))()

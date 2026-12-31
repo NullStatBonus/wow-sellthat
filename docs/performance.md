@@ -26,7 +26,7 @@ Tables reachable from the addon namespace did not grow: 799,304 on Era and 1,135
 level 11. These include the bundled data and Blizzard's own UI code.
 
 Runs of 20 visits at level 11 gave the same values at each visit from visit 3 on. The test stops at visit 5 because
-CheckThat allows 300 seconds for one file.
+CheckThat allows 300 seconds for one test.
 
 On Forever at level 10 and later, the test needs a CheckThat with the fix from wow-checkthat pull request 1197. Without
 it, CheckThat keeps a new placeholder frame for each call of some widget methods, and the test reads that as growth.

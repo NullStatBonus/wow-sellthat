@@ -40,12 +40,6 @@ package:
 # CT=<path to ct.py> if ct is not installed.
 CT ?= ct
 
-# Load the addon for each test. CheckThat 1.9.0 shares loads by default. Here that costs more time on Forever.
-export CT_FORK ?= 0
-
-# Seconds for one test file on one client. The Junk, Safety and Sale guard files pass 300 (the default) on Forever in CI.
-export CT_TEST_TIMEOUT ?= 900
-
 # Addon: unit tests run with `make test`; whole-addon tests (tests/ct) and the scan performance gate (tests/perf) in CheckThat's fake client, both clients.
 test-ct:
 	@$(CT) test SellThat --tests tests/ct
