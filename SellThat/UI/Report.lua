@@ -228,7 +228,7 @@ local function tradeReason(e, atAH, obs)
     if r.kind == "sell" and settings().staging == false and not e.reason then return L["Enable staging in Settings."] end
     if not e.action then return end
     if not atAH then return L["Open the auction house to trade."] end
-    if not e.enabled or (e.action == "buy" and ns.Core.sweeping) then
+    if not e.enabled or (e.action == "buy" and ns.Core.BuyWaits()) then
         return L["SellThat is reading prices. Wait for the report to update."]
     end
     local quote, age
@@ -550,7 +550,7 @@ function Report.New()
             local id = row.itemID
             local vendor = ns.Core.vendorPicked and ns.Core.vendorPicked[id]
             local pick = vendor or ns.Core.picked and ns.Core.picked[id]
-            if pick and not ns.Core.sweeping then
+            if pick and not ns.Core.BuyWaits() then
                 v:Say(Report.Buy({ itemID = id, buyUnit = pick.buyUnit, vendorPick = vendor, pick = pick },
                     pick.qty, vendor and "vendor" or "buy"))
             end
@@ -1428,7 +1428,7 @@ function View:OppContext()
     local plan = self.page == "buy" and self.buyMode == "speculative" and ns.specPlan or ns.plan
     return { rows = ns.rows, plan = plan, vendorPlan = ns.vendorPlan, npcPicks = npcPicks, npcSkipped = npcSkipped,
         settings = settings(), scan = ns.db.scan, now = C.Now(), today = C.Today(),
-        sweeping = C.sweeping, hasAuctionator = ns.Integrations.Active("auctionator") or ns.Integrations.Active("outside"), atAH = C.AtAH() and self.host == "ah",
+        sweeping = C.BuyWaits(), hasAuctionator = ns.Integrations.Active("auctionator") or ns.Integrations.Active("outside"), atAH = C.AtAH() and self.host == "ah",
         page = self.page, open = self.open, scanWaiting = C.flipsWaiting, noSupply = C.flipsNoSupply, house = C.House(), coverage = C.coverage,
         scanBanner = self.bannerShown, stacks = self:BagStackMap(),
         ignored = ns.db and ns.db.ignored, gone = C.GoneMap and C.GoneMap() or nil, watchlist = ns.db and ns.db.watchlist,
@@ -1723,7 +1723,7 @@ function View:DrawRadar()
             row.net:SetTextColor(tint.r, tint.g, tint.b)
             W.SetText(row.open,pick and L["Find %s"]:format(ns.Rows.Signed(pick.profit)) or L["Find"])
             row.open:SetShown(pick ~= nil and C.AtAH())
-            W.Disable(row.open,C.sweeping and L["SellThat is reading prices. Wait for the report to update."] or nil)
+            W.Disable(row.open,C.BuyWaits() and L["SellThat is reading prices. Wait for the report to update."] or nil)
         end
     end
 end
@@ -1739,7 +1739,7 @@ function View:DrawToday()
     if C.Signal and C.AtAH() then C.Signal(buy); C.Signal(vendor) end
     h.title:SetText(L["Today's trading plan"])
     local ctx = { now = C.Now(), today = C.Today(), scan = ns.db.scan, house = C.House(), coverage = C.coverage,
-        scanBanner = self.bannerShown, atAH = C.AtAH() and self.host == "ah", sweeping = C.sweeping,
+        scanBanner = self.bannerShown, atAH = C.AtAH() and self.host == "ah", sweeping = C.BuyWaits(),
         hasAuctionator = ns.Integrations.Active("auctionator") or ns.Integrations.Active("outside") }
     h.status:SetText(ns.Rows.Notice(ctx) or ns.Rows.Status(ctx))
     local first = sell or vendor or buy

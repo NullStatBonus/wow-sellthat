@@ -14,7 +14,7 @@ All calls pass `callerID = "SellThat"` inside `pcall`. Any error disables the Au
 | `CreateShoppingList(caller, name, searches)` | Export `"SellThat: Flips"` or `"SellThat: Pick"` | Guarded |
 | `ConvertToSearchString(caller, opts)` | Exact item search string with quantity | Guarded |
 | `MultiSearchExact(caller, { name })` | One-click Buy search on Shopping tab | Optional; falls back to `CreateShoppingList` + AH tab click |
-| `RegisterForDBUpdate(caller, fn)` | Trigger sweep immediately after a full scan | Callback observed on Forever 16001. Classic Era pending. Fallback: sweep on `AUCTION_HOUSE_SHOW` |
+| `RegisterForDBUpdate(caller, fn)` | Full pass after a scan, only when the events below are missing. It also fires after every shopping search, so it cannot prove a full scan | Callback observed on Forever 16001. Fallback: sweep on `AUCTION_HOUSE_SHOW` |
 
 > **Do NOT call `GetVendorPriceByItemID`.** Auctionator's vendor cache stores the price a *merchant charges* (buy price), not what a vendor pays. Calling it caused false 70,000% vendor-flip projections (e.g., Bauxite at 20g). Vendor sell prices come only from the client's `GetItemInfo` via `Core/Adapter.lua`.
 
@@ -24,6 +24,7 @@ All calls pass `callerID = "SellThat"` inside `pcall`. Any error disables the Au
 | `Auctionator.Database.db` | Enumerate scanned item IDs in `UniverseIter()` (capped at `UNIVERSE_MAX = 8000`, chunked per frame) | Sweep checks `OutsideData`, saved `ns.db.prices`, and bag items only (`Tracked items only`) |
 | `Auctionator.State.FullScanFrameRef:CanInitiate()` and `:InitiateScan()` | The SellThat tab uses Auctionator’s own button path on a click. It respects cooldown and active scans. | On missing controls, direct the player to Auctionator. Never send a separate query. |
 | `Auctionator.EventBus:Register` with `FullScan.Events` | `ScanStart`, fractional `ScanProgress`, `ScanFailed` and `ScanComplete`. Only completion shows 100% and confirms the time even for unchanged prices. | Without these events use manual scanning. Keep DB-update and opening sweeps. Without DB updates, completion requests a sweep. |
+| `Auctionator.IncrementalScan.Events` (Forever) and `Auctionator.Search.Events.PricesProcessed` (Era) | Tell a shopping search from a full browse scan. A search updates only its own items. | Without these events the public callback starts a full pass. |
 | Auction house tab click (`A.ClickAHTab("[Ss]can")` / `"[Ss]hopping"`) | Sell bar’s "Open scan tab" button and legacy Buy fallback | Prints plain instruction to open the Auctionator tab manually |
 | `AuctionatorSellingFrame.SaleItemFrame.Price:SetAmount(unitCopper)` | Auto-fill suggested unit price when Auctionator's Selling tab is open | Logs fallback and defers to Blizzard's `A.SetSellPrice` (never disables official `API.v1`) |
 

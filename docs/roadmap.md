@@ -13,7 +13,7 @@ Many addons now compare vendor and auction prices. In the listings we read, none
 
 ## Backlog today
 
-Fourteen open issues on 31 December 2026. Phase 1 is built and waits for its playtest.
+Fifteen open issues on 1 January 2027. Phase 1 is built and waits for its playtest.
 
 | Issue | Subject | State | Phase |
 | --- | --- | --- | --- |
@@ -23,6 +23,7 @@ Fourteen open issues on 31 December 2026. Phase 1 is built and waits for its pla
 | #44 | Bait listings in Sell | Built | 1 |
 | #45 | Pause for Self-Found characters | Built | 1 |
 | #46 | Warning for the game's own Sell All Junk | Built | 1 |
+| #48 | Buy works right after a scan | Built | 1 |
 | #47 | Minimum deposit | Needs a measurement in the game | 1 |
 | #43 | Repair at the merchant | Waits for the decision on LibThatThat | 2 |
 | #38 | Restock overview and shared rules | Bundle and UI decisions open | 2 |
@@ -44,6 +45,7 @@ Finish before **4 February 2027**, when Hardcore and Self-Found open on WoW Fore
 
 | Item | Why | Size |
 | --- | --- | --- |
+| #48 Buy right after a scan | Top priority from the first playtest. Buy to Vendor blocked Buy for about 30 seconds after a scan. Deals now show first, and single changes no longer read all prices again | M |
 | #44 Bait listings in Sell | One very cheap unit can pull a suggested price down. SellThat's protection needs order-book data that only older Companion files have. Use the listing depth from Quick Scan, on both clients | M |
 | #45 Self-Found characters | They cannot use the auction house. SellThat has no check for them, so it can hold an item for an auction the character cannot post. Era has this mode already | S |
 | #46 The game's own Sell All Junk button | WoW Forever has one. It does not know SellThat's holds or KeepThat's marks. While its question is open, say how many held stacks it would sell. The player answers the question | S to M |

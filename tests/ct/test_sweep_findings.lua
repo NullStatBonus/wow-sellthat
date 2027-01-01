@@ -59,7 +59,7 @@ ct.test("a price equal to the newest stored cell is not written again", function
     ctx.eq(adds, 1, "a new price is written")
 end)
 
-ct.test("two scan callbacks during a sweep cause one follow-up that reads the new price", function(ctx)
+ct.test("a scan that finishes during a sweep starts it again with the new price", function(ctx)
     local ids = {}
     for id = 9000001, 9000900 do ids[#ids + 1] = id end -- three chunks of at most 400
     local au, prices = setup(ctx, ids)
@@ -82,23 +82,19 @@ ct.test("two scan callbacks during a sweep cause one follow-up that reads the ne
 
     C.Sweep("command", done("first"))
     ctx.eq(C.sweeping, true, "the first pass yields after one chunk")
-    ctx.ok(first ~= nil and ended == 0, "an item is already priced")
+    for _ = 1, 20 do if first then break end ctx.advance(0.02) end
+    ctx.ok(first ~= nil and ended == 0 and C.sweeping, "an item is already priced")
     prices[first] = 4000
     au.scanDone()
     au.scanDone()
-    ctx.eq(C.sweepAgain, true, "the callbacks ask for a follow-up")
     C.Sweep("command", done("second"))
-    ctx.eq(ended, 0, "the first pass still runs")
+    ctx.eq(ended, 0, "no old pass ended")
     H.settle(ctx, ns)
 
-    ctx.eq(ended, 2, "one follow-up")
+    ctx.eq(ended, 2, "the new pass, then the one the command asked for")
     ctx.eq(C.sweeping, false, "finished")
-    for pass = 1, 2 do
-        local once = 0
-        for _, id in ipairs(ids) do if priced[pass][id] == 1 then once = once + 1 end end
-        ctx.eq(once, #ids, "pass " .. pass .. " prices every item once, with no pass beside it")
-    end
-    ctx.same(calls, { "first after pass 2", "second after pass 2" }, "each completion once, after the follow-up")
+    for _, id in ipairs(ids) do if not priced[1][id] then ctx.ok(false, "not priced: " .. id) end end
+    ctx.same(calls, { "first after pass 2", "second after pass 2" }, "each completion once, at the end")
     local stored = ns.Prices.Decode(ns.db.prices[first])
     ctx.eq(stored[#stored].copper, 4000, "the new price is stored")
     local row
@@ -302,6 +298,9 @@ ct.test("availability follows the selected plan and preserves manual searches", 
     C.NoteSearch(99, 100)
     C.VerifyAvailability("buy")
     table.remove(pending, 1)()
+    ctx.eq(#checked, 0, "the player's own search goes first")
+    C.lastSearched.at = C.lastSearched.at - 3
+    table.remove(pending, 1)()
     ns.state.buyMode = "speculative"
     C.VerifyAvailability("buy")
     while #pending > 0 do table.remove(pending, 1)() end
@@ -346,24 +345,23 @@ ct.test("vendor tab keeps its list during a background sweep", function(ctx)
         return false
     end
     ctx.ok(visible(), "deal is initially visible")
-    C.Observe(30500, C.Today(), 5000)
-    prices[id] = 450
-    local running, retained
-    C.LearnVendorPrices(function()
-        running = C.sweeping
-        C.Refresh() -- bag or item data arrives between sweep chunks
-        view:Redraw()
-        retained = visible()
-    end)
-    ctx.advance(1)
+    prices[id] = 300
+    C.Sweep()
+    while not C.dealsReady do ctx.advance(0.02) end
+    local running = C.sweeping
+    C.Refresh() -- bag or item data arrives between sweep chunks
+    view:Redraw()
+    local retained = visible()
     ctx.ok(running, "refresh landed in the middle of a real sweep")
     ctx.ok(retained, "the published list stays visible")
     H.settle(ctx, ns)
+    prices[id] = 450
+    C.Sweep(); H.settle(ctx, ns)
     view:Redraw()
     ctx.eq(visible(), false, "completed sweep removes a deal that became unprofitable")
 end)
 
-ct.test("a burst of Classic Era list updates publishes one sweep", { clients = { "era" } }, function(ctx)
+ct.test("Classic Era list updates change their items without a sweep", { clients = { "era" } }, function(ctx)
     setup(ctx, {})
     local C = ctx.ns.Core
     local id
@@ -371,38 +369,40 @@ ct.test("a burst of Classic Era list updates publishes one sweep", { clients = {
     GetAuctionItemInfo = function()
         return "Item", nil, 5, 1, true, 1, nil, 1, 1, 25000, 0, false, nil, "Seller", nil, 0, id
     end
-    local calls = 0
+    local calls, updates, update = 0, {}, C.UpdateItems
     C.Sweep = function() calls = calls + 1; return true end
+    C.UpdateItems = function(ids) for _, k in ipairs(ids) do updates[k] = (updates[k] or 0) + 1 end return update(ids) end
     for i = 2001, 2005 do
         id = i
         ctx.fire("AUCTION_ITEM_LIST_UPDATE")
-        ctx.advance(0.15)
+        ctx.advance(0.05)
     end
-    ctx.eq(calls, 0, "no sweep while the replies arrive")
-    ctx.advance(1.2)
-    ctx.eq(calls, 1, "one update for the burst")
+    ctx.advance(0.5)
+    ctx.eq(calls, 0, "no sweep")
+    for i = 2001, 2005 do ctx.eq(updates[i], 1, "one update for item " .. i) end
     ctx.eq(C.liveQty[2005], 5, "last response included")
 end)
 
 -- Classic Era has no automatic tab price checks.
-ct.test("tab price checks publish one sweep for a burst of replies", { clients = { "forever" } }, function(ctx)
+ct.test("tab price checks show each result without a sweep", { clients = { "forever" } }, function(ctx)
     setup(ctx, {})
     local C = ctx.ns.Core
     local ah = C_AuctionHouse
     ah.HasFullCommoditySearchResults = function() return true end
     ah.GetNumCommoditySearchResults = function() return 1 end
     ah.GetCommoditySearchResultInfo = function() return { quantity = 5, unitPrice = 5000 } end
-    local calls = 0
+    local calls, updates, update = 0, {}, C.UpdateItems
     C.Sweep = function() calls = calls + 1; return true end
+    C.UpdateItems = function(ids) for _, k in ipairs(ids) do updates[k] = (updates[k] or 0) + 1 end return update(ids) end
     C.verifying = { running = true }
     for id = 2001, 2005 do
         ctx.fire("COMMODITY_SEARCH_RESULTS_UPDATED", id)
         ctx.advance(0.45)
+        ctx.eq(updates[id], 1, "the result counts while the checks go on")
     end
-    ctx.eq(calls, 0, "no partial sweep between checks")
     C.verifying.running = false
     ctx.advance(1.2)
-    ctx.eq(calls, 1, "one update after the checks")
+    ctx.eq(calls, 0, "no sweep")
     ctx.eq(C.liveQty[2005], 5, "last response included")
 end)
 

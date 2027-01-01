@@ -6,6 +6,8 @@
 - New: **Self-Found characters.** Auction House features pause for them. Junk sales still work. Your setting stays.
 - New: **Sell All Junk warning.** On WoW Forever, SellThat warns when the game's own button will sell held stacks.
 - New: **Notices.** Two messages now show as notices. Change their place and look in Settings > Appearance.
+- Changed: **Quick Scan.** It checks the purchases on the open Buy page first and shows each result at once.
+- Fixed: **Buy after a scan.** Before, Buy to Vendor could block Buy for about 30 seconds. Now deals show first.
 - Fixed: **Companion folder.** Before, it could write prices to a folder without SellThat. Now it stops and explains.
 
 ## 1.1.0

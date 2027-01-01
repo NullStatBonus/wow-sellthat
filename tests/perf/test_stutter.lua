@@ -174,12 +174,15 @@ ct.test("a sweep that crosses midnight is discarded and run again", function(ctx
     local offset, serverTime = 0, ns.Adapter.ServerTime
     ns.Adapter.ServerTime = function() local t = serverTime(); return t and t + offset end
     local day = ns.Core.Today()
-    ns.Core.Sweep() -- the first chunk runs now
+    ns.Core.Sweep()
+    while not ns.Core.dealsReady do ctx.advance(0.02) end
+    ctx.advance(0.1) -- some items are read on the old day
+    local before = au.reads.age
     offset = 86400
     settle(ctx, ns)
     ctx.eq(ns.Core.Today(), day + 1, "the day moved")
     ctx.eq(ns.Core.flipsDay, day + 1, "the published cache is for the new day")
-    ctx.ok(au.reads.price >= N + 400, "the sweep started again, got " .. au.reads.price .. " reads")
+    ctx.ok(before > 0 and au.reads.age >= N + before, "the sweep started again, got " .. au.reads.age .. " reads after " .. before)
 end)
 
 ct.test("universe discovery and merging are inside the chunk budget", function(ctx)

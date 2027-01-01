@@ -49,6 +49,9 @@ function Au.GreyQuote(itemID)
     return price, type(age) == "number" and age >= 0 and age == math.floor(age) and age or nil, not active()
 end
 
+-- The last price without its age: the cheap first look at every item. Never a price of today by itself.
+function Au.Quote(itemID) return R.Price(call("GetAuctionPriceByItemID", itemID)) end
+
 -- Current unit price and its age in days (0 = seen today), or nil when either is unknown.
 function Au.Price(itemID)
     local price = R.Price(call("GetAuctionPriceByItemID", itemID))
@@ -176,9 +179,40 @@ local function observeScan()
     local e = A.Resolve("Auctionator.FullScan.Events")
     if type(bus) ~= "table" or type(bus.Register) ~= "function" or type(e) ~= "table"
         or not (e.ScanStart and e.ScanProgress and e.ScanComplete and e.ScanFailed) then return false end
+    -- WoW Forever also stores the prices of every shopping search, and of a full scan through the browse list.
+    local b = A.Resolve("Auctionator.IncrementalScan.Events")
+    if type(b) ~= "table" or not (b.ScanStart and b.ScanComplete and b.ScanFailed and b.PricesProcessed) then b = nil end
+    local search = not b and A.Resolve("Auctionator.Search.Events.PricesProcessed") or nil
+    local events = { e.ScanStart, e.ScanProgress, e.ScanComplete, e.ScanFailed }
+    for _, event in ipairs(b and { b.ScanStart, b.ScanComplete, b.ScanFailed, b.PricesProcessed } or { search }) do events[#events + 1] = event end
     local function receive(_, event, fraction)
-        if scanBus ~= bus or not active() or not ns.Core.AuctionsOn() then return end
+        if scanBus ~= bus or not active() then return end
         local C = ns.Core
+        if b and event == b.ScanStart then C.browseScan = true; return end
+        if b and event == b.ScanFailed then C.browseScan, C.sweptFor = nil, nil; C.ForgetBrowse(); return end -- it stored nothing
+        if b and event == b.ScanComplete then C.browseDone = true; return end -- PricesProcessed follows
+        -- Auctionator drops a full scan that it still stores when a search stores its prices.
+        if C.fullScan and C.fullScan.percent == 99 and (b and event == b.PricesProcessed or search and event == search) then
+            C.fullScan, C.sweptFor = nil, nil
+            C.scanError = L["Full scan failed. Try again."]
+        end
+        if b and event == b.PricesProcessed then
+            local full = C.browseDone
+            -- Without ScanComplete a search replaced the full scan: its items still count, the scan does not.
+            if C.browseScan and not full then C.sweptFor = nil end
+            C.browseScan, C.browseDone = nil, nil
+            if full then C.ForgetBrowse(); C.StampScan() end
+            if full or not C.AuctionsOn() then C.OnScanDone(true) else C.PricesProcessed() end
+            return
+        end
+        if search and event == search then -- Classic Era reports a search before its prices are stored
+            if C.AuctionsOn() then A.After(1, C.PricesProcessed) end
+            return
+        end
+        if not C.AuctionsOn() then
+            if event == e.ScanComplete and not Au.hasDBUpdate then C.OnScanDone(true) end
+            return
+        end
         if event == e.ScanStart then
             C.scanError = nil
             C.fullScan = { percent = 0 }
@@ -188,14 +222,14 @@ local function observeScan()
             C.FullScanComplete()
             if not Au.hasDBUpdate then C.OnScanDone(true) end
         elseif event == e.ScanFailed then
-            C.fullScan = nil
+            C.fullScan, C.sweptFor = nil, nil
             C.scanError = L["Full scan failed. Try again."]
         end
     end
     bus:Register({ ReceiveEvent = function(...)
         local ok, err = pcall(receive, ...)
         if not ok then ns.Log.Failure("auctionator", err) end
-    end }, { e.ScanStart, e.ScanProgress, e.ScanComplete, e.ScanFailed })
+    end }, events)
     scanBus = bus
     return true
 end
@@ -239,6 +273,8 @@ function Au.SetSellPrice(unitCopper)
     return true
 end
 
+function Au.HasCallback() return Au.hasDBUpdate or scanBus ~= nil end
+
 function Au.OpenScan()
     if ns.db and not ns.Core.AuctionsOn() then return false end
     if ns.Integrations.Status("auctionator"):sub(1, 6) == "failed" then return false end
@@ -250,6 +286,7 @@ ns.Integrations.Register("auctionator", {
     start = function()
         local ok, err = pcall(observeScan)
         if not ok then ns.Log.Failure("auctionator", err) end
-        Au.hasDBUpdate = Au.OnDBUpdate(function() ns.Core.OnScanDone(true) end)
+        -- The public callback cannot tell a full scan from a shopping search. Use it only without the events.
+        Au.hasDBUpdate = not scanBus and Au.OnDBUpdate(function() ns.Core.OnScanDone(true) end)
     end,
 })

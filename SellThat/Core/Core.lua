@@ -105,7 +105,8 @@ function Core.TrimPrices()
     Core.trimming = true
     local function finish()
         Core.trimming = false
-        if Core.sweepAfterTrim then local t = Core.sweepAfterTrim; Core.sweepAfterTrim = false; Core.Sweep(t ~= true and t or nil) end
+        if Core.sweepAfterTrim then local t = Core.sweepAfterTrim; Core.sweepAfterTrim = false; Core.Sweep(t ~= true and t or nil)
+        else Core.UpdateItems({}) end
     end
     local function step()
         local ok, done = pcall(job.Step, job, CHUNK)
@@ -144,6 +145,24 @@ local function isNewRead(id, price, age)
     if p == price and a ~= nil and age >= a then return false end
     seenPrice[id], seenAge[id] = price, age
     return true
+end
+
+-- The day of a live result. It wins over Auctionator's stored price until a later scan or search stores a price of the
+-- same item. That one is newer, even when it repeats the older price.
+local liveRead = {}
+local function storedAfterLive(id)
+    if liveRead[id] then liveRead[id], seenPrice[id], seenAge[id] = nil, nil, nil end
+    -- The listings seen at another price are gone: they must not limit the quantity at the new one.
+    local book, stored = Core.books[id], ns.Auctionator.Quote(id)
+    if book and stored and stored ~= book.price then
+        Core.books[id], Core.liveMinQty[id], Core.liveMinPrice[id], Core.liveQty[id] = nil, nil, nil, nil
+    end
+end
+local function confirmScan()
+    local ids = {}
+    for id in pairs(liveRead) do ids[id] = true end
+    for id in pairs(Core.books) do ids[id] = true end
+    for id in pairs(ids) do storedAfterLive(id) end
 end
 
 -- The only writer of ns.db.prices: one compact string per item (Model/Prices.lua).
@@ -581,6 +600,7 @@ local function syncAuctions(s)
     if not enabled then
         ns.state.reminder = nil
         Core.sweepToken, Core.sweeping, Core.sweepAgain, Core.sweepCallbacks, Core.sweepAfterTrim = nil, false, nil, nil, nil
+        Core.dealsReady, Core.sweptFor, Core.browseScan = nil, nil, nil
         Core.flips, Core.riskOrder, Core.rebuilding, Core.listRetry = nil, nil, nil, nil
         Core.radar, Core.reviewPost, Core.fullScan, Core.scanError = nil, nil, nil, nil
         if Core.verifying then Core.verifying.running = false end
@@ -962,6 +982,7 @@ function Core.Rebuild()
         Core.flipsWaiting = nil -- the saved scan set keeps only qualifying items: the waiting count is unknown until a sweep
         Core.flipsNoSupply = noSupply
         if not Core.inRefresh then Core.Refresh() end
+        Core.UpdateItems({}) -- prices that arrived during the rebuild
     end, function(err)
         Core.rebuilding, Core.flips, Core.riskOrder, Core.flipsDay, Core.flipsHouse = nil, {}, {}, day, house -- the next sweep fills it
         ns.Log.Failure("rebuild", err)
@@ -975,7 +996,14 @@ end
 -- freezes the game. One sweep at a time: a call during a sweep runs one more sweep when it ends; a call during a
 -- price trim runs when the trim ends (one writer of the price store). A sweep that crosses midnight is run again.
 -- Returns false when there is no data.
+Core.QUIET_CHUNK = 100 -- items rated in a frame once the player can buy
+Core.LOOK_CHUNK = 1600 -- items compared with their vendor price in a frame; this reads one price and rates nothing
 Core.SWEEP_TRIGGERS = { callback = "scan-done callback", ahopen = "AH open", command = "command", outside = "outside price data" }
+
+-- A pass hides the buying lists only until its first part has checked the vendor deals and the listed flips.
+function Core.BuyWaits()
+    return Core.sweeping and not Core.dealsReady or Core.sweepAfterTrim == "callback" -- a finished scan waits for its pass
+end
 
 function Core.ScanSummary(stats)
     local scanned = stats and stats.scanned or 0
@@ -990,6 +1018,110 @@ function Core.ScanSummary(stats)
         return L["Scanned %d records (%d today, %d found, %d waiting on price days)."]:format(scanned, fresh, flips, waiting)
     end
     return L["Scanned %d records (%d today, %d found)."]:format(scanned, fresh, flips)
+end
+
+-- Reads Auctionator's price of one item into the history. Returns whether the item has a price of today and whether
+-- that read is new this session.
+local function readPrice(id, today, hasAu, hasOut)
+    if liveRead[id] == today then return true, false end
+    local price, age
+    if hasAu then price, age = ns.Auctionator.Price(id) end
+    local isFresh, isNew = false, false
+    if price and age <= Core.KeepDays() then
+        local new = isNewRead(id, price, age)
+        if new then Core.Observe(id, today - age, price) end
+        if age == 0 then isFresh, isNew = true, new end
+    end
+    if not isFresh and hasOut and ns.OutsideData and ns.OutsideData.FreshPrice(id, today) then isFresh, isNew = true, true end
+    return isFresh, isNew
+end
+
+-- The flip cache without these items' old rows and with their new ones.
+local function replaceRows(seen, fresh)
+    local rows = {}
+    for i, r in ipairs(fresh) do rows[i] = r end
+    if Core.flipsDay == Core.Today() and Core.flipsHouse == (Core.House() or "?") then
+        for _, r in ipairs(Core.flips or {}) do
+            if not seen[r.itemID] then rows[#rows + 1] = r end
+        end
+    end
+    table.sort(rows, E.Better)
+    local set = {}
+    for i, r in ipairs(rows) do set[i] = r.itemID end
+    ns.db.scanSet, Core.flips, Core.riskOrder = set, rows, F.RiskOrder(rows)
+    Core.flipsDay, Core.flipsHouse = Core.Today(), Core.House() or "?"
+end
+
+-- New evidence for some items (a live reply, a learned vendor price, a shopping search): only their rows change.
+-- Never a full pass. While a pass or a rebuild still hides the list, the items wait in Core.waiting for its end.
+Core.waiting = {}
+local function busy() return Core.rebuilding or Core.trimming or (Core.sweeping and not Core.dealsReady) end
+
+-- Returns the rows of the waiting items and the set of those items, at most CHUNK a frame, then calls done.
+local function rateWaiting(done)
+    Core.rating = true -- one job at a time: an older result never replaces a newer one
+    local ids, seen, i, out, radar = {}, Core.waiting, 1, {}, {}
+    for id in pairs(seen) do ids[#ids + 1] = id end
+    Core.waiting = {}
+    local today, market, house, pass = Core.Today(), Core.marketKey, Core.House(), Core.sweepToken
+    local hasAu, hasOut = ns.Integrations.Active("auctionator"), ns.Integrations.Active("outside")
+    local sales, rates = ns.ledger:SpeedIndex(today), ns.ledger:ResaleRates()
+    runChunks(function()
+        local last, priced = math.min(#ids, i + CHUNK - 1), {}
+        for k = i, last do
+            local id = ids[k]
+            local isFresh = readPrice(id, today, hasAu, hasOut)
+            if isFresh or ns.Prices.Last(ns.db.prices[id]) == today then priced[#priced + 1] = id end
+        end
+        for _, r in ipairs((Core.FlipRows(priced, today, nil, sales, rates, radar))) do out[#out + 1] = r end
+        i = last + 1
+        return i > #ids
+    end, function() Core.rating = nil; done(seen, out, radar, pass == Core.sweepToken) end,
+    function(err) Core.rating = nil; ns.Log.Failure("update", err) end,
+    function()
+        if Core.marketKey == market and Core.Today() == today and Core.House() == house and Core.AuctionsOn() then return true end
+        Core.rating = nil
+        for id in pairs(seen) do Core.waiting[id] = true end -- rate them again for the new day or house
+        A.After(Core.UPDATE_DELAY, function() Core.UpdateItems({}) end)
+        return false
+    end)
+end
+
+function Core.UpdateItems(ids)
+    for _, id in ipairs(ids) do Core.waiting[id] = true end
+    if not next(Core.waiting) or not (ns.db and Core.Today() and Core.AuctionsOn()) or Core.rating or busy() then return end
+    if not Core.flips or Core.flipsDay ~= Core.Today() or Core.flipsHouse ~= (Core.House() or "?") then
+        Core.Refresh() -- rebuilds the list for this day and house, then these items follow
+        return
+    end
+    rateWaiting(function(seen, rows, radar, current)
+        if busy() or not current then -- a pass started meanwhile and has newer prices: rate these items again
+            for id in pairs(seen) do Core.waiting[id] = true end
+            return Core.UpdateItems({})
+        end
+        replaceRows(seen, rows)
+        if Core.sweeping then for id in pairs(seen) do Core.late[id] = true end end -- its later rows may be older
+        -- Live Changes keeps watching an item that became a deal or sold out: only a pass removes items.
+        local watched = {}
+        for _, id in ipairs(Core.vendorRadar or {}) do watched[id] = true end
+        for _, id in ipairs(radar) do watched[id] = true end
+        radar = {}
+        for id in pairs(watched) do radar[#radar + 1] = id end
+        table.sort(radar)
+        Core.vendorRadar = radar
+        Core.Refresh()
+        Core.UpdateItems({}) -- changes that arrived during this job
+    end)
+end
+
+-- One item changed: replies that arrive together change the list together.
+Core.UPDATE_DELAY = 0.2
+function Core.Touch(itemID)
+    Core.waiting[itemID] = true
+    if Core.touching then return end
+    local function flush() Core.touching = nil; Core.UpdateItems({}) end
+    Core.touching = true
+    if not A.After(Core.UPDATE_DELAY, flush) then flush() end
 end
 
 function Core.Sweep(trigger, done)
@@ -1007,11 +1139,14 @@ function Core.Sweep(trigger, done)
         Core.sweepCallbacks = Core.sweepCallbacks or {}
         Core.sweepCallbacks[#Core.sweepCallbacks + 1] = done
     end
-    if Core.sweeping then Core.sweepAgain = true; return true end
+    -- A finished scan makes the prices of the running pass old: start again now, with its deals first.
+    if Core.sweeping and trigger ~= "callback" then Core.sweepAgain = true; return true end
     if Core.trimming then Core.sweepAfterTrim = trigger or true; return true end -- one writer of the price store at a time
     local token = {}
     Core.sweepToken = token
+    local house = Core.House()
     Core.sweeping, Core.sweepAgain, Core.sweepChunks, Core.rebuilding = true, false, 0, nil
+    Core.dealsReady, Core.waiting, Core.late = nil, {}, {} -- this pass reads every item
     -- Which trigger started this sweep (callback, ahopen, command or outside); a coalesced request logs nothing.
     if trigger then
         ns.Log.Record("sweep", "started by " .. (Core.SWEEP_TRIGGERS[trigger] or trigger))
@@ -1024,10 +1159,10 @@ function Core.Sweep(trigger, done)
     local nextOutside = (hasOut and ns.OutsideData and ns.OutsideData.UniverseIter) and ns.OutsideData.UniverseIter()
         or function() return {}, true, 0, false end
     local priceIds, priceIdx, stage = nil, 1, 1
-    local bags, keep = A.BagStacks(), Core.KeepDays()
+    local bags = A.BagStacks()
     Core.universe, Core.truncated = false, false
-    local function take()
-        local out, budget = {}, CHUNK
+    local function take(budget)
+        local out = {}
         local function add(id) if not seen[id] then seen[id] = true; out[#out + 1] = id end end
         if stage == 1 then
             local ids, finished, visited, cut = nextUniverse(budget)
@@ -1070,45 +1205,91 @@ function Core.Sweep(trigger, done)
     local rates = ns.ledger and ns.ledger:ResaleRates()
     local radar = {}
     Core.scanned = 0
-    local function work()
-        if Core.Today() ~= today then changed = true; return true end
-        local ids, priced = take(), {}
+    local function rate(ids)
+        local priced = {}
         scanned = scanned + #ids
         Core.scanned = scanned
         for _, id in ipairs(ids) do
-            local price, age
-            if hasAu then price, age = ns.Auctionator.Price(id) end
-            local isFresh = false
-            if price and age <= keep then
-                local new = isNewRead(id, price, age)
-                if new then Core.Observe(id, today - age, price) end
-                if age == 0 then
-                    isFresh = true
-                    if new then newFresh = newFresh + 1 end
-                end
-            end
-            if not isFresh and hasOut and ns.OutsideData and ns.OutsideData.FreshPrice(id, today) then
-                isFresh = true
-                newFresh = newFresh + 1
-            end
-            if isFresh then
-                fresh = fresh + 1; priced[#priced + 1] = id
-            end
+            local isFresh, isNew = readPrice(id, today, hasAu, hasOut)
+            if isFresh then fresh = fresh + 1; priced[#priced + 1] = id end
+            if isNew then newFresh = newFresh + 1 end
         end
         local rows, wait, hidden = Core.FlipRows(priced, today, nil, sales, rates, radar)
         waiting, noSupply = waiting + wait, noSupply + hidden
         for _, r in ipairs(rows) do flips[#flips + 1] = r end
         Core.sweepChunks = Core.sweepChunks + 1
+    end
+    -- Deals first: items below their vendor price and the flips listed now need no wait for the other items. One price
+    -- comparison finds them, so the list is current, and Buy works, after the first part of the pass.
+    local firstIds, firstAt = {}, 1
+    local findFirst = hasAu and ns.Auctionator.UniverseIter()
+    local listed = {}
+    for _, id in ipairs(ns.db.scanSet or {}) do listed[id] = true end
+    local frames = 0
+    -- Returns how many more items this frame can rate, or nil while the first part goes on.
+    local function first()
+        frames = frames + 1
+        if findFirst then
+            local ids, finished = findFirst(Core.LOOK_CHUNK)
+            for _, id in ipairs(ids) do
+                local vendor = Core.seenVendor[id] or (ns.db.vendorSell and ns.db.vendorSell[id])
+                    or (ns.VendorData and ns.VendorData.SellPrice(id))
+                local price = (vendor or listed[id]) and ns.Auctionator.Quote(id)
+                if price and (listed[id] or price < vendor) then firstIds[#firstIds + 1] = id; listed[id] = nil end
+            end
+            if not finished then return end
+            for id in pairs(listed) do firstIds[#firstIds + 1] = id end
+            findFirst = nil
+        end
+        local ids = {}
+        while firstAt <= #firstIds and #ids < CHUNK do
+            local id = firstIds[firstAt]
+            firstAt = firstAt + 1
+            seen[id] = true
+            ids[#ids + 1] = id
+        end
+        rate(ids)
+        if firstAt <= #firstIds then return end
+        first = nil
+        return frames == 1 and CHUNK - #ids or 0 -- a small list ends in one frame
+    end
+    local function publish()
+        local rows = {}
+        for i, r in ipairs(flips) do rows[i] = r end
+        table.sort(rows, E.Better)
+        Core.flips, Core.flipsDay, Core.flipsHouse = rows, today, Core.House() or "?"
+        Core.riskOrder, Core.dealsReady = F.RiskOrder(rows), true
+        Core.Refresh()
+        Core.UpdateItems({}) -- live prices that arrived during the first part
+        local view = ns.View and ns.View.report
+        if view and view:IsShown() and view.VerifyPage and Core.AtAH() then view:VerifyPage() end -- learn how many units are for sale
+    end
+    if not findFirst then first = nil end
+    local function work()
+        if Core.Today() ~= today or Core.House() ~= house then changed = true; return true end
+        if first then
+            local left = first()
+            if not left then return false end
+            if left > 0 then rate(take(left)) end
+            if stage > 4 then return true end
+            publish()
+            return false
+        end
+        -- The player can already buy: small parts keep the game smooth. The work is the same.
+        rate(take(Core.dealsReady and Core.QUIET_CHUNK or CHUNK))
         return stage > 4
     end
     runChunks(work, function()
         if changed or Core.Today() ~= today then
-            -- The server day changed during the sweep: its rows are stamped for the wrong day. Run it again.
+            -- The server day or the house changed during the sweep: its rows are for the wrong day or fee. Run it again.
             Core.sweeping = false
             ns.Log.Record("sweep", "day changed: discarded, running again")
             Core.Sweep(nil)
             return
         end
+        local has = {}
+        for _, id in ipairs(radar) do has[id] = true end
+        for _, id in ipairs(Core.vendorRadar or {}) do if Core.late[id] and not has[id] then radar[#radar + 1] = id end end
         table.sort(radar)
         Core.vendorRadar = radar
         local stats = Core.EndSweep(fresh, flips, today, waiting, newFresh, scanned, noSupply)
@@ -1129,21 +1310,21 @@ function Core.Sweep(trigger, done)
     return true
 end
 
--- Keep the last completed list visible during same-market price updates. EndSweep
--- replaces rows and buying order together, even when the new list is empty.
-local function refreshPrices()
-    if Core.Sweep() then return end
-    Core.flips, Core.riskOrder, Core.rebuilding = nil, nil, nil
-    Core.Refresh()
-end
-
 function Core.EndSweep(fresh, flips, day, waiting, newFresh, scanned, noSupply)
     day = day or Core.Today()
     local s = Core.Settings()
+    -- Rows that changed after this pass read them (a live reply) win.
+    if next(Core.late or {}) then
+        local kept = {}
+        for _, r in ipairs(flips) do if not Core.late[r.itemID] then kept[#kept + 1] = r end end
+        for _, r in ipairs(Core.flips or {}) do if Core.late[r.itemID] then kept[#kept + 1] = r end end
+        flips, Core.late = kept, {}
+    end
     local set = {}
     for _, r in ipairs(flips) do set[#set + 1] = r.itemID end
     table.sort(flips, E.Better) -- the cache stays sorted: a bag refresh merges instead of sorting
-    Core.sweeping, Core.rebuilding = false, nil
+    Core.sweeping, Core.rebuilding, Core.dealsReady = false, nil, nil
+    Core.sweptFor = { day = day, house = Core.House() or "?", market = Core.marketKey }
     ns.db.scanSet, Core.flips, Core.flipsDay, Core.flipsHouse = set, flips, day, Core.House() or "?"
     Core.riskOrder = F.RiskOrder(flips) -- the buying order is sorted once per sweep, never on a refresh
     Core.flipsWaiting = waiting -- scan items priced today with fewer price days than required (not kept as rows); nil = unknown
@@ -1178,6 +1359,7 @@ function Core.EndSweep(fresh, flips, day, waiting, newFresh, scanned, noSupply)
     Core.TrimPrices()
     if ns.CheckThat then ns.CheckThat.Report("sweep.fresh", fresh) end
     Core.Refresh()
+    Core.UpdateItems({})
     -- One list per scan: write it when a scan this session has not been listed yet.
     local scanKey = ("%s:%s"):format(ns.db.scan.day or 0, ns.db.scan.time or 0)
     if fresh >= s.scanMin and s.autoList and ns.db.listedFor ~= scanKey then Core.AutoList(scanKey) end
@@ -1220,12 +1402,17 @@ end
 
 -- Direct full scan evidence also covers repeat scans of the same items.
 -- The sweep still qualifies price days and individual prices independently.
-function Core.FullScanComplete()
+function Core.StampScan()
     local now = Core.Now()
     if now and ns.db then
         ns.db.scan = { day = R.Day(now), time = now }
         ns.state.reminder = nil
     end
+    confirmScan()
+end
+
+function Core.FullScanComplete()
+    Core.StampScan()
     Core.scanError = nil
     local done = { percent = 100 }
     Core.fullScan = done
@@ -1252,6 +1439,7 @@ function Core.OnScanDone(exact)
         return
     end
     if exact then
+        confirmScan()
         Core.scanCallback = Core.Now()
         if ns.CheckThat then ns.CheckThat.Probe("scan", "callback") end
     end
@@ -1338,7 +1526,12 @@ end
 -- Live availability verifier: quietly checks up to 20 qualifying flip items via C_AuctionHouse.SendSearchQuery
 -- (throttled 1 item / 0.5s while at the AH) so sold-out or repriced items like Witherheart's Stabber auto-hide.
 Core.VERIFY_MAX = 20
-Core.VERIFY_DELAY = 0.5
+Core.VERIFY_DELAY = 0.25
+-- The player just clicked Buy: that search goes first, background checks wait.
+local function playerSearches()
+    local ls = Core.lastSearched
+    return ls ~= nil and (A.Clock() or 0) - ls.at <= 2
+end
 
 function Core.VerifyAvailability(page)
     if not (Core.AtAH() and A.Has("C_AuctionHouse.SendSearchQuery")) then return false end
@@ -1387,7 +1580,7 @@ function Core.VerifyAvailability(page)
     local function step()
         if not (job.running and Core.AtAH()) then job.running = false; return end
         if job.pos > #job.queue then job.running = false; return end
-        if not A.CanLiveCheck() then
+        if not A.CanLiveCheck() or playerSearches() then
             if not A.After(Core.VERIFY_DELAY, step) then job.running = false end
             return
         end
@@ -1402,7 +1595,7 @@ function Core.VerifyAvailability(page)
             job.running = false
         end
     end
-    if not A.After(0.5, step) then step() end
+    if not A.After(0.1, step) then step() end
     return true
 end
 
@@ -1428,7 +1621,7 @@ function Core.HotWatchlist(limit)
     })
 end
 
--- Manual Quick Scan adds unbound bag items before the priority list. Live Changes supplies its own queue.
+-- Manual Quick Scan starts with the purchases of the open Buy page, then the unbound bag items and the priority list. Live Changes supplies its own queue.
 -- Uses C_AuctionHouse.SendSearchQuery on modern AH and QueryAuctionItems on legacy AH, gated by query-ready checks.
 Core.QUICK_SCAN_DELAY = 0.25
 Core.QUICK_SCAN_MAX_RETRIES = 40
@@ -1459,16 +1652,8 @@ local function updateChanges(job)
     end
     local rows = Core.FlipRows(ids, nil, nil, nil, ns.ledger:ResaleRates())
     for _, r in ipairs(rows) do replacements[r.itemID] = r end
-    if Core.flipsDay == job.day and Core.flipsHouse == (Core.House() or "?") then
-        for _, r in ipairs(Core.flips or {}) do
-            if not job.seen[r.itemID] then rows[#rows + 1] = r end
-        end
-    end
-    table.sort(rows, E.Better)
-    local set = {}
-    for i, r in ipairs(rows) do set[i] = r.itemID end
-    ns.db.scanSet, Core.flips, Core.riskOrder = set, rows, F.RiskOrder(rows)
-    Core.flipsDay, Core.flipsHouse = Core.Today(), Core.House() or "?"
+    replaceRows(job.seen, rows)
+    if Core.sweeping then for id in pairs(job.seen) do Core.late[id] = true end end
     Core.Refresh()
 
     local deals = 0
@@ -1539,13 +1724,16 @@ function Core.QuickScan(onDone, onProgress, radarIDs, singleID)
     if not ids then
         ids = {}
         local seen = {}
-        for _, stack in ipairs(A.BagStacks()) do
-            ids[#ids + 1] = stack.itemID
-            seen[stack.itemID] = true
+        local function add(id) if not seen[id] then seen[id] = true; ids[#ids + 1] = id end end
+        -- On a Buy page its purchases come first: the player waits for them.
+        local view, plan = ns.View and ns.View.report, nil
+        if view and view:IsShown() then
+            if view.page == "vendor" and view.vendorMode ~= "npc" then plan = ns.vendorPlan
+            elseif view.page == "buy" then plan = ns.state.buyMode == "speculative" and ns.specPlan or ns.plan end
         end
-        for _, id in ipairs(Core.HotWatchlist()) do
-            if not seen[id] then ids[#ids + 1] = id end
-        end
+        for _, p in ipairs(plan and plan.picks or {}) do add(p.itemID) end
+        for _, stack in ipairs(A.BagStacks()) do add(stack.itemID) end
+        for _, id in ipairs(Core.HotWatchlist()) do add(id) end
     end
     local needsName = not A.Has("C_AuctionHouse.SendSearchQuery")
     local queue, idList = {}, {}
@@ -1583,7 +1771,7 @@ function Core.QuickScan(onDone, onProgress, radarIDs, singleID)
 
     local function finish()
         if not job.running then return end
-        if Core.sweeping or Core.rebuilding then
+        if Core.BuyWaits() or Core.rebuilding then
             if A.After(0.25, finish) then return end
         end
         if job.updated + job.gone + (job.testReply or 0) + job.rejected < job.sent and (job.waits or 0) < 6 then
@@ -1621,7 +1809,8 @@ function Core.QuickScan(onDone, onProgress, radarIDs, singleID)
             if not A.After(0.5, finish) then finish() end
             return
         end
-        if (needsName and job.sent > job.updated + job.gone) or not A.CanLiveCheck() then
+        if playerSearches() and A.After(Core.QUICK_SCAN_DELAY, step) then return end -- a pause, not a failed try
+        if (needsName and job.sent > job.updated + job.gone + job.rejected) or not A.CanLiveCheck() then
             job.retries = job.retries + 1
             if job.retries > Core.QUICK_SCAN_MAX_RETRIES then
                 finish()
@@ -2087,12 +2276,23 @@ function Core.OnAHOpen()
         end
         ns.Inventory.SetBucket(ns.db.inventory, A.CharKey(), A.RealmName(), A.PlayerName(), "ah", ahCounts, Core.Now())
     end
-    if not Core.Sweep("ahopen", function(_, stats)
+    local function swept(_, stats)
         if ns.CheckThat then
             ns.CheckThat.Report("ah.swept", stats.scanned)
-            if not ns.Auctionator.hasDBUpdate then ns.CheckThat.Probe("scan", "fallback") end
+            if not ns.Auctionator.HasCallback() then ns.CheckThat.Probe("scan", "fallback") end
         end
-    end) then Core.Refresh() end
+    end
+    -- Auctionator reports every new price, so a pass over the same prices finds nothing new.
+    local last = Core.sweptFor
+    if last and ns.Auctionator.HasCallback() and Core.lastSweep and not Core.sweeping and last.day == Core.Today()
+        and last.house == (Core.House() or "?") and last.market == Core.marketKey then
+        swept(nil, Core.lastSweep)
+        -- Auctionator stores a price from its Selling tab without a report: read the bags and the listed flips again.
+        local ids = {}
+        for _, b in ipairs(A.BagStacks()) do ids[#ids + 1] = b.itemID end
+        for _, id in ipairs(ns.db.scanSet or {}) do ids[#ids + 1] = id end
+        if #ids > 0 then Core.UpdateItems(ids) else Core.Refresh() end
+    elseif not Core.Sweep("ahopen", swept) then Core.Refresh() end
     -- Automatically learn live vendor sell prices for unlearned AH items (cheapest first) in the background.
     A.After(2, function()
         if Core.AtAH() and not (Core.vendorLearn and Core.vendorLearn.running) then
@@ -2104,13 +2304,14 @@ end
 -- Closing the auction house drops the visit reminder and the staging state.
 function Core.OnAHClosed()
     Core.Activity()
-    Core.fullScan, Core.scanError = nil, nil
+    Core.fullScan, Core.scanError, Core.browseScan = nil, nil, nil
     ns.state.reminder = nil
     ns.state.reminded, ns.state.atAH, ns.state.dismissed, ns.state.house = nil, nil, nil, nil
     Core.staged, Core.reviewPost = {}, nil
     for _, req in ipairs(Core.postings) do req.review = nil end
     Core.radar, Core.changes = nil, {}
     Core.verifiedVisit, Core.books = {}, {}
+    if Core.ForgetBrowse and Core.ForgetBrowse(true) then Core.sweptFor = nil end
     Core.EnsurePlan()
     if Core.verifying then Core.verifying.running = false end
     if Core.quickScan then Core.StopQuickScan() end
@@ -2168,6 +2369,17 @@ end
 Core.VENDOR_LEARN_BATCH = 25
 Core.VENDOR_LEARN_DELAY = 0.15
 
+-- A learned vendor price matters for an item that is listed now, or that costs about that price or less today.
+local listedFor, listedIds
+local function learnedVendor(id, live)
+    if listedFor ~= Core.flips then
+        listedFor, listedIds = Core.flips, {}
+        for _, r in ipairs(Core.flips or {}) do listedIds[r.itemID] = true end
+    end
+    local cur = priceToday(id, Core.Today())
+    if (listedIds and listedIds[id]) or (cur and R.Share(cur, 9000) <= live) then Core.Touch(id) end
+end
+
 function Core.LearnVendorPrices(done)
     if not Core.AuctionsOn() then return false end
     if Core.vendorLearn and Core.vendorLearn.running then return false, "already running" end
@@ -2195,7 +2407,7 @@ function Core.LearnVendorPrices(done)
     Core.vendorLearn = job
     local function finish()
         job.running = false
-        if job.learned > (job.lastRefreshLearned or 0) then refreshPrices() end
+        Core.UpdateItems({})
         if done then done(job.learned, job.total) end
     end
     local function step()
@@ -2206,19 +2418,13 @@ function Core.LearnVendorPrices(done)
             local live = A.CachedSellPrice(id)
             if live ~= nil then
                 if live > 0 then rememberVendor(id, live); job.learned = job.learned + 1 end
+                learnedVendor(id, live)
             else
                 job.wanted[id] = true
                 A.RequestItemData(id)
             end
         end
         job.pos = stop + 1
-        -- Periodically refresh Buy to Vendor while learning so deals appear within seconds (every 500 items checked).
-        local view = ns.View and ns.View.report
-        if view and view.page == "vendor" and view:IsShown() and stop % 500 == 0 and stop < job.total
-            and job.learned > (job.lastRefreshLearned or 0) then
-            job.lastRefreshLearned = job.learned
-            refreshPrices()
-        end
         if job.pos > job.total then
             if not A.After(0.5, finish) then finish() end
             return
@@ -2227,6 +2433,16 @@ function Core.LearnVendorPrices(done)
     end
     step()
     return true, job.total
+end
+
+-- The client knows the vendor price now. When the listed profit used another one, rate the item again.
+local function vendorArrived(itemID)
+    local live = A.CachedSellPrice(itemID)
+    if not live then return end
+    local known = Core.seenVendor[itemID] or (ns.db and ns.db.vendorSell and ns.db.vendorSell[itemID])
+        or (ns.VendorData and ns.VendorData.SellPrice(itemID))
+    if live > 0 then rememberVendor(itemID, live) end
+    if live ~= known then learnedVendor(itemID, live) end
 end
 
 -- Item data arrived (G1.2): a bag item refreshes the model once (its vendor price is a sell basis); a plan pick or
@@ -2239,16 +2455,15 @@ function Core.OnItemData(itemID, later)
             rememberVendor(itemID, live)
             Core.vendorLearn.learned = Core.vendorLearn.learned + 1
         end
+        if live then learnedVendor(itemID, live) end
     end
     if Core.listRetry and Core.listRetry.ids[itemID] then Core.RetryLater() end
     if Core.watch[itemID] then
-        local live = A.CachedSellPrice(itemID)
-        if live and live > 0 then rememberVendor(itemID, live) end
+        vendorArrived(itemID)
         later(); return "model"
     end
     if ns.View and ((Core.picked and Core.picked[itemID]) or (Core.vendorPicked and Core.vendorPicked[itemID]) or ns.View.Shows(itemID)) then
-        local live = A.CachedSellPrice(itemID)
-        if live and live > 0 then rememberVendor(itemID, live) end
+        vendorArrived(itemID)
         ns.View.Redraw(); return "view"
     end
     return nil
@@ -2422,7 +2637,8 @@ function Core.Init()
     Core.liveQty = {}
     Core.liveMinPrice = {}
     Core.liveMinQty = {}
-    local browsePending, moreResults
+    local browsePending
+    local changed = {} -- items with a new live price since the last update
     local function expireBooks()
         Core.expiring = nil
         local now, delay = A.Clock(), nil
@@ -2438,14 +2654,25 @@ function Core.Init()
         if delay then Core.expiring = A.After(delay, expireBooks) end
     end
     local function refreshBrowse()
-        -- A tab checks up to 20 prices. Wait while replies keep arriving, but
-        -- publish promptly if the auction house throttles the next query.
-        if moreResults and Core.verifying and Core.verifying.running then
-            moreResults = false
-            if A.After(1, refreshBrowse) then return end
-        end
-        browsePending, moreResults = false, false
-        refreshPrices()
+        browsePending = false
+        local ids = {}
+        for id in pairs(changed) do ids[#ids + 1] = id end
+        changed = {}
+        if not Core.browseScan then Core.UpdateItems(ids) end -- a full browse scan ends in one full pass
+    end
+    -- Auctionator stored the prices of a shopping search: no full scan, so only the items of that search changed.
+    local browsed = {}
+    function Core.ForgetBrowse(stored) -- returns whether a search had prices that SellThat did not read yet
+        local unread = next(browsed) ~= nil
+        if stored then for id in pairs(browsed) do storedAfterLive(id) end end
+        browsed, changed = {}, {}
+        return unread
+    end
+    function Core.PricesProcessed()
+        local ids = {}
+        for id in pairs(browsed) do storedAfterLive(id); ids[#ids + 1] = id end
+        browsed = {}
+        if not Core.browseScan then Core.UpdateItems(ids) end
     end
     if A.HookBrowseQty then
         A.HookBrowseQty(function(id, qty, minPrice, touched, minTierQty, isDirect, nextPrice, issue, lots, depth)
@@ -2455,6 +2682,7 @@ function Core.Init()
             local qs = Core.quickScan
             -- A browse page can omit a listing. Only an exact search can prove it is gone.
             if id == nil then return end
+            browsed[id] = not isDirect or nil -- a direct result is newer than the list before it
             if foundation() then
                 if isDirect and qs and qs.before[id] and (qty == 0 or R.Price(minPrice)) then qs.testReply = 1 end
                 return
@@ -2528,6 +2756,7 @@ function Core.Init()
                 if minPrice ~= oldPrice then Core.liveMinQty[id] = nil end
                 Core.liveMinPrice[id] = minPrice
                 if isDirect and ns.db then
+                    liveRead[id] = Core.Today()
                     Core.Observe(id, Core.Today(), minPrice)
                     if Core.autoGone[id] then
                         Core.autoGone[id] = nil
@@ -2557,10 +2786,14 @@ function Core.Init()
                 and oldBook == Core.books[id] then return end
             Core.liveQty[id] = qty
             if oldBook and Core.picked and Core.picked[id] then Core.EnsurePlan() end
-            if qs and qs.before[id] then return end
-            if browsePending then moreResults = true; return end
+            if qs and qs.before[id] then
+                if isDirect then Core.Touch(id) end -- show each result now: the player can buy while the scan goes on
+                return
+            end
+            changed[id] = true
+            if browsePending then return end
             browsePending = true
-            if not A.After(1, refreshBrowse) then refreshBrowse() end
+            if not A.After(Core.UPDATE_DELAY, refreshBrowse) then refreshBrowse() end
         end)
     end
     A.OnEvent("PLAYER_LOGIN", function() Core.OnLogin() end)

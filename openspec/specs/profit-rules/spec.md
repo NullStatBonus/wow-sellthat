@@ -662,11 +662,15 @@ Buy to Vendor SHALL use the largest single purchase at the quoted lowest price w
 - **THEN** plan the lot of 7
 
 ### Requirement: Manual bag queries
-Manual Quick Scan SHALL query each distinct unbound bag item the client can search, then remaining priority items.
+Manual Quick Scan SHALL first query the purchases listed on the open Buy page. It SHALL then query each distinct unbound bag item the client can search, then the remaining priority items. Each complete result SHALL show in the lists before the scan ends.
 
 #### Scenario: More than 30 items
 - **WHEN** the player starts Quick Scan with 31 distinct searchable bag items and one is pinned
 - **THEN** the queue includes all 31 once and leaves the last full scan time unchanged
+
+#### Scenario: Quick Scan from Buy to Vendor
+- **WHEN** the player starts Quick Scan on Buy to Vendor with two listed deals
+- **THEN** SellThat checks the two deals before the bags
 
 ### Requirement: Sustained Junk market
 SellThat SHALL use at most one complete exact search per item, market and UTC day. Replace same-day observations. Exclude partial and owner-contaminated results. Use the last 14 days including today. Each observation counts once, even with no listings. Never interpret total quantity or a minimum quote as multiple listings. A day may hold any number of listings. A malformed day (not a list of price and quantity pairs) SHALL be skipped and SHALL NOT count as observed. Invalid settings give no signal.

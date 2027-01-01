@@ -12,9 +12,9 @@ local uncached = {}
 for i = 0, UNCACHED - 1 do uncached[#uncached + 1] = FIRST + COUNT - UNCACHED + i end
 
 local function settle(ctx, ns)
-    for _ = 1, 400 do
-        ctx.advance(0.1)
-        if not ns.Core.sweeping then break end
+    for _ = 1, 600 do
+        ctx.advance(0.05)
+        if not ns.Core.sweeping and not ns.Core.trimming then break end
     end
     ctx.advance(2) -- any delayed refresh
 end
@@ -55,8 +55,8 @@ ct.test("a full scan of 8000 items sweeps in chunks and refreshes at most twice"
     settle(ctx, ns)
     ctx.eq(ns.Core.sweeping, false, "the sweep finished")
     ctx.ok(au.reads.price >= COUNT, "the sweep read the whole universe from Auctionator.Database.db")
-    ctx.ok(au.reads.price <= COUNT * 2 + CHEAP * 2, "at most one extra sweep, got " .. au.reads.price .. " price reads")
-    ctx.ok(refreshes <= 2, "at most 2 full refreshes, got " .. refreshes)
+    ctx.ok(au.reads.age <= COUNT * 2 + CHEAP * 4, "at most one extra sweep, got " .. au.reads.age .. " full reads")
+    ctx.ok(refreshes <= 4, "at most 2 full refreshes for each of the 2 sweeps, got " .. refreshes)
     ctx.ok(yields >= COUNT / 400 - 1, "the sweep ran in chunks of at most 400 items")
     local allowed = {}
     for _, p in ipairs(ns.plan.picks) do allowed[p.itemID] = true end

@@ -94,13 +94,8 @@ function P.Last(v)
     if not colon or colon == 1 then return nil end
     local first = tonumber(v:sub(1, colon - 1), 16)
     if not first then return nil end
-    local commas, lastComma = 0, colon
-    for i = colon + 1, #v do
-        if v:byte(i) == 44 then
-            commas = commas + 1
-            lastComma = i
-        end
-    end
+    local _, commas = v:gsub(",", ",")
+    local lastComma = commas > 0 and v:match("^.*(),") or colon
     if lastComma >= #v then return nil end
     local copper = v:byte(lastComma + 1) == 43 and tonumber(v:sub(lastComma + 2)) or tonumber(v:sub(lastComma + 1), 16)
     if not copper or copper <= 0 then return nil end
