@@ -13,7 +13,7 @@ Many addons now compare vendor and auction prices. In the listings we read, none
 
 ## Backlog today
 
-Fifteen open issues on 1 January 2027. Phase 1 is built and waits for its playtest.
+Fifteen open issues on 1 January 2027. Phase 1 is built, except #47 and the owner checks in #3.
 
 | Issue | Subject | State | Phase |
 | --- | --- | --- | --- |
