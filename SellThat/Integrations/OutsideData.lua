@@ -212,21 +212,18 @@ end
 function OD.Merge(localObs, itemID)
     local outside = OD.PriceObs(itemID)
     if #outside == 0 then return localObs or {} end
-    local byDay = {}
-    for _, o in ipairs(outside) do
-        if type(o.day) == "number" and type(o.copper) == "number" and o.copper > 0 then
-            byDay[o.day] = o.copper
+    localObs = localObs or {}
+    -- Both lists come from Prices.Decode: valid, sorted, one entry per day. A full pass merges every item.
+    local out, i, j = {}, 1, 1
+    while outside[i] or localObs[j] do
+        local o, l = outside[i], localObs[j]
+        if not l or (o and o.day < l.day) then
+            out[#out + 1], i = o, i + 1
+        else
+            out[#out + 1], j = l, j + 1
+            if o and o.day == l.day then i = i + 1 end
         end
     end
-    for _, o in ipairs(localObs or {}) do
-        if type(o.day) == "number" and type(o.copper) == "number" and o.copper > 0 then
-            byDay[o.day] = o.copper
-        end
-    end
-    local days, out = {}, {}
-    for d in pairs(byDay) do days[#days + 1] = d end
-    table.sort(days)
-    for _, d in ipairs(days) do out[#out + 1] = { day = d, copper = byDay[d] } end
     return out
 end
 

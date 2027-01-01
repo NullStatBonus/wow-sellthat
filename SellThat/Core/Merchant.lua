@@ -103,9 +103,12 @@ local function inspect(v, spot, total, fresh)
     if keptBy then r.lock, r.keptBy = "keep", keptBy end
     -- A posting dip alone says nothing about demand. It never affects a Junk item.
     r.rebound = v.rebound[id]
-    local obs = C.PriceObs(id)
+    local obs = v.solo and {} or C.PriceObs(id)
     local live, age
-    if kind then
+    -- A Self-Found character cannot use the auction house, so its prices never hold or release a stack.
+    if v.solo then
+        if kind then r.signal, r.demand = "thin", false end
+    elseif kind then
         r.signal = ns.Rules.JunkSignal(ns.db.junkDepth, id, day, r.unit, ns.Rules.CutRateBp(C.House()), s)
         if not r.signal then unknown(r, "data") end
         local _, failed = ns.OutsideData.GreyQuote(id)
@@ -131,13 +134,14 @@ local function inspect(v, spot, total, fresh)
         end
     end
     if live and day and age == 0 then
+        if not kind then live = C.SkipBait(id, live) end
         obs[#obs + 1] = { day = day, copper = live }
     end
     ns.VendorSell.Assess(r, obs, day, s, C.House())
     -- Require current evidence from an active source outside Junk.
     if age ~= 0 then
         r.net, r.ask, r.age = nil, nil, age or r.age
-        if not kind then r.tab, r.warning = "held", "stale" end
+        if not kind then r.tab, r.warning = "held", v.solo and "solo" or "stale" end
     end
     -- Tools and equipment sets are never Junk. A set that cannot be read holds the stack.
     if r.gear and r.inSet == nil then r.tab = "held"; unknown(r, "set")
@@ -165,8 +169,8 @@ local function inspect(v, spot, total, fresh)
 end
 
 local function snapshot(v)
-    v.rebound = {}
-    for _, row in ipairs(ns.rows or {}) do
+    v.rebound, v.solo = {}, A.SelfFound()
+    for _, row in ipairs(not v.solo and ns.rows or {}) do
         if row.kind == "sell" and row.suggest and row.suggest.action == "hold" and row.suggest.reason == "below 85% of trend" then
             v.rebound[row.itemID] = true
         end
@@ -193,7 +197,7 @@ function M.Repaint() if M.visit then draw(M.visit) end end
 
 -- Freeze the comparison at sale time. Never use a later scan to reprice an earlier sale.
 local function comparison(row)
-    if row.bound or not row.quality then return end
+    if row.bound or not row.quality or A.SelfFound() then return end
     local id, day, s = row.itemID, C.Today(), C.Settings()
     local bp, ask = R.CutRateBp(C.House())
     if not day then return end
@@ -204,6 +208,7 @@ local function comparison(row)
         local current, age = ns.Auctionator.Price(id)
         if age ~= 0 then current = ns.OutsideData.FreshPrice(id,day) end
         if not current then return end
+        current = C.SkipBait(id, current)
         local obs = C.PriceObs(id)
         obs[#obs+1] = {day=day,copper=current}
         if R.Trend(obs,day,s.merchantDays,math.max(3,s.minPoints)) then ask = current end
@@ -307,7 +312,7 @@ end
 
 local APPEARANCE = { none="none", [true]="collected", [false]="uncollected" }
 local HELD = {"quest","appearance","data","item","set","busy","failed","keep","offline","other","rebound","uncollected",
-    "equipment","demand","sustained","tool","supply","stale","market","peak","sparse","cost","next"}
+    "equipment","demand","sustained","tool","supply","stale","market","peak","sparse","cost","solo","next"}
 
 -- One line per visit: counts only, never an item or a character name.
 local function logVisit(results, total)
@@ -600,6 +605,56 @@ function M.Refresh(opening)
     later(v, 0, step)
 end
 
+-- The game's own Sell All Junk ignores every hold. Warn while it asks; never touch its button or its answer.
+function M.SweepText()
+    local n = M.sweep
+    if not n then return end
+    return n == 1 and L["The game will sell 1 held stack. Click Cancel to keep it."]
+        or L["The game will sell %d held stacks. Click Cancel to keep them."]:format(n)
+end
+
+local function sweepHeld()
+    local v, n = { kept = M.visit and M.visit.kept or M.kept or {}, owner = A.CharKey() }, 0
+    snapshot(v)
+    for _, stack in ipairs(A.BagStacks(true)) do
+        local id = stack.itemID
+        local name, unit = A.ItemInfo(id)
+        -- A price that has not loaded here is still a price for the game.
+        for _, spot in ipairs(stack.quality == 0 and (not name or R.Price(unit)) and stack.spots or {}) do
+            spot.itemID = id
+            local r = not A.JunkSkipsBag(spot.bag) and (inspect(v, spot, stack.qty) or "bound")
+            -- A bound stack never reaches inspect, but the game sells it too.
+            if r == "bound" and (v.kept[id] or C.IsIgnored(id) or ns.KeepThat.MerchantLock(id)
+                or A.InEquipmentSet(id) or ns.OtherAddons.Hold(id))
+                or type(r) == "table" and r.tab == "held" and r.lock ~= "busy" then n = n + 1 end
+        end
+    end
+    return n
+end
+
+local function endSweep()
+    if not M.sweep then return end
+    M.sweep = nil
+    if M.visit then draw(M.visit) end
+end
+
+local function watchSweep(token)
+    if M.sweep and M.sweepToken == token and not (ns.state.atMerchant and A.Question() == token.question) then return endSweep() end
+    if M.sweep and M.sweepToken == token and not A.After(.2, function() watchSweep(token) end) then endSweep() end
+end
+
+function M.OnSweep()
+    if not (ns.db and C.Settings().vendorsEnabled ~= false and ns.state.atMerchant) then return end
+    local ok, n = pcall(sweepHeld)
+    if not ok then ns.Log.Failure("merchant", n); return end
+    if n == 0 then endSweep(); return end
+    M.sweep, M.sweepToken = n, { question = A.Question() or "closed" }
+    ns.Log.Record("merchant", "sell-all-junk held=" .. n)
+    if M.visit and M.visit.visible and ns.MerchantUI and ns.MerchantUI.open then draw(M.visit) else A.Warn(M.SweepText()) end
+    watchSweep(M.sweepToken)
+end
+A.OnSellAllJunk(M.OnSweep)
+
 local function start(opening)
     if not allowed() then return end
     M.kept = M.kept or {}
@@ -632,6 +687,7 @@ A.OnEvent("MERCHANT_SHOW", function()
 end)
 A.OnEvent("MERCHANT_CLOSED", function()
     visitID = visitID + 1
+    M.sweep = nil
     M.Close()
     M.saved, M.kept, M.selectedTab, M.logged = nil, nil, nil, nil
 end)

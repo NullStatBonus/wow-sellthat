@@ -17,7 +17,7 @@ local reasons = {
     set=L["Equipment set check failed"], tool=L["Tool"], supply=L["Ammo or crafting item"], uncollected=L["Appearance not collected"],
     item=L["Item data not ready"], inset=L["In an equipment set"], rebound=L["Hold for rebound"], stale=L["No current price"],
     market=L["Auction pays as much or more"], nocost=L["No recorded cost"], nogain=L["No gain on cost"],
-    next=L["Check next visit"],
+    next=L["Check next visit"], solo=L["Not junk"],
 }
 -- One next step for each held reason. Only a warning leaves Sell enabled.
 local steps = {
@@ -42,6 +42,7 @@ local steps = {
     sparse=L["Scan on more days, or click Sell."],
     nocost=L["If you looted it, click Sell."], nogain=L["Vendor pays no more than you paid. Post it instead."],
     next=L["Reopen the merchant to auto-sell it, or click Sell."],
+    solo=L["Click Sell only if you do not need it."],
 }
 local NO_SOURCE = L["SellThat cannot find Auctionator. Enable Auctionator to scan prices and trade."]
 U.steps = steps
@@ -372,8 +373,10 @@ function U.Draw(v)
     local age = scan.time and ns.Core.Now() and F.Since(ns.Core.Now()-scan.time) or F.Age(scan.day and ns.Core.Today() and ns.Core.Today()-scan.day)
     local keep = keepStatus()
     if v.offline and ns.Integrations.Enabled("keepthat") then keep = reasons.offline end
-    U.status:SetText(v.notice or v.tab ~= "sold" and nextStep(v.detail)
-        or not hasSource() and NO_SOURCE or L["Auctionator full scan %s · %s"]:format(age,keep))
+    local warning = M.SweepText()
+    tint(U.status, warning and "warning" or nil)
+    U.status:SetText(warning or v.notice or v.tab ~= "sold" and nextStep(v.detail)
+        or v.solo and L["Self-Found character · %s"]:format(keep) or not hasSource() and NO_SOURCE or L["Auctionator full scan %s · %s"]:format(age,keep))
     local g = v.groups
     tabs(v)
     U.strip.Refresh(U.body:GetWidth())

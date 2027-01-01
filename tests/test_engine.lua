@@ -170,6 +170,18 @@ eq(by[1].suggest.total, 1798, "the stack total comes from Rules")
 eq(by[1].suggest.floorUnit, 58, "floor: vendor 5 plus half of the 100 goal, plus the cut")
 eq(by[2].suggest.action, "hold", "a crash below 85% of the trend is held")
 eq(by[2].suggest.reason, "below 85% of trend", "hold reason")
+-- A bait listing (Rules.SkipBait) is skipped for the projection and the suggestion.
+local function bait(depth, last, day)
+    local p = obs(flat(8, 1400, last or 200))
+    return E.Opportunities({ today = day or T, house = "faction", bags = { { itemID = 1, qty = 2, vendorUnit = 5 } },
+        prices = { [1] = p }, depth = { [1] = depth } }, G)[1]
+end
+local b = bait({ 200, 1, 1450, 18 })
+eq(b.suggest.action, "post", "a bait does not hold the stack"); eq(b.suggest.unit, 1400, "the normal price caps the suggestion")
+eq(b.baitUnit, 200, "the row names the bait"); eq(b.baitUnits, 1, "and its units"); eq(b.currentUnit, 1450, "the next listing is compared")
+eq(b.profit, bait(nil, 1450).profit, "the projection equals the market without the bait")
+eq(bait({ 200, 3, 1450, 18 }).suggest.action, "hold", "real supply still holds"); eq(bait(nil).baitUnit, nil, "no search, no bait")
+eq(bait({ 200, 1, 1450, 18 }, 200, T + 1).baitUnit, nil, "yesterday's price is never a bait")
 rows = E.Opportunities({ today = T, house = "faction", bags = { { itemID = 1, qty = 1, vendorUnit = 5 } },
     prices = { [1] = obs({ 1000, 1000 }) } }, G)
 eq(rows[1].suggest, nil, "no trend, no suggestion"); eq(rows[1].suggestReason, nil, "unknown is left unset")

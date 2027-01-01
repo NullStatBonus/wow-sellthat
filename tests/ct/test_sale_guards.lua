@@ -40,6 +40,24 @@ ct.test("sale guard control: safe gray and white Junk sells", function(ctx)
     ctx.eq(w.ns.Merchant.visit.autoCount, 2)
 end)
 
+-- A bait on the auction house must not release a stack that auctions pay more for.
+ct.test("sale guard: a bait listing does not release a stack to the vendor", function(ctx)
+    local w, _, today = bought(ctx, 600)
+    local ns = w.ns
+    w.quotes[ID] = { 50, 0 }
+    local function tab(depth)
+        ns.db.junkDepth[today] = { [ID] = depth }
+        ns.Merchant.Close()
+        ctx.fire("MERCHANT_CLOSED")
+        local v = w.run()
+        for _, name in ipairs({ "grey", "profit", "held" }) do
+            for _, r in ipairs(v.groups[name]) do if r.itemID == ID then return name, r.warning, r.net end end
+        end
+    end
+    local name, why, net = tab({ 50, 1, 600, 18 })
+    ctx.eq(name, "held"); ctx.eq(why, "market"); ctx.ok(net > 100, "the next price counts")
+end)
+
 -- What may sell
 
 ct.test("sale guard: an item staged for auction does not sell", function(ctx)

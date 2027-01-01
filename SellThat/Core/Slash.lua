@@ -65,8 +65,9 @@ local trading = { scan=true, quickscan=true, qs=true, list=true, watch=true, unw
 function Slash.Run(text)
     local cmd, rest = (text or ""):match("^%s*(%S*)%s*(.-)%s*$")
     cmd = cmd:lower()
-    if trading[cmd] and ns.db and ns.db.settings.auctionsEnabled == false then
-        return { L["Auction House is off. Open /st settings to enable it."] }
+    if trading[cmd] and ns.db and not ns.Core.AuctionsOn() then
+        return { A.SelfFound() and L["Auction House features are paused for this Self-Found character."]
+            or L["Auction House is off. Open /st settings to enable it."] }
     end
     if cmd == "" then
         ns.View.Toggle(true)

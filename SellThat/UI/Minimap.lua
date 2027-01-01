@@ -30,7 +30,7 @@ local function dataStatusLine()
 end
 
 local function showTip(btn)
-    if ns.db and ns.db.settings.auctionsEnabled == false then
+    if ns.db and not ns.Core.AuctionsOn() then
         A.ShowTooltip(btn, { { L["SellThat"] }, { dataStatusLine() }, { L["Settings"] } }, "ANCHOR_LEFT")
         return
     end
@@ -50,7 +50,7 @@ local function hideTip()
 end
 
 local function onClick(button)
-    if ns.db and ns.db.settings.auctionsEnabled == false then return ns.Settings.Open("home") end
+    if ns.db and not ns.Core.AuctionsOn() then return ns.Settings.Open("home") end
     if A.ShiftDown() then
         local finished = false
         local ok = ns.Core and ns.Core.Sweep("command", function(_, stats)

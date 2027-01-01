@@ -50,7 +50,7 @@ end
 
 -- A bar review and a confirmed post use the same route. Never press a trade action.
 function V.Review()
-    if ns.db and ns.db.settings.auctionsEnabled == false then return end
+    if ns.db and not ns.Core.AuctionsOn() then return end
     if not ns.AHTab.IsShown() and (ns.Core.Settings().ahTab == false or not ns.AHTab.Open()) then
         ns.Window.Show(true)
     end
@@ -77,7 +77,7 @@ end
 -- /st: toggles the standalone report. With the AH tab showing it, the report moves out and the auction house
 -- returns to the tab the player had before.
 function V.Toggle(today)
-    if ns.db and ns.db.settings.auctionsEnabled == false then return ns.Settings.Open("home") end
+    if ns.db and not ns.Core.AuctionsOn() then return ns.Settings.Open("home") end
     if ns.Window.IsShown() then ns.Window.Show(false); return end
     if ns.AHTab.IsShown() then ns.AHTab.Release() end
     if today and V.report then V.report:SetPage("today") end

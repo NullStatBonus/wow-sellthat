@@ -146,7 +146,7 @@ function Bar.Content()
 end
 
 function Bar.Refresh()
-    if ns.db and ns.db.settings.auctionsEnabled == false then return end
+    if ns.db and not ns.Core.AuctionsOn() then return end
     if not Bar.frame then return end
     if not Bar.frame:IsShown() then
         if not (Bar.noRoom and Bar.host and Bar.host:IsShown()) then return end
@@ -215,7 +215,7 @@ end
 
 -- The reminder and fallback launcher can each appear without selling controls.
 function Bar.Open()
-    if ns.db and ns.db.settings.auctionsEnabled == false then return end
+    if ns.db and not ns.Core.AuctionsOn() then return end
     local host = A.AHFrame()
     if not host then return end
     local state = ns.AHTab and ns.AHTab.state

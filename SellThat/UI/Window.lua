@@ -109,7 +109,7 @@ end
 
 -- Shows (true) or hides (false) the window. Failure turns the window off and is logged.
 function Window.Show(show)
-    if show and ns.db and ns.db.settings.auctionsEnabled == false then return false end
+    if show and ns.db and not ns.Core.AuctionsOn() then return false end
     local ok, err = pcall(function()
         if not show then
             if Window.shared then Window.shared.Close() end

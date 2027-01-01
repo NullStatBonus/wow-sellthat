@@ -81,7 +81,7 @@ end
 
 local function enabled()
     local s = ns.Core.Settings()
-    return s.auctionsEnabled ~= false and s.ahTab ~= false
+    return ns.Core.AuctionsOn() and s.ahTab ~= false
 end
 
 local function show()

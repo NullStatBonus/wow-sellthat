@@ -109,6 +109,9 @@ function A.CharKey()
     return realm and (name .. "-" .. realm) or nil
 end
 
+-- True only when the client says that this character is Self-Found. Anything else is a normal character.
+function A.SelfFound() return A.Call("C_PlayerInfo.IsSelfFoundActive") == true end
+
 function A.AFK() return A.Call("UnitIsAFK", "player") end
 
 function A.LoggedIn() return A.Call("IsLoggedIn") and true or false end

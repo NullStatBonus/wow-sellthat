@@ -662,11 +662,15 @@ Buy to Vendor SHALL use the largest single purchase at the quoted lowest price w
 - **THEN** plan the lot of 7
 
 ### Requirement: Manual bag queries
-Manual Quick Scan SHALL query each distinct unbound bag item the client can search, then remaining priority items.
+Manual Quick Scan SHALL first query the purchases listed on the open Buy page. It SHALL then query each distinct unbound bag item the client can search, then the remaining priority items. Each complete result SHALL show in the lists before the scan ends.
 
 #### Scenario: More than 30 items
 - **WHEN** the player starts Quick Scan with 31 distinct searchable bag items and one is pinned
 - **THEN** the queue includes all 31 once and leaves the last full scan time unchanged
+
+#### Scenario: Quick Scan from Buy to Vendor
+- **WHEN** the player starts Quick Scan on Buy to Vendor with two listed deals
+- **THEN** SellThat checks the two deals before the bags
 
 ### Requirement: Sustained Junk market
 SellThat SHALL use at most one complete exact search per item, market and UTC day. Replace same-day observations. Exclude partial and owner-contaminated results. Use the last 14 days including today. Each observation counts once, even with no listings. Never interpret total quantity or a minimum quote as multiple listings. A day may hold any number of listings. A malformed day (not a list of price and quantity pairs) SHALL be skipped and SHALL NOT count as observed. Invalid settings give no signal.
@@ -779,3 +783,33 @@ The result SHALL be `true` when the newest quote and the median of the daily pri
 #### Scenario: Sources disagree
 - **WHEN** one source's newest quote is 20 gold and another source's newest quote is 26 copper, with vendor 25 copper
 - **THEN** the result is false
+
+### Requirement: Bait listing
+`Rules.SkipBait(rows, current)` SHALL return the next price and the bait units when the cheapest listing of one complete direct search is a bait: its price equals `current`, at most 2 units in total have that price, and the next price is at least 25% higher (`next × 4 ≥ current × 5`). `rows` is a flat list of unit price and units, in any order. Without a next price, or with an invalid or missing value, the result SHALL be `nil`.
+
+#### Scenario: One cheap unit
+- **WHEN** one unit is listed at 200 copper, 18 units at 1450 and the trend is 1400
+- **THEN** the next price is 1450 with 1 bait unit, and the suggested price is 1400 copper
+
+#### Scenario: Real supply
+- **WHEN** three units are listed at 200 copper and 18 units at 1450
+- **THEN** there is no bait
+
+#### Scenario: Small step
+- **WHEN** one unit is listed at 1000 copper and the next price is 1249
+- **THEN** there is no bait; at 1250 there is
+
+#### Scenario: Price moved
+- **WHEN** the cheapest listed price is 200 copper and the current price is 300
+- **THEN** there is no bait
+
+### Requirement: Use of a bait
+A Sell row with a bait SHALL use the next price as its current price for the projection and the suggestion, both still capped by the trend, and SHALL show both prices. Only a search of today SHALL count. SellThat SHALL check the latest search again before it stages the stack.
+
+#### Scenario: Supply since the search
+- **WHEN** a later search finds ten units at the price that was a bait
+- **THEN** SellThat does not stage the stack at the old suggestion
+
+#### Scenario: Older search
+- **WHEN** the search is from yesterday
+- **THEN** there is no bait and the lowest price counts

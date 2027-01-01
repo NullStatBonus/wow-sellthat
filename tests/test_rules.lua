@@ -270,6 +270,12 @@ for i, v in ipairs(V.suggest) do
     eq(r and r.floorUnit, v.floor, "suggest floor #" .. i)
     eq(r and r.total, v.total, "suggest total #" .. i)
 end
+for i, v in ipairs(V.bait) do
+    local unit, units = R.SkipBait(v.rows, v.current)
+    eq(unit, v.want, "bait next price #" .. i)
+    eq(units, v.units, "bait units #" .. i)
+end
+eq(R.SkipBait(nil, 200), nil, "no search, no bait")
 for i, v in ipairs(V.speed) do
     local r, why = R.SaleSpeed({ priceDays = v.priceDays, minPriceDays = v.minDays, sold = v.sold, ended = v.ended,
         outsideSoldPerDayMilli = v.outside })

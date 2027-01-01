@@ -191,12 +191,15 @@ ct.test("the log and CheckThat name the trigger that started a sweep", function(
     for _ = 1, 400 do ctx.advance(0.1); if not ctx.ns.Core.sweeping then break end end
     ctx.advance(2)
     ctx.ns.Core.sweeping = true -- a sweep is running: the request is coalesced
-    callback()
+    ctx.ns.Core.Sweep("outside")
     ctx.ns.Core.sweeping, ctx.ns.Core.sweepAgain = false, false
     ctx.eq(count("[sweep] started by scan-done callback"), 1, "a coalesced request logs nothing")
     ctx.same(trigger(), { "callback" }, "and reports nothing")
     for _ = 1, 400 do ctx.advance(0.1); if not ctx.ns.Core.sweeping then break end end
     ctx.advance(2)
+    ctx.ns.Core.OnAHOpen()
+    ctx.eq(count("[sweep] started by AH open"), 0, "no new scan: no pass")
+    ctx.ns.Core.sweptFor = nil
     ctx.ns.Core.OnAHOpen()
     ctx.eq(count("[sweep] started by AH open"), 1, "AH open logged")
     for _ = 1, 400 do ctx.advance(0.1); if not ctx.ns.Core.sweeping then break end end

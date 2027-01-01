@@ -142,7 +142,7 @@ end
 function Runner.Step()
     if ns.CheckThat and ns.CheckThat.FoundationActive() then return L["Trading is paused during the foundation test."] end
     local s = ns.Core and ns.Core.Settings and ns.Core.Settings() or {}
-    local atMail = s.auctionsEnabled ~= false and A.MailOpen()
+    local atMail = ns.Core.AuctionsOn() and A.MailOpen()
     local atMerchant = s.vendorsEnabled ~= false and A.MerchantOpen and A.MerchantOpen() or false
     local atAH = ns.Core.AtAH()
     local mailQ = atMail and Runner.MailList() or nil

@@ -130,6 +130,7 @@ function Rows.Badges(r, vendor)
         elseif r.speed and r.speed.source == "outside" then out[#out + 1] = L["Market sales"] end
         if r.maxBuy and not r.recovery then out[#out + 1] = L["Price limit %s"]:format(Fmt.Coins(r.maxBuy)) end
     end
+    if r.baitUnit then out[#out + 1] = L["Bait skipped"] end
     if r.bought then out[#out + 1] = L["Bought to resell"] end
     if r.provisional then out[#out + 1] = L["Provisional"] end
     if r.worstCaseHouse then out[#out + 1] = L["15% cut assumed"] end
@@ -828,6 +829,10 @@ function Rows.Detail(e, ctx, d)
             or L["Profit per %s at risk is unknown. The vendor price is unknown."]:format(Fmt.Coins(10000,"compact")))
     end
     if r.kind == "sell" and Rows.Suggest(r, true) then line(Rows.Suggest(r, true)) end
+    if r.baitUnit then
+        line((r.baitUnits == 1 and L["Skipped 1 item listed at %s. The next price is %s."] or L["Skipped 2 items listed at %s. The next price is %s."])
+            :format(Fmt.Coins(r.baitUnit), Fmt.Coins(r.currentUnit)))
+    end
     local decisionEnd, evidenceEnd = #out, #out
     if r.conf then
         local f = r.conf.factors

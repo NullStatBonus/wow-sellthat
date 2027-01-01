@@ -110,6 +110,13 @@ ci: test check
 
 integration: test-ct plan
 
+# Checks that the builders never saw. Run once at completion, not in the fast loop. A lost case fails too.
+.PHONY: test-holdout
+test-holdout:
+	@out=$$(ADDON_DIR=SellThat luajit tests/acceptance/test_holdout.lua) || { echo "$$out"; exit 1; }; echo "$$out"; \
+	test "$$out" = "holdout 19/19" || { echo "Expected 19 holdout cases"; exit 1; }
+
 test-full: test check integration mutate check-companion
+test-full: test-holdout
 
 include tools/verification.mk

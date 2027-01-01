@@ -524,6 +524,8 @@ local function homeItems()
         {description=L["Both features can use Auctionator, Companion and KeepThat."]},
         check("vendorsEnabled", L["Vendors"]),
         check("auctionsEnabled", L["Auction House"]),
+        words("selfFound", function() return L["Paused for this Self-Found character. Your saved setting stays on."] end, "warning",
+            function() return auctionsOn() and A.SelfFound() end),
         {heading=L["Strategy"], visible=auctionsOn},
         {description=L["Choose goals for selling and buying."], visible=auctionsOn},
         words("customStrategy", function() return L["You changed a number in Advanced. Your strategy is Custom."] end, "warning", custom),
@@ -531,15 +533,15 @@ local function homeItems()
             return ns.Libraries.Widget("NewChoiceCards", "Refresh", parent, cards,
                 function(id) return presetOf(db()) == id end, S.SelectPreset, false)
         end, function(deck, width) return deck.Refresh(width) end, auctionsOn),
-        words("bagSummary", bagSummaryLine, "text", auctionsOn),
-        words("budgetSummary", budgetSummaryLine, "muted", auctionsOn),
+        words("bagSummary", bagSummaryLine, "text", function() return ns.Core.AuctionsOn() end),
+        words("budgetSummary", budgetSummaryLine, "muted", ns.Core.AuctionsOn),
         buttons("strategyActions", {
             {title=L["Show in report"], run=function()
                 if not (ns.AHTab.IsShown() or ns.Window.IsShown()) and not ns.AHTab.Open() then ns.Window.Show(true) end
                 if ns.View.report and ns.View.report:IsShown() then ns.View.report:SetPage("sell") end
             end},
             {title=L["Edit in Advanced"], run=function() S.Open("advanced","minPoints") end},
-        }, auctionsOn),
+        }, ns.Core.AuctionsOn),
         {heading=L["Display"]},
         check("minimap", L["Show the minimap button"], L["Show a minimap button to open the report or settings."]),
         check("mask", L["Show bag marks"], L["Mark bag stacks that qualify for sale."]),
@@ -1140,8 +1142,10 @@ local function sharedWindow()
             local after = id == "appearance" and tabbed and themeItems()
             local theme = after and themeTab(after)
             if theme then
-                tabs({{id=theme.id,title=theme.title,render=wrap(id,after,theme.render)},
-                    {id="report",title=L["Report window"],render=form(id,reportItems())}})
+                local list, notices = {{id=theme.id,title=theme.title,render=wrap(id,after,theme.render)}}, ns.Notices.Tab()
+                if notices then list[2] = {id=notices.id,title=notices.title,render=wrap(id,{},notices.render)} end
+                list[#list+1] = {id="report",title=L["Report window"],render=form(id,reportItems())}
+                tabs(list)
             elseif id == "about" and tabbed and lib.NewCommandList then
                 tabs({{id="summary",title=L["About"],render=form(id,aboutItems())},
                     {id="cli",title=L["CLI"],render=cliPage(lib)}})

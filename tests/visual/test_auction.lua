@@ -99,3 +99,31 @@ ct.test("Auction house browser journey", function(ctx)
     ctx.ok(view:DetailText():find("Silk Market Sample", 1, true), "detail shows the received name")
     capture("item-loaded")
 end)
+
+ct.test("Buy works while the scan is still read browser journey", function(ctx)
+    ctx.fire("PLAYER_LOGIN")
+    market(ctx)
+    local ns, C = ctx.ns, ctx.ns.Core
+    local capture = ctx.capture or function() return false end
+    for id = 27001, 27005 do ns.db.vendorSell[id], ns.db.names[id] = 12000, "Vendor deal " .. (id - 27000) end
+    ns.Adapter.CachedSellPrice = function(id) return ns.db.vendorSell[id] end
+    C.VerifyAvailability = function() return false end -- no live answers in this scene
+    local searches, during = {}, nil
+    ns.Auctionator.SearchOne = function(id) searches[#searches + 1], during = id, C.sweeping; return true, "searched" end
+    ctx.click(auctionHouse(ctx))
+    local view = ns.View.report
+    ctx.click(view.navigation.buttons[4])
+    ctx.eq(view.page, "vendor", "Buy to Vendor opens")
+    C.Sweep("callback")
+    for _ = 1, 50 do if C.dealsReady then break end ctx.advance(.02) end
+    ctx.ok(C.dealsReady and C.sweeping, "the scan is still read")
+    view:DrawProgress()
+    local row
+    for _, r in ipairs(view.oppList.rows) do if r:IsVisible() and r.entry and r.entry.action == "buy" then row = row or r end end
+    ctx.ok(row and row.entry.enabled, "a deal can be bought")
+    if not capture("buy-while-reading") then H.click(ctx, row.action) end
+    ctx.eq(#searches, 1, "one click, one search")
+    ctx.ok(searches[1] >= 27001 and searches[1] <= 27005, "for a vendor deal")
+    ctx.eq(during, true, "before the scan is read to its end")
+    capture("buy-clicked")
+end)

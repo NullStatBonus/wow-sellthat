@@ -114,7 +114,7 @@ ct.test("theme tab: the page shows LTT's settings above SellThat's own rows", { 
     for _, text in ipairs({ "Theme", "Use its own theme", "Only this addon", "All compatible addons", "Size", "Background color",
         "Background opacity", "Text opacity", "Icon opacity", "Default look" }) do ctx.ok(seen[text], text) end
     for _, text in ipairs({ "Scale", "Icon and chart opacity", "Preview", "Preview shows sample data." }) do ctx.ok(not seen[text], "one control only: " .. text) end
-    S.shared.tabs.buttons[2]:Click()
+    S.shared.tabs.buttons[3]:Click()
     wait(ctx)
     for _, text in ipairs({ "Show sample", "Lock position", "Move", "Reset position" }) do ctx.ok(H.shows(S.frame, text), text) end
     ctx.eq(ctx.entry("failures"), "none", "no failure")
