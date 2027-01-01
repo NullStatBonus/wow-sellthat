@@ -25,7 +25,7 @@ Fifteen open issues on 1 January 2027. Phase 1 is built and waits for its playte
 | #46 | Warning for the game's own Sell All Junk | Built | 1 |
 | #48 | Buy works right after a scan | Built | 1 |
 | #47 | Minimum deposit | Needs a measurement in the game | 1 |
-| #43 | Repair at the merchant | Waits for the decision on LibThatThat | 2 |
+| #43 | Repair at the merchant | Paused by the owner until phase 2 | 2 |
 | #38 | Restock overview and shared rules | Bundle and UI decisions open | 2 |
 | #39 | Restock tab with the player's list | Needs a live probe of bundle amounts | 2 |
 | #41 | Leveling materials from KeepThat | Needs #39 and NullStatBonus/wow-keepthat#118 | 2 |
@@ -59,9 +59,9 @@ Finish before **4 February 2027**, when Hardcore and Self-Found open on WoW Fore
 
 ## Phase 2: one stop at the vendor (1.3.0)
 
-Order: #43, then #39, then #41, then #40. Shared rules for restocking are in #38.
+Order: #39, then #41, then #40, then #43. Shared rules for restocking are in #38.
 
-**Repairs first (#43).** SellThat sells junk, then repairs, then buys supplies. So the junk pays for the repair.
+**Repairs last (#43).** Paused by the owner on 1 January 2027. No repair work starts before this phase. In the game, SellThat sells junk, then repairs, then buys supplies. So the junk pays for the repair.
 
 - Repair with the player's own gold only, never with the guild bank.
 - Not enough gold for everything: spend nothing and say why.
@@ -74,7 +74,7 @@ Order: #43, then #39, then #41, then #40. Shared rules for restocking are in #38
 - A missing answer, a broken answer or a failed job stops the automatic jobs that follow.
 - A job that the player turned off in one addon can run in the other one.
 
-**LibThatThat.** The recommendation is that it carries only this message and no code that spends or earns gold. The bus exists since its 1.0.21, so it needs no release. The owner asked earlier for basic functions in LibThatThat (NullStatBonus/wow-libthatthat#158), so the owner decides before any repair code starts.
+**LibThatThat.** The recommendation is that it carries only this message and no code that spends or earns gold. The bus exists since its 1.0.21, so it needs no release. The owner asked earlier for basic functions in LibThatThat (NullStatBonus/wow-libthatthat#158), so the owner decides in this phase, before any repair code starts.
 
 - Probe bundle amounts first. The arithmetic depends on the result.
 - Decide the bundle rule and approve the HTML example before visual work.
