@@ -117,7 +117,7 @@ end
 -- Replaces the Auctionator shopping list (default "SellThat: Flips") with one search per pick (quantity = what the
 -- budget allows). Returns searches written, left out (name not loaded) and picks written; or nil, reason.
 function Au.Export(plan, listName)
-    if ns.db and ns.db.settings.auctionsEnabled == false then return nil, "disabled" end
+    if ns.db and not ns.Core.AuctionsOn() then return nil, "disabled" end
     if not active() then return nil, "Auctionator is not available" end
     local v1 = api()
     if not (v1 and type(v1.CreateShoppingList) == "function" and type(v1.ConvertToSearchString) == "function") then
@@ -139,7 +139,7 @@ end
 -- One search for one item (the Buy button): uses official API.v1 MultiSearchExact when available (switches to
 -- Auctionator Shopping and runs the exact search right away), else writes "SellThat: Pick" and clicks Shopping.
 function Au.SearchOne(itemID, qty)
-    if ns.db and ns.db.settings.auctionsEnabled == false then return false end
+    if ns.db and not ns.Core.AuctionsOn() then return false end
     local name = ns.Core.ItemName(itemID)
     if not (name and active()) then return false end
     local v1 = api()
@@ -177,7 +177,7 @@ local function observeScan()
     if type(bus) ~= "table" or type(bus.Register) ~= "function" or type(e) ~= "table"
         or not (e.ScanStart and e.ScanProgress and e.ScanComplete and e.ScanFailed) then return false end
     local function receive(_, event, fraction)
-        if scanBus ~= bus or not active() or ns.Core.Settings().auctionsEnabled == false then return end
+        if scanBus ~= bus or not active() or not ns.Core.AuctionsOn() then return end
         local C = ns.Core
         if event == e.ScanStart then
             C.scanError = nil
@@ -212,7 +212,7 @@ local function startScan()
 end
 
 function Au.RunFullScan()
-    if ns.db and ns.db.settings.auctionsEnabled == false then return false end
+    if ns.db and not ns.Core.AuctionsOn() then return false end
     local C = ns.Core
     if not (active() and C.AtAH()) or C.fullScan then return end
     local ok, started, reason = pcall(startScan)
@@ -225,7 +225,7 @@ end
 
 -- Unofficial: fills Auctionator's Selling price box when active and shown. Guarded; never posts.
 function Au.SetSellPrice(unitCopper)
-    if ns.db and ns.db.settings.auctionsEnabled == false then return false end
+    if ns.db and not ns.Core.AuctionsOn() then return false end
     if not (active() and type(unitCopper) == "number" and unitCopper > 0) then return false end
     local atr = A.Resolve("AuctionatorSellingFrame")
     if type(atr) ~= "table" or not A.Method(atr, "IsShown") then return false end
@@ -240,7 +240,7 @@ function Au.SetSellPrice(unitCopper)
 end
 
 function Au.OpenScan()
-    if ns.db and ns.db.settings.auctionsEnabled == false then return false end
+    if ns.db and not ns.Core.AuctionsOn() then return false end
     if ns.Integrations.Status("auctionator"):sub(1, 6) == "failed" then return false end
     return A.ClickAHTab("[Ss]can")
 end

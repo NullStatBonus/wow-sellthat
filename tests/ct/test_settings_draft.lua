@@ -109,7 +109,7 @@ ct.test("settings v4: routes and integration toggles work cleanly", function(ctx
     ctx.ok(S.controls.greyWindow, "deep link expands protection")
     ctx.slash("/st settings appearance")
     ctx.ok(not S.controls.minimap and not S.controls.report, "the Theme tab has only the look")
-    S.shared.tabs.buttons[2]:Click()
+    S.shared.tabs.buttons[3]:Click()
     ctx.ok(S.controls.report, "the report window has its own tab")
     S.Open("appearance", "minimap")
     ctx.eq(S.page, "home", "display check boxes are on Home")

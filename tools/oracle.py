@@ -578,6 +578,21 @@ def suggest(cur, trend, basis, qty, goal, vendor, bp, reset_cap=None):
     return dict(act="post", unit=unit, floor=floor_, total=unit * qty, why=None)
 
 
+def skip_bait(rows, cur):
+    """Bait listing (spec "Bait listing"): (next price, units at the bait price) or (None, None)."""
+    if not rows or len(rows) % 2 or not all(is_price(x) for x in rows):
+        return None, None
+    book = {}
+    for price, units in zip(rows[::2], rows[1::2]):
+        book[price] = book.get(price, 0) + units
+    levels = sorted(book)
+    if levels[0] != cur or book[levels[0]] > 2 or len(levels) < 2:
+        return None, None
+    if Fraction(levels[1], levels[0]) < Fraction(5, 4):
+        return None, None
+    return levels[1], book[levels[0]]
+
+
 def price_days(obs, today):
     if not is_copper(today):
         return (None, "unknown day")
@@ -1600,6 +1615,23 @@ def build(seed=20261207, n=400):
     for qv_p, qv_mp in [(300, None), (100, None), (99, None), (0, 0), (-1, 0), (1, 0), (1, 1), (500, 500), (499, 500)]:
         qv_ok, qv_why = qualifies_vendor(qv_p, qv_mp)
         V["qvendor"].append(dict(profit=qv_p, minProfit=qv_mp, ok=qv_ok, why=qv_why))
+    # Its own generator, so the other vectors stay as they are.
+    brnd = random.Random(20261231)
+    V["bait"] = []
+    cases = [([200, 1, 1450, 18], 200), ([1450, 18, 200, 1], 200), ([200, 2, 1450, 18], 200), ([200, 3, 1450, 18], 200),
+             ([200, 1, 200, 1, 1450, 5], 200), ([200, 1, 200, 2, 1450, 5], 200), ([1000, 1, 1249, 5], 1000),
+             ([1000, 1, 1250, 5], 1000), ([200, 1], 200), ([200, 1, 1450, 18], 300), ([200, 1, 1450, 18], None),
+             ([], 200), ([200, 1, 1450], 200), ([0, 1, 1450, 18], 0), ([200, 0, 1450, 18], 200), ([1, 1, 2, 1], 1),
+             ([200, 1, 1450, 1, 900, 1], 200), ([MAX // 4, 1, MAX - 1, 1], MAX // 4)]
+    for _ in range(300):
+        low = brnd.choice([1, 3, 4, brnd.randint(1, 10 ** 6)])
+        rows = [low, brnd.randint(1, 3)]
+        for _ in range(brnd.randint(0, 4)):
+            rows += [max(1, low * brnd.choice([100, 110, 124, 125, 126, 200]) // 100), brnd.randint(1, 20)]
+        cases.append((rows, brnd.choice([low, low, low, low + 1])))
+    for rows, cur in cases:
+        nxt, units = skip_bait(rows, cur)
+        V["bait"].append(dict(rows=rows, current=cur, want=nxt, units=units))
     return V
 
 

@@ -111,6 +111,9 @@ ct.test("a bought flip reaches the bags, is posted and sold: the loop closes", f
     ctx.ns.db.settings.house = "faction"
     auctionator({ [SILK] = 10000, [LINEN] = 9000 }, { [SILK] = 0, [LINEN] = 0 }) -- the next scan: the market recovered
     ctx.ns.Integrations.Start()
+    local notice
+    local show = ctx.ns.Notices.Show
+    ctx.ns.Notices.Show = function(...) notice = { ... }; return show(...) end
     ctx.ns.Core.Sweep()
     local row
     for _, r in ipairs(ctx.ns.rows) do if r.kind == "sell" and r.itemID == SILK then row = r end end
@@ -118,8 +121,8 @@ ct.test("a bought flip reaches the bags, is posted and sold: the loop closes", f
     ctx.eq(row.basisSource, "purchase", "basis is what was paid")
     ctx.eq(row.depositBurn, 270, "estimated relist cost from market sales")
     ctx.eq(row.profit, 13230, "(9500 - 5000) x 3 less estimated relisting")
-    local said = table.concat(ctx.said(), "\n")
-    ctx.ok(said:find("from your flips is in your bags", 1, true), "the player is told")
+    ctx.eq(notice and notice[1], "flip_arrived", "the player is told")
+    ctx.eq(notice[4], "From your flips. Open the auction house to sell it.")
     -- 3. the player posts the stack for 300 silver.
     ctx.ns.Core.OnPosted({ itemID = SILK, itemName = "Silk Cloth", qty = 3, stacks = 1, buyout = 30000, hours = 24, deposit = 20 })
     ctx.eq(ctx.ns.Flips.Basis(ctx.ns.db.lots, SILK, ctx.ns.Adapter.CharKey()), nil, "lot reserved by the posting")

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- New: **Bait listings.** SellThat skips 1 or 2 very cheap items when it suggests a price. Run Quick Scan first.
+- New: **Self-Found characters.** Auction House features pause for them. Junk sales still work. Your setting stays.
+- New: **Sell All Junk warning.** On WoW Forever, SellThat warns when the game's own button will sell held stacks.
+- New: **Notices.** Two messages now show as notices. Change their place and look in Settings > Appearance.
+- Fixed: **Companion folder.** Before, it could write prices to a folder without SellThat. Now it stops and explains.
+
 ## 1.1.0
 
 - New: **Theme tab.** Settings > Appearance now has the theme, colors, opacity and size in one place.

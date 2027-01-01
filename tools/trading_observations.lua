@@ -9,7 +9,7 @@ local ns = {
     Adapter = {
         Clock = function() return 300 end, ServerTime = function() return 300 end,
         CharKey = function() return "A" end, Money = function() return 10000000 end,
-        OnEvent = noop, CachedSellPrice = noop, AFK = noop,
+        OnEvent = noop, CachedSellPrice = noop, AFK = noop, SelfFound = function() return false end,
         Resolve = function() return { ActiveRun = function() return run end } end,
     },
     Integrations = { Register = noop, Active = function() return true end },

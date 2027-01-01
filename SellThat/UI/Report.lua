@@ -38,7 +38,7 @@ function Report.Sell(row, e)
         return L["The stack changed. Select the stack again."]
     end
     if ns.Core.IsStaged(row.itemID) then return L["This stack is already staged. Check the price in Selling."] end
-    local current, age = ns.Rules.Current(ns.Core.PriceObs(row.itemID), ns.Core.Today(), settings().maxAgeDays)
+    local current, age = ns.Core.SellPrice(row.itemID)
     if settings().staging == false or ns.byItem[row.itemID] ~= row or ns.Core.IsIgnored(row.itemID)
         or not current or current ~= row.currentUnit or age ~= row.age then
         ns.Core.Refresh()
@@ -64,8 +64,7 @@ function Report.Sell(row, e)
         if sug and sug.action == "post" and staged ~= row.qty then
             local s = ns.Core.Settings()
             local cutBp = ns.Rules.CutRateBp(ns.Core.House(s))
-            local obs = ns.Core.PriceObs(row.itemID)
-            local cur = obs and ns.Rules.Current(obs, ns.Core.Today(), s.maxAgeDays)
+            local cur = ns.Core.SellPrice(row.itemID)
             sug = cur and ns.Rules.SuggestPrice({ current = cur, trend = row.trendUnit, basisUnit = row.basisUnit,
                 qty = staged, goal = s.minProfit, vendorUnit = A.CachedSellPrice(row.itemID), cutBp = cutBp }) or nil
         end
@@ -232,7 +231,9 @@ local function tradeReason(e, atAH, obs)
     if not e.enabled or (e.action == "buy" and ns.Core.sweeping) then
         return L["SellThat is reading prices. Wait for the report to update."]
     end
-    local quote, age = ns.Rules.Current(obs or ns.Core.PriceObs(e.itemID), ns.Core.Today(), settings().maxAgeDays)
+    local quote, age
+    if e.action == "buy" then quote, age = ns.Rules.Current(obs or ns.Core.PriceObs(e.itemID), ns.Core.Today(), settings().maxAgeDays)
+    else quote, age = ns.Core.SellPrice(e.itemID, obs) end
     local expected = e.action == "buy" and r.buyUnit or r.currentUnit
     if not quote or quote ~= expected or age ~= (e.action == "buy" and 0 or r.age) then
         return L["The quote changed. Run Quick Scan."]

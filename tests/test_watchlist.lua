@@ -66,6 +66,7 @@ do
         db = { watchlist = {}, settings = {} },
     }
     sNs.Core = {
+        AuctionsOn = function() return true end,
         ItemName = function(id) return id == 2589 and "Linen Cloth" or nil end,
         Watchlist = function() return WL.List(sNs.db.watchlist) end,
         ToggleWatch = function(id) return WL.Toggle(sNs.db.watchlist, id) end,
@@ -147,6 +148,7 @@ do
         db = { watchlist = {}, settings = {} },
     }
     sNs.Core = {
+        AuctionsOn = function() return true end,
         QuickScan = function(onDone)
             onDone({ scanned = 12, total = 12, updated = 10, gone = 2, deals = 3 })
             return true, 12

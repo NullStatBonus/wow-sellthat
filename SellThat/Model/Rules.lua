@@ -688,6 +688,29 @@ end
 
 Rules.SUGGEST_HOLD_BP = 8500 -- a current price under 85% of the trend is held, not matched
 
+-- The cheapest listing is a bait (spec "Bait listing"): at most BAIT_UNITS units, and the next price is at least 25%
+-- higher. rows: one complete direct search of today, flat { unit price, units, ... } in any order. current: the lowest
+-- unit price in use. Returns the next price and the units at the bait price, or nil.
+Rules.BAIT_UNITS = 2
+function Rules.SkipBait(rows, current)
+    if type(rows) ~= "table" or #rows % 2 ~= 0 then return nil end
+    local low, units, nextUnit
+    for i = 1, #rows, 2 do
+        local price, n = rows[i], rows[i + 1]
+        if not (Rules.Price(price) and isCount(n)) then return nil end
+        if not low or price < low then
+            low, units, nextUnit = price, n, low
+        elseif price == low then
+            units = units + n
+        elseif not nextUnit or price < nextUnit then
+            nextUnit = price
+        end
+    end
+    if not low or low ~= current or units > Rules.BAIT_UNITS or not nextUnit then return nil end
+    if nextUnit - low < icdiv(low, 4) then return nil end
+    return nextUnit, units
+end
+
 -- Suggested posting price for an owned stack (spec "Suggested price"); SellThat never posts. args: current (lowest
 -- unit price now), trend, basisUnit, qty, goal (per-stack profit goal, copper), vendorUnit (may be nil), cutBp.
 -- Returns { action = "post", unit, floorUnit, total } or { action = "hold", reason[, floorUnit] }; or nil, reason.

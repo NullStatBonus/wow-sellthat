@@ -25,6 +25,10 @@ local function sellRow(b, snap, s, cutBp, worst)
         worstCaseHouse = worst, bought = b.purchaseUnit ~= nil, currentIgnored = false }
     local cur, age, trend, info = prices(snap.prices[b.itemID], snap.today, s)
     if not cur then row.reason = age; return row end
+    -- Only a complete search of today that saw this price can prove a bait.
+    local past, units = nil, nil
+    if age == 0 then past, units = R.SkipBait(snap.depth and snap.depth[b.itemID], cur) end
+    if past then row.baitUnit, row.baitUnits, cur = cur, units, past end
     row.age, row.currentUnit, row.trendUnit = age, cur, trend
     row.spreadBp, row.volatile = info and info.spreadBp, info and R.IsVolatile(info.spreadBp) or false
     if info then

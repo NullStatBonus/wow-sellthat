@@ -74,26 +74,28 @@ function LW.Changed()
 end
 
 function LW.Status()
-    local s = ns.Core.Settings()
-    if not (s.auctionsEnabled or s.vendorsEnabled) then return L["Both features are off. Open /st settings."] end
-    local mode = not s.auctionsEnabled and L["Vendors only"]
+    local s, auctions = ns.Core.Settings(), ns.Core.AuctionsOn()
+    if A.SelfFound() and not s.vendorsEnabled then return L["Auction House features are paused for this Self-Found character."] end
+    if not (auctions or s.vendorsEnabled) then return L["Both features are off. Open /st settings."] end
+    local mode = not auctions and L["Vendors only"]
         or s.vendorsEnabled and L["Vendors and Auction House"] or L["Auction House"]
     -- A loaded KeepThat that cannot answer holds every merchant sale.
-    if not s.auctionsEnabled and ns.KeepThat.Detect() and not ns.KeepThat.CanCheck() then
+    if not auctions and ns.KeepThat.Detect() and not ns.KeepThat.CanCheck() then
         return L["%s · %s"]:format(mode, ns.Integrations.Enabled("keepthat")
             and L["Merchant sales are on hold. Update KeepThat, then /reload."]
             or L["Merchant sales are on hold. Turn on Enable KeepThat."])
     end
     local nextStep
     local today = ns.Core.Today()
-    if not ns.Integrations.Active("auctionator") then
+    if A.SelfFound() then nextStep = L["Visit a merchant."]
+    elseif not ns.Integrations.Active("auctionator") then
         nextStep = L["SellThat cannot find Auctionator. Enable Auctionator to scan prices and trade."]
     elseif today and ns.db.scan.day == today then
-        nextStep = not s.auctionsEnabled and L["Prices are from today. Visit a merchant."]
+        nextStep = not auctions and L["Prices are from today. Visit a merchant."]
             or s.vendorsEnabled and L["Prices are from today. Visit a merchant or the Auction House."]
             or L["Prices are from today. Open the Auction House."]
     else
-        nextStep = not s.auctionsEnabled and L["Visit a merchant."] or L["Run Full Scan in Auctionator."]
+        nextStep = not auctions and L["Visit a merchant."] or L["Run Full Scan in Auctionator."]
     end
     return L["%s · %s"]:format(mode,nextStep)
 end

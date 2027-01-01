@@ -185,6 +185,24 @@ function A.InEquipmentSet(itemID)
     return false
 end
 
+-- True when the player keeps the game's own Sell All Junk out of this bag.
+function A.JunkSkipsBag(bag)
+    if bag == 0 then return A.Call("C_Container.GetBackpackSellJunkDisabled") == true end
+    local flag = A.Resolve("Enum.BagSlotFlags.ExcludeJunkSell")
+    return flag ~= nil and A.Call("C_Container.GetBagSlotFlag", bag, flag) == true
+end
+
+-- Runs fn when the game asks to confirm its own Sell All Junk (WoW Forever only).
+function A.OnSellAllJunk(fn)
+    A.Method(A.Resolve("EventRegistry"), "RegisterCallback", "MerchantFrame.SellAllJunkButtonClicked", fn, A)
+end
+
+-- What the open confirmation asks, to tell one question from the next. nil when none is open.
+function A.Question()
+    local name, dialog = A.Call("StaticPopup_Visible", "GENERIC_CONFIRMATION")
+    return name and (type(dialog) == "table" and dialog.data or name)
+end
+
 -- Only the side list uses these stricter slot checks. Never use a generic
 -- "sell junk" operation: it cannot exclude protected grey stacks.
 function A.MerchantSlot(bag, slot)

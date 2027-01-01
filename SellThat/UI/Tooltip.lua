@@ -9,7 +9,7 @@ ns.Tooltip = Tip
 -- A prepared price cannot override a KeepThat decision made since the last sweep.
 -- KeepThat is optional. Losing an active provider is different from never having one.
 function Tip.Advice(itemID)
-    if not ns.db or ns.db.settings.auctionsEnabled == false then return end
+    if not ns.db or not ns.Core.AuctionsOn() then return end
     local r = ns.byItem and ns.byItem[itemID]
     local hold = (r or ns.Core.watch[itemID]) and ns.OtherAddons.Hold(itemID)
     if hold then return nil, hold.text end

@@ -292,7 +292,7 @@ end
 -- Opens the Report window tab of Settings, Appearance.
 function H.reportTab(S)
     S.Open("appearance")
-    S.shared.tabs.buttons[2]:Click()
+    S.shared.tabs.buttons[3]:Click()
 end
 
 -- Clicks the visible button with this title.

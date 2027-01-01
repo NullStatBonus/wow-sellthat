@@ -292,6 +292,10 @@ Commands, replies, the debug report and questions SHALL follow the commands stan
 ### Requirement: Windows follow the look
 Settings, the log, its copy window and every question SHALL use the theme, window color, opacity and size of the profile, the same as the report. When the text opacity is below 20 percent, these windows SHALL leave out opacity and size, so the player can read them.
 
+#### Scenario: New opacity
+- **WHEN** the player changes the opacity on the Theme tab
+- **THEN** the open SellThat windows use it at once
+
 ### Requirement: Settings item summary names a missing price source
 When no price source is active, the Settings item summary SHALL say that Auctionator is missing and SHALL NOT ask for a full scan.
 
@@ -313,3 +317,14 @@ Every menu, copy window and question SHALL use the player's window color, or the
 #### Scenario: First opening in combat
 - **WHEN** the player opens the report for the first time during combat
 - **THEN** the report opens and no protected keyboard function is called
+
+### Requirement: Shared notices
+SellThat SHALL show two messages as LibThatThat notices: a bought flip that arrived in the bags, and listings that changed before a purchase. All other messages SHALL stay in chat. When the library has no shared notices, refuses a notice or fails, the message SHALL show in chat. A muted notice SHALL NOT show in chat. Appearance SHALL have a Notices tab after Theme. The notice settings SHALL follow the active profile through a switch, copy, reset and deletion.
+
+#### Scenario: Flip arrives
+- **WHEN** a bought flip is in the bags
+- **THEN** one notice names the item and says to open the auction house
+
+#### Scenario: Older library
+- **WHEN** the active library has no shared notices
+- **THEN** the whole message shows in chat and Appearance has no Notices tab

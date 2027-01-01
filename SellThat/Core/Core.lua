@@ -45,6 +45,9 @@ end
 
 function Core.Settings() return ns.db and ns.db.settings or ns.Defaults.settings end
 
+-- Whether the Auction House features run now: the player's switch, paused for a Self-Found character.
+function Core.AuctionsOn() return Core.Settings().auctionsEnabled ~= false and not A.SelfFound() end
+
 -- Days of price history kept per item (G1.7): up to ns.Prices.MAX_DAYS; the byte budget trims older days first.
 function Core.KeepDays() return ns.Prices.MAX_DAYS - 1 end
 
@@ -204,6 +207,18 @@ local function vendorUnit(itemID)
     return ns.VendorData and ns.VendorData.SellPrice(itemID) or nil
 end
 
+-- The price a Sell row compares with now: the lowest one, or the next one after a bait in today's search. Then its age.
+function Core.SellPrice(itemID, obs)
+    local cur, age = R.Current(obs or Core.PriceObs(itemID), Core.Today(), Core.Settings().maxAgeDays)
+    return age == 0 and Core.SkipBait(itemID, cur) or cur, age
+end
+
+-- A price of today, or the next one when today's search shows that it is a bait.
+function Core.SkipBait(itemID, price)
+    local day = ns.db.junkDepth and ns.db.junkDepth[Core.Today()]
+    return type(day) == "table" and R.SkipBait(day[itemID], price) or price
+end
+
 -- Settings that change which scan items qualify as flips (a change re-sweeps; the budget only re-plans).
 Core.FLIP_SETTINGS = { minProfit = true, minMarginBp = true, maxAgeDays = true, windowDays = true, minPoints = true,
     flipQty = true, house = true, requireSupply = true }
@@ -223,6 +238,8 @@ function Core.Snapshot(flips)
     local od = ns.OutsideData
     local snap = { today = Core.Today(), house = Core.House(), bags = {}, prices = {}, orderBook = {}, rows = flips or Core.flips,
         rowsSorted = true } -- the cached flips are sorted when they are built; Engine merges the bag rows into them
+    local depth = ns.db and ns.db.junkDepth
+    snap.depth = type(depth) == "table" and snap.today and type(depth[snap.today]) == "table" and depth[snap.today] or nil
     local bagCounts = {}
     for _, s in ipairs(A.BagStacks()) do
         local unit, _, _, time = F.Basis(ns.db.lots, s.itemID, A.CharKey())
@@ -416,7 +433,7 @@ end
 
 -- Evaluates currently loaded live AH browse/list rows via Model/Sniper.lua (ending-soon bid snipes + buyouts).
 function Core.SnipeLive()
-    if Core.Settings().auctionsEnabled == false or not (ns.Sniper and A.LiveListings) then return { deals = {}, bidSnipes = {} } end
+    if not Core.AuctionsOn() or not (ns.Sniper and A.LiveListings) then return { deals = {}, bidSnipes = {} } end
     local listings = A.LiveListings()
     if #listings == 0 then return { deals = {}, bidSnipes = {} } end
     local s = Core.Settings()
@@ -560,7 +577,7 @@ end
 
 -- Stop trading work without disabling price readers or changing child preferences.
 local function syncAuctions(s)
-    local enabled = s.auctionsEnabled ~= false
+    local enabled = Core.AuctionsOn()
     if not enabled then
         ns.state.reminder = nil
         Core.sweepToken, Core.sweeping, Core.sweepAgain, Core.sweepCallbacks, Core.sweepAfterTrim = nil, false, nil, nil, nil
@@ -589,13 +606,13 @@ function Core.SettingChanged(key)
     end
     if key == "auctionsEnabled" then
         syncAuctions(s)
-        if s.auctionsEnabled then Core.Sweep() end
+        if Core.AuctionsOn() then Core.Sweep() end
     end
     if ns.Merchant and ns.Theme and (key == "theme" or ns.Theme.LOOK[key]) then ns.Merchant.Repaint() -- colors never stop a sale
     elseif ns.Merchant and key ~= "auctionsEnabled" and (key == "vendorsEnabled" or key == "merchantWindow" or ns.Merchant.visit) then
         ns.Merchant.SettingsChanged()
     end
-    if key == "ahTab" and ns.AHTab and ns.AHTab.SetEnabled then ns.AHTab.SetEnabled(s.auctionsEnabled ~= false and s.ahTab ~= false) end
+    if key == "ahTab" and ns.AHTab and ns.AHTab.SetEnabled then ns.AHTab.SetEnabled(Core.AuctionsOn() and s.ahTab ~= false) end
     if key == "sellBar" then
         if ns.SellBar and Core.AtAH() then ns.SellBar.Close(); ns.SellBar.Open() end
         return
@@ -656,8 +673,8 @@ end
 function Core.Refresh()
     if not ns.db or not Core.Today() then return end
     local s = Core.Settings()
-    local flips = Core.flips
-    if s.auctionsEnabled == false then
+    local flips, auctions = Core.flips, Core.AuctionsOn()
+    if not auctions then
         flips = {} -- preserve bag history and rebound locks without publishing trade suggestions
     elseif not flips or Core.flipsDay ~= Core.Today() or Core.flipsHouse ~= (Core.House() or "?") then
         -- No cache for today and this house: show the bags now and rebuild the flips in chunks (a sweep publishes
@@ -684,7 +701,7 @@ function Core.Refresh()
         local ignored = Core.IsIgnored(r.itemID)
         if r.qualifies then
             Core.Rate(r, s, snap.prices[r.itemID])
-            r.shown = s.auctionsEnabled ~= false and not r.conf.hide and not r.hoard and not r.protectionUnknown and not r.hold and not ignored
+            r.shown = auctions and not r.conf.hide and not r.hoard and not r.protectionUnknown and not r.hold and not ignored
         elseif r.profit or r.kind == "sell" then
             Core.Rate(r, s, snap.prices[r.itemID])
         end
@@ -693,7 +710,7 @@ function Core.Refresh()
     Core.shown = shown
     ns.rows = rows
     Core.Plan()
-    if s.auctionsEnabled ~= false then Core.AnnounceBought(rows) end
+    if auctions then Core.AnnounceBought(rows) end
     for _, fn in ipairs(Core.listeners) do
         local ok, err = pcall(fn)
         if not ok then ns.Log.Failure("listener", err) end
@@ -896,7 +913,9 @@ function Core.AnnounceBought(rows)
     for _, r in ipairs(rows) do
         if r.kind == "sell" and r.bought and r.profit and not Core.announced[r.itemID] then
             Core.announced[r.itemID] = true
-            A.Print(L["%s from your flips is in your bags. Open the auction house to sell it."]:format(Core.ItemName(r.itemID) or L["An item"]))
+            local name = Core.ItemName(r.itemID) or L["An item"]
+            ns.Notices.Show("flip_arrived", "flip-" .. r.itemID, name, L["From your flips. Open the auction house to sell it."],
+                L["%s from your flips is in your bags. Open the auction house to sell it."]:format(name), A.ItemIcon and A.ItemIcon(r.itemID))
         end
     end
 end
@@ -974,7 +993,7 @@ function Core.ScanSummary(stats)
 end
 
 function Core.Sweep(trigger, done)
-    if Core.Settings().auctionsEnabled == false then return false end
+    if not Core.AuctionsOn() then return false end
     local today = Core.Today()
     if ns.db and ns.db.gone and today then
         for id, day in pairs(ns.db.gone) do
@@ -1168,7 +1187,7 @@ end
 -- Writes the list for this scan. Picks whose names are not loaded are left out: their IDs wait in listRetry, and
 -- RetryList runs once (coalesced) when item data arrives for one of them, whatever the bags watch.
 function Core.AutoList(scanKey)
-    if Core.Settings().auctionsEnabled == false then return false end
+    if not Core.AuctionsOn() then return false end
     if foundation() then return end
     local n, missing = Core.ExportList(nil, nil, true)
     if n and missing == 0 then
@@ -1217,7 +1236,7 @@ end
 
 -- A generic database update alone still needs fresh-count evidence.
 function Core.OnScanDone(exact)
-    if Core.Settings().auctionsEnabled == false then
+    if not Core.AuctionsOn() then
         -- Auctionator still updates vendor evidence without a full trading sweep.
         local day = Core.Today()
         if not (ns.db and day) then return end
@@ -1644,7 +1663,7 @@ function Core.RememberPick(p, now, owner, action)
 end
 
 function Core.ExportList(listName, speculative, automatic)
-    if Core.Settings().auctionsEnabled == false then return false end
+    if not Core.AuctionsOn() then return false end
     if not automatic then Core.Activity() end
     if not Core.EnsurePlan() then return nil, "no plan" end
     local mode = ns.state and ns.state.buyMode or "all"
@@ -1680,7 +1699,7 @@ end
 
 -- Writes the dedicated "SellThat: Vendor" Auctionator list from ns.vendorPlan and tags each pick with route = "vendor".
 function Core.ExportVendorList()
-    if Core.Settings().auctionsEnabled == false then return false end
+    if not Core.AuctionsOn() then return false end
     Core.Activity()
     if not Core.EnsurePlan() then return nil, "no plan" end
     local vplan = ns.vendorPlan or { picks = {}, budget = ns.plan and ns.plan.budget, spent = 0 }
@@ -2031,7 +2050,7 @@ function Core.OnAHOpen()
     ns.state.atAH = true
     ns.state.house = A.AHHouse() -- this visit's house, nil when the NPC read fails (worst case), never the last visit's
     local s = Core.Settings()
-    if s.auctionsEnabled == false then return end
+    if not Core.AuctionsOn() then return end
     if s.scanRemind ~= false then
         local sourced = ns.Integrations.Active("auctionator") or ns.Integrations.Active("outside")
         if not sourced and not ns.state.sourceReminded then
@@ -2098,7 +2117,7 @@ function Core.OnAHClosed()
     for _, fn in ipairs(Core.listeners) do pcall(fn) end
 end
 
-function Core.AtAH() return ns.state.atAH == true and Core.Settings().auctionsEnabled ~= false end
+function Core.AtAH() return ns.state.atAH == true and Core.AuctionsOn() end
 
 -- /st audit: the chunked audit (Model/Audit.lua), AUDIT_CHUNK units per frame. done(job) runs at the end. Returns
 -- false when an audit is already running.
@@ -2150,7 +2169,7 @@ Core.VENDOR_LEARN_BATCH = 25
 Core.VENDOR_LEARN_DELAY = 0.15
 
 function Core.LearnVendorPrices(done)
-    if Core.Settings().auctionsEnabled == false then return false end
+    if not Core.AuctionsOn() then return false end
     if Core.vendorLearn and Core.vendorLearn.running then return false, "already running" end
     local today = Core.Today()
     local vs = ns.db and ns.db.vendorSell
@@ -2272,7 +2291,8 @@ function Core.ProfileCharacter()
     end
 end
 
-local function applyProfileChange()
+local function applyProfileChange(from)
+    ns.Notices.ProfileChanged(from)
     if ns.LogWindow then ns.LogWindow.ProfileChanged() end
     local s = Core.Settings()
     ns.Integrations.SetEnabled("keepthat", s.keepThat ~= false)
@@ -2294,9 +2314,10 @@ function Core.SwitchProfile(name)
 end
 
 function Core.SaveAsProfile(name)
+    local from = Core.ActiveProfile()
     local saved, why = ns.Defaults.SaveAsProfile(ns.db, SellThatDB, A.CharKey() or Core.profileChar, name)
     if not saved then return nil, why end
-    applyProfileChange()
+    applyProfileChange(from)
     ns.Log.Record("profile", "saved")
     return saved
 end
@@ -2316,19 +2337,20 @@ end
 function Core.CopyProfile(srcName)
     local ok, why = ns.Defaults.CopyProfile(ns.db, SellThatDB, A.CharKey() or Core.profileChar, srcName)
     if not ok then return false, why end
-    applyProfileChange()
+    applyProfileChange(srcName)
     ns.Log.Record("profile", "copied")
     return true
 end
 
 function Core.DeleteProfile(name)
     local ok, why = ns.Defaults.DeleteProfile(SellThatDB, A.CharKey() or Core.profileChar, name)
-    if ok then ns.Log.Record("profile", "deleted") end
+    if ok then ns.Notices.ProfileCleared(name); ns.Log.Record("profile", "deleted") end
     return ok, why
 end
 
 function Core.ResetProfile()
     ns.Defaults.ResetProfile(ns.db, SellThatDB, A.CharKey() or Core.profileChar)
+    ns.Notices.ProfileCleared()
     applyProfileChange()
     ns.Log.Record("profile", "reset")
     return true
@@ -2360,7 +2382,7 @@ function Core.OnLogin()
             if not A.After(0, function() Core.Sweep("outside") end) then Core.Sweep("outside") end
         end
         local s = Core.Settings()
-        if s.auctionsEnabled ~= false and s.scanRemind ~= false and ns.OutsideData.IsStale and not ns.state.outsideReminded then
+        if Core.AuctionsOn() and s.scanRemind ~= false and ns.OutsideData.IsStale and not ns.state.outsideReminded then
             local stale, age = ns.OutsideData.IsStale(Core.Now(), s.remindHours)
             if stale and age then
                 ns.state.outsideReminded = true
@@ -2368,12 +2390,13 @@ function Core.OnLogin()
                 ns.Log.Record("reminder", "outside data stale")
             end
         end
-    elseif Core.Settings().auctionsEnabled ~= false and ns.db.outsideSeen ~= nil and Core.Settings().outsideData ~= false and not ns.state.outsideMissingReminded
+    elseif Core.AuctionsOn() and ns.db.outsideSeen ~= nil and Core.Settings().outsideData ~= false and not ns.state.outsideMissingReminded
         and not (ns.OutsideData and ns.OutsideData.Detect()) then
         ns.state.outsideMissingReminded = true
         A.Print(ns.OutsideData.MissingAdvice())
         ns.Log.Record("reminder", "outside data missing")
     end
+    ns.Notices.Join() -- Before the player opens the notice settings of another addon.
     ns.Theme.Style() -- Joins LTT's shared theme now, so a change in another addon arrives before a window opens.
     ns.Log.Record("core", "login")
 end
@@ -2426,7 +2449,7 @@ function Core.Init()
     end
     if A.HookBrowseQty then
         A.HookBrowseQty(function(id, qty, minPrice, touched, minTierQty, isDirect, nextPrice, issue, lots, depth)
-            if Core.Settings().auctionsEnabled == false then return end
+            if not Core.AuctionsOn() then return end
             local now = A.Clock() or 0
             local ls = Core.lastSearched
             local qs = Core.quickScan
@@ -2446,7 +2469,8 @@ function Core.Init()
                         or (ls.nextPrice and (minTierQty ~= ls.qty or nextPrice ~= ls.nextPrice)) then
                         ls.changed = true
                         if ls.mark and ns.db.flipPlan[id] == ls.mark then ns.db.flipPlan[id] = nil end
-                        A.Print(L["Listings changed. Run Quick Scan before buying."])
+                        ns.Notices.Show("listings_changed", "listings", L["Listings changed"], L["Run Quick Scan before buying."],
+                            L["Listings changed. Run Quick Scan before buying."])
                     end
                 end
             end
